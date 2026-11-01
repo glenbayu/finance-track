@@ -199,9 +199,6 @@ export default async function Home({ searchParams }: HomeProps) {
     }))
     .sort((a, b) => b.value - a.value);
 
-  // totalIncome includes rollover (saldo bawaan bulan lalu) — saldo bawaan memang
-  // merupakan pemasukan nyata yang diterima bulan ini.
-  // totalExpense tetap mengeksklusi rollover agar chart & insight pengeluaran murni.
   const totalIncome = allTransactions
     ?.filter((item) => item.type === "income")
     .reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
@@ -451,10 +448,10 @@ export default async function Home({ searchParams }: HomeProps) {
 
         {/* Desktop Bento Grid Layout */}
         <div className="hidden lg:grid lg:grid-cols-4 gap-4 mt-0 items-start">
-          
+
           {/* Main Content Column (Left - col-span-3) */}
           <div className="lg:col-span-3 flex flex-col gap-4">
-            
+
             {/* Top Row: Balance and Income */}
             <div className="grid grid-cols-3 gap-4">
               {/* Tile 1: Main Balance */}
@@ -516,7 +513,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     showToggle={false}
                   />
                 </div>
-                
+
                 <div className="mt-8 pt-5 border-t border-slate-100 dark:border-white/5">
                   <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Status Finansial</span>
                   <p className="text-sm font-semibold mt-1" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
@@ -543,32 +540,15 @@ export default async function Home({ searchParams }: HomeProps) {
             <div className="bento-card">
               <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
             </div>
-
-            
           </div>
-
           {/* Sidebar Column (Right - col-span-1) */}
           <div className="lg:col-span-1 flex flex-col gap-4">
-            {/* Tile 3: Quick Add */}
-            <div className="bento-card !p-0">
-              <QuickAddTransaction
-                templates={activeTemplates}
-                today={today}
-                createFromTemplateAction={createTransactionFromTemplate}
-                undoFromTemplateAction={undoQuickAddTransaction}
-              />
-            </div>
-
             {/* Monthly History (Moved from bottom left) */}
             <div className="bento-card !p-0">
               <MonthlyHistory data={monthlyHistoryData} />
             </div>
           </div>
-
         </div>
-
-
-
 
         <InteractiveDotPanel className="section-card min-w-0 w-full mt-6 lg:hidden">
           <div className="mb-4 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">

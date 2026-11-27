@@ -19,7 +19,7 @@ import { mapQuickAddTemplateRow, byTemplateSort } from "@/lib/transactions/quick
 import { requireUser } from "@/lib/supabase/auth";
 import { ArrowUpRight, Wallet, Settings, LayoutDashboard, BookOpen } from "lucide-react";
 import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
-import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
+import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import SwipeableRow from "@/components/ui/swipeable-row";
 import EditTransactionButton from "@/components/transactions/edit-transaction-button";
 import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
@@ -144,7 +144,7 @@ export default async function Home({ searchParams }: HomeProps) {
       .eq("user_id", user.id)
       .gte("transaction_date", historyStartDate)
       .lt("transaction_date", end),
-    getCumulativeWalletBalanceMap(supabase, user.id, end),
+    getMonthlyWalletBalanceMap(supabase, user.id, start, end),
   ]);
 
   const { data: quickAddTemplates, error: templatesError } = templatesResult;

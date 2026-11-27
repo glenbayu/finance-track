@@ -2,7 +2,8 @@ import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
 import { requireUser } from "@/lib/supabase/auth";
 import WalletManager from "@/components/wallets/wallet-manager";
-import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
+import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
+import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import {
   adjustWalletBalance,
   createWallet,
@@ -22,7 +23,11 @@ export type WalletsPageProps = {
 export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   const { supabase, user } = await requireUser();
   const params = await searchParams;
-  const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : getCurrentMonth();
+  const currentMonth = getCurrentMonth();
+  const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : currentMonth;
+  if (selectedMonth === currentMonth) {
+    await forceRecalculateRollovers(supabase, user.id);
+  }
   const { start, end } = getMonthRange(selectedMonth);
 
   const { data: wallets, error } = await supabase
@@ -49,7 +54,7 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
     });
 
     const [resolvedBalanceMap, monthlyResult, usageResults] = await Promise.all([
-      getCumulativeWalletBalanceMap(supabase, user.id, end),
+      getMonthlyWalletBalanceMap(supabase, user.id, start, end),
       supabase
         .from("transactions")
         .select("wallet_id, destination_wallet_id")

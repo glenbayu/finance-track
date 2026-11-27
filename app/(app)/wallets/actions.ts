@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 import { getCurrentDate, getCurrentMonth, getMonthRange } from "@/lib/utils/date";
-import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
+import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 
 const WALLET_TYPES = new Set(["cash", "bank", "receivable"]);
 
@@ -54,8 +54,8 @@ export async function adjustWalletBalance(formData: FormData) {
     throw new Error("Dompet tidak valid atau bukan milik user ini.");
   }
 
-  const { end } = getMonthRange(getCurrentMonth());
-  const balanceMap = await getCumulativeWalletBalanceMap(supabase, user.id, end);
+  const { start, end } = getMonthRange(getCurrentMonth());
+  const balanceMap = await getMonthlyWalletBalanceMap(supabase, user.id, start, end);
   const currentBalance = balanceMap.get(id) ?? 0;
 
   const difference = newBalance - currentBalance;

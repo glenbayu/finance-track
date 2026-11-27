@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calculateCumulativeWalletBalances,
+  calculateMonthlyWalletBalances,
   calculateWalletBalance,
   getWalletTransactionDelta,
   getWalletTransactionDeltas,
@@ -86,4 +87,19 @@ test("calculates cumulative wallet balances excluding rollover rows while keepin
   assert.equal(balances.get("cash"), 1_420_628);
   assert.equal(balances.get("bank"), -139_520);
   assert.equal(balances.get("receivable"), 0);
+});
+
+test("calculates month-scoped wallet balances including current month rollover rows", () => {
+  const monthTransactions = [
+    { type: "income", amount: 100_000, wallet_id: "cash", destination_wallet_id: null, note: "Sisa" },
+    { type: "expense", amount: 75_000, wallet_id: "cash", destination_wallet_id: null, note: "Transport" },
+    { type: "income", amount: 10_000, wallet_id: "bank", destination_wallet_id: null, note: "Sisa uang bulan kemarin (Rollover)", system_key: "rollover:2026-11:bank" },
+    { type: "expense", amount: 149_520, wallet_id: "bank", destination_wallet_id: null, note: "Tagihan" },
+    { type: "income", amount: 90_000, wallet_id: "receivable", destination_wallet_id: null, note: "Piutang" },
+  ];
+
+  const balances = calculateMonthlyWalletBalances(monthTransactions, ["cash", "bank", "receivable"]);
+  assert.equal(balances.get("cash"), 25_000);
+  assert.equal(balances.get("bank"), -139_520);
+  assert.equal(balances.get("receivable"), 90_000);
 });

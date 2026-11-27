@@ -107,3 +107,29 @@ export function calculateCumulativeWalletBalances(
 
   return balanceMap;
 }
+
+/**
+ * Calculates month-scoped wallet balances from a month's transactions
+ * (including any rollover row for that month) so Dashboard, Wallets, and
+ * Adjust Balance stay 100% consistent.
+ */
+export function calculateMonthlyWalletBalances(
+  transactions: WalletBalanceTransaction[],
+  walletIds: string[],
+): Map<string, number> {
+  const balanceMap = new Map<string, number>();
+  for (const id of walletIds) {
+    balanceMap.set(id, 0);
+  }
+
+  for (const transaction of transactions) {
+    for (const change of getWalletTransactionDeltas(transaction)) {
+      balanceMap.set(
+        change.walletId,
+        (balanceMap.get(change.walletId) ?? 0) + change.delta,
+      );
+    }
+  }
+
+  return balanceMap;
+}

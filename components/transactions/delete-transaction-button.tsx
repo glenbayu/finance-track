@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, LoaderCircle, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
 
 type DeleteTransactionButtonProps = {
@@ -9,21 +11,41 @@ type DeleteTransactionButtonProps = {
   action: (formData: FormData) => void | Promise<void>;
   className?: string;
   label?: string;
+  redirectOnSuccess?: boolean;
 };
+
+function isRedirectError(error: unknown) {
+  return (
+    Boolean(error) &&
+    typeof error === "object" &&
+    "digest" in (error as object) &&
+    typeof (error as { digest?: unknown }).digest === "string" &&
+    (error as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+  );
+}
 
 export default function DeleteTransactionButton({
   id,
   action,
   className,
   label,
+  redirectOnSuccess = false,
 }: DeleteTransactionButtonProps) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [isPending, startTransition] = useTransition();
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
+  const openModal = () => {
+    setErrorMsg("");
+    setIsOpen(true);
+  };
+
   const closeModal = () => {
+    if (isPending) return;
     setIsOpen(false);
-    setIsSubmitting(false);
+    setErrorMsg("");
   };
 
   useEffect(() => {
@@ -31,14 +53,33 @@ export default function DeleteTransactionButton({
     cancelButtonRef.current?.focus();
   }, [isOpen]);
 
-  const handleDelete = async (formData: FormData) => {
-    setIsSubmitting(true);
-    try {
-      await action(formData);
-      closeModal();
-    } catch {
-      setIsSubmitting(false);
-    }
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isPending) return;
+
+    const formData = new FormData(event.currentTarget);
+    setErrorMsg("");
+
+    startTransition(async () => {
+      try {
+        await action(formData);
+        if (!redirectOnSuccess) {
+          setIsOpen(false);
+          toast.success("Transaksi berhasil dihapus.");
+          router.refresh();
+        }
+      } catch (error: unknown) {
+        if (isRedirectError(error)) {
+          throw error;
+        }
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Transaksi gagal dihapus.";
+        setErrorMsg(message);
+        toast.error(message);
+      }
+    });
   };
 
   return (
@@ -48,8 +89,8 @@ export default function DeleteTransactionButton({
         aria-label="Hapus transaksi"
         title="Hapus transaksi"
         className={className || "btn-danger-icon"}
-        onClick={() => setIsOpen(true)}
-        disabled={isSubmitting}
+        onClick={openModal}
+        disabled={isPending}
       >
         <Trash2 size={14} className={label ? "mr-1.5 inline-block" : ""} />
         {label}
@@ -58,6 +99,7 @@ export default function DeleteTransactionButton({
       <ConfirmationModal
         isOpen={isOpen}
         onClose={closeModal}
+        closeDisabled={isPending}
         title="Hapus transaksi?"
         description="Tindakan ini tidak bisa dibatalkan."
         icon={
@@ -66,24 +108,34 @@ export default function DeleteTransactionButton({
           </div>
         }
       >
+        {errorMsg ? (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+          >
+            {errorMsg}
+          </div>
+        ) : null}
+
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             ref={cancelButtonRef}
             type="button"
             className="btn-secondary w-full sm:w-auto"
             onClick={closeModal}
-            disabled={isSubmitting}
+            disabled={isPending}
           >
             Batal
           </button>
-          <form action={handleDelete} className="inline-block sm:w-auto w-full">
+          <form onSubmit={handleSubmit} className="inline-block sm:w-auto w-full">
             <input type="hidden" name="id" value={id} />
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300 sm:w-auto"
-              disabled={isSubmitting}
+              aria-busy={isPending}
+              className="inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-400 sm:w-auto"
+              disabled={isPending}
             >
-              {isSubmitting ? (
+              {isPending ? (
                 <span className="inline-flex items-center gap-2">
                   <LoaderCircle size={16} className="animate-spin" />
                   Menghapus...

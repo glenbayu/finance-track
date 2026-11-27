@@ -230,7 +230,12 @@ export async function deleteTransaction(formData: FormData) {
     .eq("id", id)
     .eq("user_id", user.id);
 
-  if (error) throw new Error("Transaksi gagal dihapus.");
+  if (error) {
+    if (error.message.includes("System-generated")) {
+      throw new Error("Transaksi rollover/biaya admin otomatis tidak dapat dihapus secara manual.");
+    }
+    throw new Error("Transaksi gagal dihapus.");
+  }
   revalidateTransactionPaths();
 }
 

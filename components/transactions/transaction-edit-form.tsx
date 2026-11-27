@@ -691,6 +691,7 @@ export default function TransactionEditForm({
             <DeleteTransactionButton
               id={transaction.id}
               action={deleteAction}
+              redirectOnSuccess
               className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 text-xs sm:text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100/70 dark:border-rose-950/40 dark:bg-rose-950/20 dark:text-rose-400 dark:hover:bg-rose-900/20"
               label="Hapus"
             />

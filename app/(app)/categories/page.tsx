@@ -189,7 +189,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
 
           {isOwned ? (
             <p className="text-[13px] text-slate-500 dark:text-slate-400">
-              Terpakai di: {usage.transactions} Transaksi â€¢ {usage.budgets} Anggaran â€¢ {usage.templates} Template
+              Terpakai di: {usage.transactions} Transaksi • {usage.budgets} Anggaran • {usage.templates} Template
             </p>
           ) : (
             <p className="text-[13px] text-slate-500 dark:text-slate-400">

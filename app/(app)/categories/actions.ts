@@ -202,6 +202,27 @@ export async function mergeCategory(formData: FormData) {
   if (sourceId === targetId) throw new Error("Kategori sumber dan tujuan tidak boleh sama.");
 
   const { supabase, user, category: source } = await getOwnedCategoryOrThrow(sourceId);
+
+  const { error: rpcError } = await supabase.rpc("merge_user_category", {
+    p_source_id: sourceId,
+    p_target_id: targetId,
+  });
+
+  if (!rpcError) {
+    revalidateCategoryRelatedPaths();
+    return;
+  }
+
+  const rpcCode = "code" in rpcError ? String(rpcError.code ?? "") : "";
+  const isMissingRpc =
+    rpcCode === "PGRST202" ||
+    rpcCode === "42883" ||
+    rpcError.message.includes("merge_user_category");
+
+  if (!isMissingRpc) {
+    throw new Error(rpcError.message || "Kategori gagal digabung.");
+  }
+
   const { data: target, error: targetError } = await supabase
     .from("categories")
     .select("id, name, type, archived_at")
@@ -213,15 +234,56 @@ export async function mergeCategory(formData: FormData) {
   if (target.archived_at) throw new Error("Kategori tujuan masih diarsipkan. Aktifkan dulu sebelum merge.");
   if (target.type !== source.type) throw new Error("Merge hanya boleh antar kategori dengan tipe yang sama.");
 
+  const sourceBudgetsResult = await supabase
+    .from("budgets")
+    .select("id, month, amount")
+    .eq("user_id", user.id)
+    .eq("category_id", sourceId);
+  if (sourceBudgetsResult.error && !isMissingTableError(sourceBudgetsResult.error)) {
+    throw new Error("Budget kategori gagal dipindahkan.");
+  }
+
+  const sourceBudgets = sourceBudgetsResult.data ?? [];
+  if (sourceBudgets.length > 0) {
+    const { data: targetBudgets, error: targetBudgetsError } = await supabase
+      .from("budgets")
+      .select("id, month, amount")
+      .eq("user_id", user.id)
+      .eq("category_id", targetId);
+    if (targetBudgetsError) throw new Error("Budget kategori tujuan gagal dibaca.");
+
+    const targetByMonth = new Map((targetBudgets ?? []).map((b) => [b.month, b]));
+    for (const sourceBudget of sourceBudgets) {
+      const collidingTarget = targetByMonth.get(sourceBudget.month);
+      if (collidingTarget) {
+        const combinedAmount = Number(collidingTarget.amount) + Number(sourceBudget.amount);
+        const { error: updateTargetError } = await supabase
+          .from("budgets")
+          .update({ amount: combinedAmount })
+          .eq("id", collidingTarget.id)
+          .eq("user_id", user.id);
+        if (updateTargetError) throw new Error("Budget kategori gagal digabungkan.");
+
+        const { error: deleteSourceError } = await supabase
+          .from("budgets")
+          .delete()
+          .eq("id", sourceBudget.id)
+          .eq("user_id", user.id);
+        if (deleteSourceError) throw new Error("Budget kategori sumber gagal dibersihkan.");
+      } else {
+        const { error: moveBudgetError } = await supabase
+          .from("budgets")
+          .update({ category_id: targetId })
+          .eq("id", sourceBudget.id)
+          .eq("user_id", user.id);
+        if (moveBudgetError) throw new Error("Budget kategori gagal dipindahkan.");
+      }
+    }
+  }
+
   const txUpdate = await supabase.from("transactions").update({ category_id: targetId })
     .eq("user_id", user.id).eq("category_id", sourceId);
   if (txUpdate.error) throw new Error("Transaksi kategori gagal dipindahkan.");
-
-  const budgetUpdate = await supabase.from("budgets").update({ category_id: targetId })
-    .eq("user_id", user.id).eq("category_id", sourceId);
-  if (budgetUpdate.error && !isMissingTableError(budgetUpdate.error)) {
-    throw new Error("Budget kategori gagal dipindahkan.");
-  }
 
   const templateUpdate = await supabase.from("quick_add_templates").update({ category_id: targetId })
     .eq("user_id", user.id).eq("category_id", sourceId);

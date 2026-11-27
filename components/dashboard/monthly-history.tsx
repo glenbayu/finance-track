@@ -1,6 +1,7 @@
 "use client";
 
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { formatMonthLabel } from "@/lib/utils/format";
 
 type MonthlyHistoryItem = {
   month: string;
@@ -12,16 +13,6 @@ type MonthlyHistoryItem = {
 type MonthlyHistoryProps = {
   data: MonthlyHistoryItem[];
 };
-
-function formatMonthLabel(month: string) {
-  const [year, monthNum] = month.split("-").map(Number);
-  const date = new Date(year, monthNum - 1, 1);
-
-  return new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
 
 export default function MonthlyHistory({ data }: MonthlyHistoryProps) {
   const { formatFromIDR } = useDisplayCurrency();

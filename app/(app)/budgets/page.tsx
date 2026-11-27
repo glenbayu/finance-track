@@ -8,6 +8,7 @@ import CurrencyAmount from "@/components/ui/currency-amount";
 import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
+import { isRolloverTransaction } from "@/lib/transactions/rollover";
 import { deleteBudget, upsertBudget } from "@/app/(app)/budgets/actions";
 import { Suspense } from "react";
 import { Target } from "lucide-react";
@@ -59,7 +60,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       .eq("month", selectedMonth),
     supabase
       .from("transactions")
-      .select("category_id, amount")
+      .select("category_id, amount, note")
       .eq("user_id", user.id)
       .eq("type", "expense")
       .gte("transaction_date", start)
@@ -88,6 +89,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
 
   const spentByCategory = new Map<string, number>();
   expenses.forEach((row) => {
+    if (isRolloverTransaction(row.note)) return;
     const categoryId = row.category_id ?? "";
     if (!categoryId) return;
     spentByCategory.set(categoryId, (spentByCategory.get(categoryId) ?? 0) + Number(row.amount));

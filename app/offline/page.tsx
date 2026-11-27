@@ -1,10 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { WifiOff, RefreshCw } from "lucide-react";
 
 export default function OfflinePage() {
+  const router = useRouter();
   const handleRefresh = () => {
-    window.location.href = "/";
+    router.push("/");
+    router.refresh();
   };
 
   return (

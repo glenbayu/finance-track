@@ -2,8 +2,7 @@ import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
 import { requireUser } from "@/lib/supabase/auth";
 import WalletManager from "@/components/wallets/wallet-manager";
-import { isRolloverTransaction } from "@/lib/transactions/rollover";
-import { getWalletTransactionDeltas } from "@/lib/transactions/wallet-balance";
+import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import {
   adjustWalletBalance,
   createWallet,
@@ -12,7 +11,7 @@ import {
 } from "@/app/(app)/wallets/actions";
 
 import MonthFilter from "@/components/ui/month-filter";
-import { getCurrentMonth, getMonthRange } from "@/lib/utils/date";
+import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
 
 export type WalletsPageProps = {
   searchParams?: Promise<{
@@ -23,7 +22,7 @@ export type WalletsPageProps = {
 export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   const { supabase, user } = await requireUser();
   const params = await searchParams;
-  const selectedMonth = params?.month || getCurrentMonth();
+  const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : getCurrentMonth();
   const { start, end } = getMonthRange(selectedMonth);
 
   const { data: wallets, error } = await supabase
@@ -41,53 +40,53 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   const walletIds = wallets.map(w => w.id);
   const allTimeUsageMap = new Map<string, number>();
   const monthlyCountMap = new Map<string, number>();
-  const balanceMap = new Map<string, number>();
-  
+  let balanceMap = new Map<string, number>();
+
   if (walletIds.length > 0) {
-    const { data: txData, error: transactionsError } = await supabase
-      .from("transactions")
-      .select("type, amount, wallet_id, destination_wallet_id, note, transaction_date")
-      .eq("user_id", user.id);
-
-    if (transactionsError) throw new Error("Saldo dompet belum dapat dimuat. Coba lagi setelah koneksi tersedia.");
-
     walletIds.forEach(id => {
       allTimeUsageMap.set(id, 0);
       monthlyCountMap.set(id, 0);
-      balanceMap.set(id, 0);
     });
-    
-    txData?.forEach(tx => {
-      const isRollover = isRolloverTransaction(tx.note);
-      const isUpToMonth = tx.transaction_date < end;
-      const isInMonth = tx.transaction_date >= start && tx.transaction_date < end;
 
-      // All-time usage for delete guard
+    const [resolvedBalanceMap, monthlyResult, usageResults] = await Promise.all([
+      getCumulativeWalletBalanceMap(supabase, user.id, end),
+      supabase
+        .from("transactions")
+        .select("wallet_id, destination_wallet_id")
+        .eq("user_id", user.id)
+        .gte("transaction_date", start)
+        .lt("transaction_date", end),
+      Promise.all(
+        walletIds.map(async (walletId) => {
+          const { count, error: usageError } = await supabase
+            .from("transactions")
+            .select("id", { head: true, count: "exact" })
+            .eq("user_id", user.id)
+            .or(`wallet_id.eq.${walletId},destination_wallet_id.eq.${walletId}`);
+          if (usageError) {
+            throw new Error("Penggunaan dompet belum dapat diperiksa. Coba lagi.");
+          }
+          return { walletId, count: count ?? 0 };
+        }),
+      ),
+    ]);
+
+    if (monthlyResult.error) {
+      throw new Error("Saldo dompet belum dapat dimuat. Coba lagi setelah koneksi tersedia.");
+    }
+
+    balanceMap = resolvedBalanceMap;
+
+    for (const usage of usageResults) {
+      allTimeUsageMap.set(usage.walletId, usage.count);
+    }
+
+    monthlyResult.data?.forEach(tx => {
       if (tx.wallet_id) {
-        allTimeUsageMap.set(tx.wallet_id, (allTimeUsageMap.get(tx.wallet_id) || 0) + 1);
+        monthlyCountMap.set(tx.wallet_id, (monthlyCountMap.get(tx.wallet_id) || 0) + 1);
       }
       if (tx.destination_wallet_id) {
-        allTimeUsageMap.set(tx.destination_wallet_id, (allTimeUsageMap.get(tx.destination_wallet_id) || 0) + 1);
-      }
-
-      // Monthly transaction count for display
-      if (isInMonth) {
-        if (tx.wallet_id) {
-          monthlyCountMap.set(tx.wallet_id, (monthlyCountMap.get(tx.wallet_id) || 0) + 1);
-        }
-        if (tx.destination_wallet_id) {
-          monthlyCountMap.set(tx.destination_wallet_id, (monthlyCountMap.get(tx.destination_wallet_id) || 0) + 1);
-        }
-      }
-
-      // Hitung saldo kumulatif riil tanpa rollover ganda.
-      if (isUpToMonth && !isRollover) {
-        for (const change of getWalletTransactionDeltas(tx)) {
-          balanceMap.set(
-            change.walletId,
-            (balanceMap.get(change.walletId) || 0) + change.delta,
-          );
-        }
+        monthlyCountMap.set(tx.destination_wallet_id, (monthlyCountMap.get(tx.destination_wallet_id) || 0) + 1);
       }
     });
   }

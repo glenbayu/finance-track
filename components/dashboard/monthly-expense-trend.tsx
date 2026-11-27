@@ -37,12 +37,14 @@ type ExpenseTrendTooltipProps = {
 };
 
 function formatMonthLabel(month: string) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return month;
   const [year, monthNum] = month.split("-").map(Number);
-  const date = new Date(year, monthNum - 1, 1);
+  const date = new Date(Date.UTC(year, monthNum - 1, 1));
 
   return new Intl.DateTimeFormat("id-ID", {
     month: "short",
     year: "2-digit",
+    timeZone: "UTC",
   }).format(date);
 }
 

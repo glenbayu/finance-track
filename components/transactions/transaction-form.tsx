@@ -7,6 +7,7 @@ import FilterSelect from "@/components/transactions/filter-select";
 import DateInput from "@/components/ui/date-input";
 import SubmitButton from "@/components/ui/submit-button";
 import { getCategoryVisuals } from "@/lib/utils/icons";
+import { getDateDaysAgo } from "@/lib/utils/date";
 
 type Category = {
   id: string;
@@ -210,21 +211,11 @@ export default function TransactionForm({
   const submitLabel = missingHint ?? "Simpan transaksi";
 
   const setDateOffset = (daysAgo: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    setTransactionDate(`${yyyy}-${mm}-${dd}`);
+    setTransactionDate(getDateDaysAgo(daysAgo));
   };
 
-  const getDateStr = (daysAgo: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-  const isToday = transactionDate === getDateStr(0);
-  const isYesterday = transactionDate === getDateStr(1);
+  const isToday = transactionDate === getDateDaysAgo(0);
+  const isYesterday = transactionDate === getDateDaysAgo(1);
 
   const handleAddAmount = (addVal: number) => {
     const current = Number(amountDisplay.replace(/\D/g, "")) || 0;

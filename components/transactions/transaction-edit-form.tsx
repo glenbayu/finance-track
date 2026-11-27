@@ -17,6 +17,7 @@ import DateInput from "@/components/ui/date-input";
 import SubmitButton from "@/components/ui/submit-button";
 import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
 import { getCategoryVisuals } from "@/lib/utils/icons";
+import { getDateDaysAgo } from "@/lib/utils/date";
 
 type Category = {
   id: string;
@@ -166,12 +167,14 @@ export default function TransactionEditForm({
   );
   const [transactionDate, setTransactionDate] = useState(transaction.transaction_date);
   const [noteText, setNoteText] = useState(transaction.note ?? "");
+  const [isNegativeAdjustment, setIsNegativeAdjustment] = useState(
+    transaction.type === "adjustment" && transaction.amount < 0,
+  );
   const amountInputRef = useRef<HTMLInputElement | null>(null);
 
   const isTransfer = type === "transfer";
   const isAdjustment = type === "adjustment";
   const needsCategory = !isTransfer && !isAdjustment;
-  const isNegativeAdjustment = isAdjustment && transaction.amount < 0;
 
   const cfg = TYPE_CONFIG[type];
 
@@ -214,21 +217,11 @@ export default function TransactionEditForm({
   const submitLabel = missingHint ?? "Simpan Perubahan";
 
   const setDateOffset = (daysAgo: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    setTransactionDate(`${yyyy}-${mm}-${dd}`);
+    setTransactionDate(getDateDaysAgo(daysAgo));
   };
 
-  const getDateStr = (daysAgo: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-  const isToday = transactionDate === getDateStr(0);
-  const isYesterday = transactionDate === getDateStr(1);
+  const isToday = transactionDate === getDateDaysAgo(0);
+  const isYesterday = transactionDate === getDateDaysAgo(1);
 
   const handleAddAmount = (addVal: number) => {
     const current = Number(amountDisplay.replace(/\D/g, "")) || 0;
@@ -373,6 +366,19 @@ export default function TransactionEditForm({
             {/* Quick amount steppers and reset button */}
             <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between gap-1.5">
               <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                {isAdjustment && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsNegativeAdjustment((current) => !current);
+                    }}
+                    className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95 transition-all"
+                    style={{ minHeight: "32px" }}
+                  >
+                    {isNegativeAdjustment ? "Ubah ke (+)" : "Ubah ke (-)"}
+                  </button>
+                )}
                 {QUICK_AMOUNTS.map((preset) => (
                   <button
                     key={preset.label}

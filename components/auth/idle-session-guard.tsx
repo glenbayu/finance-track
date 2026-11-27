@@ -48,6 +48,7 @@ export default function IdleSessionGuard() {
         params.set("next", `${window.location.pathname}${window.location.search}`);
       }
 
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Intentional full navigation to clear cached authenticated state on session expiry.
       window.location.href = `/login?${params.toString()}`;
     };
 

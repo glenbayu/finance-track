@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 import { getCurrentDate, getCurrentMonth, getMonthRange } from "@/lib/utils/date";
-import { isRolloverTransaction } from "@/lib/transactions/rollover";
-import { getWalletTransactionDelta } from "@/lib/transactions/wallet-balance";
+import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 
 const WALLET_TYPES = new Set(["cash", "bank", "receivable"]);
 
@@ -56,22 +55,8 @@ export async function adjustWalletBalance(formData: FormData) {
   }
 
   const { end } = getMonthRange(getCurrentMonth());
-  const { data: transactions, error: transactionsError } = await supabase
-    .from("transactions")
-    .select("type, amount, wallet_id, destination_wallet_id, note")
-    .eq("user_id", user.id)
-    .lt("transaction_date", end);
-
-  if (transactionsError) {
-    throw new Error("Saldo dompet belum dapat dihitung. Coba lagi.");
-  }
-
-  const currentBalance = (transactions ?? [])
-    .filter((transaction) => !isRolloverTransaction(transaction.note))
-    .reduce(
-      (balance, transaction) => balance + getWalletTransactionDelta(transaction, id),
-      0,
-    );
+  const balanceMap = await getCumulativeWalletBalanceMap(supabase, user.id, end);
+  const currentBalance = balanceMap.get(id) ?? 0;
 
   const difference = newBalance - currentBalance;
   if (difference === 0) return;

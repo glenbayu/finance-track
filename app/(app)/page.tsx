@@ -13,13 +13,13 @@ import CurrencyAmount from "@/components/ui/currency-amount";
 import MonthFilter from "@/components/ui/month-filter";
 import { Suspense } from "react";
 import { createTransactionFromTemplate, undoQuickAddTransaction } from "@/lib/transactions/quick-add-actions";
-import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, getRecentMonths } from "@/lib/utils/date";
+import { getCurrentDate, getCurrentHourInTimeZone, getCurrentMonth, getMonthRange, getPreviousMonth, getRecentMonths, isMonthValue } from "@/lib/utils/date";
 import { formatDate as formatDateLabel, formatMonthLabel } from "@/lib/utils/format";
 import { mapQuickAddTemplateRow, byTemplateSort } from "@/lib/transactions/quick-add";
 import { requireUser } from "@/lib/supabase/auth";
 import { ArrowUpRight, Wallet, Settings, LayoutDashboard, BookOpen } from "lucide-react";
 import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
-import { getWalletTransactionDeltas } from "@/lib/transactions/wallet-balance";
+import { getCumulativeWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import SwipeableRow from "@/components/ui/swipeable-row";
 import EditTransactionButton from "@/components/transactions/edit-transaction-button";
 import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
@@ -36,37 +36,10 @@ export default async function Home({ searchParams }: HomeProps) {
   const { supabase, user } = await requireUser();
   await forceRecalculateRollovers(supabase, user.id);
   const params = await searchParams;
-  const selectedMonth =
-    params?.month ?? getCurrentMonth();
+  const selectedMonth = isMonthValue(params?.month ?? "")
+    ? (params?.month as string)
+    : getCurrentMonth();
   const today = getCurrentDate();
-
-  const { data: quickAddTemplates, error: templatesError } = await supabase
-    .from("quick_add_templates")
-    .select(`
-      id,
-      user_id,
-      name,
-      type,
-      category_id,
-      amount,
-      note,
-      icon,
-      color,
-      is_active,
-      sort_order,
-      created_at,
-      categories (
-        name
-      )
-    `)
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-
-  const activeTemplates = ((quickAddTemplates ?? []) as Record<string, unknown>[])
-    .map(mapQuickAddTemplateRow)
-    .sort(byTemplateSort);
 
   const { start, end } = getMonthRange(selectedMonth);
   const previousMonth = getPreviousMonth(selectedMonth);
@@ -74,79 +47,120 @@ export default async function Home({ searchParams }: HomeProps) {
   const historyStart = getRecentMonths(6, selectedMonth)[0] ?? selectedMonth;
   const { start: historyStartDate } = getMonthRange(historyStart);
 
-  const { data: transactions, error } = await supabase
-    .from("transactions")
-    .select(`
-      id,
-      type,
-      amount,
-      note,
-      transaction_date,
-      created_at,
-      categories (
+  const [
+    templatesResult,
+    recentTxResult,
+    allTransactionsResult,
+    walletsResult,
+    previousExpensesResult,
+    historyResult,
+    walletBalanceMap,
+  ] = await Promise.all([
+    supabase
+      .from("quick_add_templates")
+      .select(`
         id,
-        name
-      )
-    `)
-    .eq("user_id", user.id)
-    .gte("transaction_date", start)
-    .lt("transaction_date", end)
-    .order("transaction_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  const { data: allTransactions, error: totalsError } = await supabase
-    .from("transactions")
-    .select(`
-      id,
-      type,
-      amount,
-      note,
-      transaction_date,
-      category_id,
-      wallet_id,
-      destination_wallet_id,
-      categories (
+        user_id,
+        name,
+        type,
+        category_id,
+        amount,
+        note,
+        icon,
+        color,
+        is_active,
+        sort_order,
+        created_at,
+        categories (
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select(`
         id,
-        name
-      )
-    `)
-    .eq("user_id", user.id)
-    .gte("transaction_date", start)
-    .lt("transaction_date", end);
-
-  const { data: wallets, error: walletsError } = await supabase
-    .from("wallets")
-    .select("id, name, type")
-    .eq("user_id", user.id)
-    .order("name", { ascending: true });
-
-  const { data: previousExpenses, error: previousError } = await supabase
-    .from("transactions")
-    .select(`
-      id,
-      amount,
-      transaction_date,
-      categories (
+        type,
+        amount,
+        note,
+        transaction_date,
+        created_at,
+        categories (
+          id,
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .gte("transaction_date", start)
+      .lt("transaction_date", end)
+      .order("transaction_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("transactions")
+      .select(`
         id,
-        name
-      )
-    `)
-    .eq("user_id", user.id)
-    .eq("type", "expense")
-    .gte("transaction_date", previousStart)
-    .lt("transaction_date", previousEnd);
+        type,
+        amount,
+        note,
+        transaction_date,
+        category_id,
+        wallet_id,
+        destination_wallet_id,
+        categories (
+          id,
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .gte("transaction_date", start)
+      .lt("transaction_date", end),
+    supabase
+      .from("wallets")
+      .select("id, name, type")
+      .eq("user_id", user.id)
+      .order("name", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select(`
+        id,
+        amount,
+        transaction_date,
+        categories (
+          id,
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("type", "expense")
+      .gte("transaction_date", previousStart)
+      .lt("transaction_date", previousEnd),
+    supabase
+      .from("transactions")
+      .select("id, type, amount, transaction_date, note")
+      .eq("user_id", user.id)
+      .gte("transaction_date", historyStartDate)
+      .lt("transaction_date", end),
+    getCumulativeWalletBalanceMap(supabase, user.id, end),
+  ]);
 
-  const { data: historyTransactions, error: historyError } = await supabase
-    .from("transactions")
-    .select("id, type, amount, transaction_date, note")
-    .eq("user_id", user.id)
-    .gte("transaction_date", historyStartDate)
-    .lt("transaction_date", end);
+  const { data: quickAddTemplates, error: templatesError } = templatesResult;
+  const { data: transactions, error } = recentTxResult;
+  const { data: allTransactions, error: totalsError } = allTransactionsResult;
+  const { data: wallets, error: walletsError } = walletsResult;
+  const { data: previousExpenses, error: previousError } = previousExpensesResult;
+  const { data: historyTransactions, error: historyError } = historyResult;
 
   if (templatesError || error || totalsError || walletsError || previousError || historyError) {
     throw new Error("Ringkasan belum dapat dimuat. Coba lagi; saldo tidak ditampilkan sampai data lengkap.");
   }
+
+  const activeTemplates = ((quickAddTemplates ?? []) as Record<string, unknown>[])
+    .map(mapQuickAddTemplateRow)
+    .sort(byTemplateSort);
 
   type ExpenseGroup = {
     categoryId: string | null;
@@ -207,18 +221,6 @@ export default async function Home({ searchParams }: HomeProps) {
     .reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
   const balance = totalIncome - totalExpense;
 
-  const walletBalanceMap = new Map<string, number>();
-  wallets?.forEach((wallet) => walletBalanceMap.set(wallet.id, 0));
-
-  allTransactions?.forEach((transaction) => {
-    for (const change of getWalletTransactionDeltas(transaction)) {
-      walletBalanceMap.set(
-        change.walletId,
-        (walletBalanceMap.get(change.walletId) ?? 0) + change.delta,
-      );
-    }
-  });
-
   const walletBalances = (wallets ?? []).reduce(
     (acc, wallet) => {
       const amount = walletBalanceMap.get(wallet.id) ?? 0;
@@ -229,6 +231,8 @@ export default async function Home({ searchParams }: HomeProps) {
     },
     { cash: 0, bank: 0, receivable: 0 },
   );
+  const totalWalletBalance =
+    walletBalances.cash + walletBalances.bank + walletBalances.receivable;
 
   const previousExpenseMap = new Map<string, number>();
   previousExpenses?.forEach((item) => {
@@ -308,7 +312,7 @@ export default async function Home({ searchParams }: HomeProps) {
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 5) ?? [];
 
-  const hour = new Date().getHours();
+  const hour = getCurrentHourInTimeZone();
   let greeting = "Selamat Malam";
   if (hour < 11) greeting = "Selamat Pagi";
   else if (hour < 15) greeting = "Selamat Siang";
@@ -368,7 +372,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <InteractiveDotPanel className="stat-card self-start h-fit md:col-span-2">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Sisa Saldo</p>
+                  <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
                   <Link href="/wallets" style={{ color: "var(--lk-text-muted)" }} className="icon-target hover:opacity-70 transition-opacity" aria-label="Atur Dompet" title="Atur Dompet">
                     <Settings size={14} />
                   </Link>
@@ -378,7 +382,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 </span>
               </div>
               <MaskedCurrencyAmount
-                amountIDR={balance}
+                amountIDR={totalWalletBalance}
                 valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
                 showLabel="Tampilkan saldo"
                 hideLabel="Sembunyikan saldo"
@@ -418,6 +422,14 @@ export default async function Home({ searchParams }: HomeProps) {
                 valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
                 showToggle={false}
               />
+              <div className="mt-4 flex items-center justify-between gap-2 pt-3" style={{ borderTop: "1px solid var(--lk-border)" }}>
+                <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  {totalIncome >= totalExpense ? "Surplus Bulan Ini" : "Defisit Bulan Ini"}
+                </span>
+                <span className="text-sm font-semibold" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                  <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
+                </span>
+              </div>
             </InteractiveDotPanel>
           </section>
 
@@ -459,7 +471,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 <div>
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Sisa Saldo Bulan Ini</p>
+                      <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
                       <Link href="/wallets" style={{ color: "var(--lk-text-muted)" }} className="icon-target hover:text-[var(--lk-text)] transition-colors" aria-label="Atur Dompet" title="Atur Dompet">
                         <Settings size={14} />
                       </Link>
@@ -469,7 +481,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     </span>
                   </div>
                   <MaskedCurrencyAmount
-                    amountIDR={balance}
+                    amountIDR={totalWalletBalance}
                     valueClassName="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white"
                     showLabel="Tampilkan saldo"
                     hideLabel="Sembunyikan saldo"
@@ -515,10 +527,15 @@ export default async function Home({ searchParams }: HomeProps) {
                 </div>
 
                 <div className="mt-8 pt-5 border-t border-slate-100 dark:border-white/5">
-                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Status Finansial</span>
-                  <p className="text-sm font-semibold mt-1" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                    {totalIncome >= totalExpense ? "Surplus Bulan Ini" : "Defisit Bulan Ini"}
-                  </p>
+                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Arus Kas Bulan Ini</span>
+                  <div className="mt-1 flex items-baseline justify-between gap-2">
+                    <p className="text-sm font-semibold" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                      {totalIncome >= totalExpense ? "Surplus" : "Defisit"}
+                    </p>
+                    <span className="text-sm font-bold tabular-nums" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                      <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

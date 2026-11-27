@@ -254,6 +254,26 @@ export async function reorderQuickAddTemplate(formData: FormData) {
     throw new Error("Aksi urutan template tidak valid.");
   }
 
+  const { error: rpcError } = await supabase.rpc("reorder_quick_add_template", {
+    p_user_id: user.id,
+    p_template_id: templateId,
+    p_direction: direction,
+  });
+
+  if (!rpcError) {
+    revalidateTemplatePaths();
+    return;
+  }
+
+  const rpcCode = "code" in rpcError ? String(rpcError.code ?? "") : "";
+  const isMissingRpc =
+    rpcCode === "PGRST202" ||
+    rpcCode === "42883" ||
+    rpcError.message.includes("reorder_quick_add_template");
+  if (!isMissingRpc) {
+    throw new Error(rpcError.message);
+  }
+
   const { data: templates, error: readError } = await supabase
     .from("quick_add_templates")
     .select("id, sort_order, created_at")

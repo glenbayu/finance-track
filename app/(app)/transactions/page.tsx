@@ -14,6 +14,7 @@ import TransactionsFilterControls from "@/components/transactions/transactions-f
 import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
+import { isRolloverTransaction } from "@/lib/transactions/rollover";
 import TransactionMobileFilter from "@/components/transactions/transaction-mobile-filter";
 import SwipeableRow from "@/components/ui/swipeable-row";
 import SubmitButton from "@/components/ui/submit-button";
@@ -279,6 +280,9 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   if (categoriesResult.error) {
     throw new Error(`Gagal memuat kategori: ${categoriesResult.error.message}`);
   }
+  if (walletsResult.error) {
+    throw new Error(`Gagal memuat dompet: ${walletsResult.error.message}`);
+  }
 
   const allTransactions = (transactionsResult.data ?? []) as TransactionRow[];
   const categories = (categoriesResult.data ?? []) as CategoryOption[];
@@ -381,7 +385,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + Number(t.amount), 0);
   const monthlyExpense = filteredByCategory
-    .filter((t) => t.type === "expense")
+    .filter((t) => t.type === "expense" && !isRolloverTransaction(t.note))
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
   // Group transactions by date for mobile view

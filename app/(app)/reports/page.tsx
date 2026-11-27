@@ -159,6 +159,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         `
         type,
         amount,
+        note,
         transaction_date,
         categories (
           name
@@ -178,8 +179,11 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
   const currentTransactions = (currentResult.data ?? []) as TransactionRow[];
   const previousTransactions = (previousResult.data ?? []) as TransactionRow[];
-  const historyExpenses = (historyResult.data ?? []) as Array<{
+  const historyExpenses = (historyResult.data ?? []).filter(
+    (item) => !isRolloverTransaction(item.note),
+  ) as Array<{
     amount: number;
+    note?: string | null;
     transaction_date: string;
     categories:
     | {

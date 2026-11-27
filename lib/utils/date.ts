@@ -50,6 +50,24 @@ export function getCurrentDate() {
   return formatDateInTimeZone(new Date());
 }
 
+export function getCurrentHourInTimeZone(date = new Date(), timeZone = APP_TIME_ZONE) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    hour12: false,
+  });
+  const hourStr = formatter.formatToParts(date).find((part) => part.type === "hour")?.value ?? "0";
+  const hour = Number(hourStr);
+  return Number.isFinite(hour) ? hour % 24 : 0;
+}
+
+export function getDateDaysAgo(daysAgo: number, date = new Date(), timeZone = APP_TIME_ZONE) {
+  const baseDateStr = formatDateInTimeZone(date, timeZone);
+  const [y, m, d] = baseDateStr.split("-").map(Number);
+  const shifted = new Date(Date.UTC(y, m - 1, d - daysAgo));
+  return `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+}
+
 export function getMonthRange(month: string) {
   if (!isMonthValue(month)) {
     return getMonthRange(getCurrentMonth());

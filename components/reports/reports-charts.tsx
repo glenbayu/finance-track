@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Table2 } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -18,6 +19,7 @@ import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import type { CategoryForecastResult } from "@/lib/reports/forecast";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import CurrencyAmount from "@/components/ui/currency-amount";
+import ChartBox from "@/components/ui/chart-box";
 import styles from "./reports-charts.module.css";
 
 export type ReportsTrendItem = {
@@ -105,15 +107,15 @@ function CustomTooltip({
   const pointY = Number(coordinate?.y ?? chartHeight / 2);
   const isAndroid = typeof navigator !== "undefined" && /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 
-  const tooltipWidth = Math.min(180, Math.max(140, chartWidth - 16));
-  const tooltipHeight = Math.min(90, Math.max(72, 44 + payload.length * 22));
+  const tooltipWidth = Math.min(220, Math.max(188, chartWidth - 16));
+  const tooltipHeight = Math.min(104, Math.max(82, 46 + payload.length * 24));
   const gap = 12;
   const padding = 8;
 
   const canPlaceRight = pointX + gap + tooltipWidth <= chartWidth - padding;
   const canPlaceLeft = pointX - gap - tooltipWidth >= padding;
-  const canPlaceBelow = pointY + gap + tooltipHeight <= chartHeight - padding;
   const canPlaceAbove = pointY - gap - tooltipHeight >= padding;
+  const canPlaceBelow = pointY + gap + tooltipHeight <= chartHeight - padding;
 
   const left = clamp(
     canPlaceRight
@@ -122,17 +124,17 @@ function CustomTooltip({
         ? pointX - tooltipWidth - gap
         : pointX - tooltipWidth / 2,
     padding,
-    chartWidth - tooltipWidth - padding,
+    Math.max(padding, chartWidth - tooltipWidth - padding),
   );
 
   const top = clamp(
-    canPlaceBelow
-      ? pointY + gap
-      : canPlaceAbove
-        ? pointY - tooltipHeight - gap
-        : pointY - tooltipHeight / 2,
+    canPlaceAbove
+      ? pointY - tooltipHeight - gap
+      : canPlaceBelow
+        ? pointY + gap
+        : padding,
     padding,
-    chartHeight - tooltipHeight - padding,
+    Math.max(padding, chartHeight - tooltipHeight - padding),
   );
 
   return (
@@ -181,14 +183,9 @@ export default function ReportsCharts({
 }: ReportsChartsProps) {
   const { effectiveCurrency, rateFromIDR } = useDisplayCurrency();
   const reducedMotion = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
   const [localTrendMonths, setLocalTrendMonths] = useState(trendMonths);
   const [visibleLines, setVisibleLines] = useState({ income: true, expense: true });
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+  const [showDataTable, setShowDataTable] = useState(false);
 
   const visibleTrendData = trendData.slice(-localTrendMonths);
   const rangeIndex = [6, 10, 12].indexOf(localTrendMonths);
@@ -210,17 +207,19 @@ export default function ReportsCharts({
 
   return (
     <>
-      <details className="section-card w-full min-w-0 max-w-full overflow-hidden lg:col-span-12">
-        <summary className="cursor-pointer py-2 font-medium">Lihat tabel data laporan</summary>
-        <div className="overflow-x-auto"><table className="chart-data"><caption className="sr-only">Pemasukan, pengeluaran, dan arus kas bulanan</caption><thead><tr><th scope="col">Bulan</th><th scope="col">Pemasukan</th><th scope="col">Pengeluaran</th><th scope="col">Arus kas</th></tr></thead><tbody>{visibleTrendData.map((item) => <tr key={item.month}><th scope="row">{item.month}</th><td><CurrencyAmount amountIDR={item.income} /></td><td><CurrencyAmount amountIDR={item.expense} /></td><td><CurrencyAmount amountIDR={item.cashflow} /></td></tr>)}</tbody></table></div>
-      </details>
       <article className="section-card min-w-0 max-w-full overflow-hidden lg:col-span-12">
-        <h2 className="text-lg font-semibold">Trend Pemasukan vs Pengeluaran</h2>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Pergerakan bulanan berdasarkan data transaksi tersimpan.
-          </p>
-          <div className={styles.rangeFilter} aria-label="Rentang waktu grafik" style={{ "--range-index": rangeIndex } as React.CSSProperties}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold">Trend Pemasukan vs Pengeluaran</h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              Pergerakan bulanan berdasarkan data transaksi tersimpan.
+            </p>
+          </div>
+          <div
+            className={`${styles.rangeFilter} shrink-0 self-start sm:self-center`}
+            aria-label="Rentang waktu grafik"
+            style={{ "--range-index": rangeIndex } as React.CSSProperties}
+          >
             <span className={styles.rangeIndicator} aria-hidden="true" />
             {[6, 10, 12].map((months) => (
               <button
@@ -236,34 +235,77 @@ export default function ReportsCharts({
           </div>
         </div>
 
-        <div className={`${styles.seriesLegend} mt-4`} aria-label="Seri grafik">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+          <div className={styles.seriesLegend} aria-label="Seri grafik">
             {(["income", "expense"] as const).map((key) => {
               const color = key === "income" ? "var(--lk-income)" : "var(--lk-expense)";
-              return <button key={key} type="button" aria-pressed={visibleLines[key]}
-                className={`${styles.legendButton} ${visibleLines[key] ? styles.legendButtonActive : ""}`}
-                style={{ "--series-color": color } as React.CSSProperties}
-                onClick={() => setVisibleLines((current) => ({ ...current, [key]: !current[key] }))}>
-                <span className={styles.legendLine} aria-hidden="true" />
-                {key === "income" ? "Pemasukan" : "Pengeluaran"}
-              </button>;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={visibleLines[key]}
+                  className={`${styles.legendButton} ${visibleLines[key] ? styles.legendButtonActive : ""}`}
+                  style={{ "--series-color": color } as React.CSSProperties}
+                  onClick={() => setVisibleLines((current) => ({ ...current, [key]: !current[key] }))}
+                >
+                  <span className={styles.legendLine} aria-hidden="true" />
+                  {key === "income" ? "Pemasukan" : "Pengeluaran"}
+                </button>
+              );
             })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDataTable((prev) => !prev)}
+            aria-expanded={showDataTable}
+            className="btn-secondary h-9 px-3 text-xs font-semibold gap-1.5 shrink-0"
+            style={{ minHeight: "36px" }}
+          >
+            <Table2 size={14} aria-hidden="true" />
+            <span>{showDataTable ? "Sembunyikan tabel" : "Lihat tabel data"}</span>
+          </button>
         </div>
+
+        {showDataTable ? (
+          <div className="mt-4 overflow-x-auto rounded-xl border" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-bg)" }}>
+            <table className="chart-data">
+              <caption className="sr-only">Pemasukan, pengeluaran, dan arus kas bulanan</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Bulan</th>
+                  <th scope="col">Pemasukan</th>
+                  <th scope="col">Pengeluaran</th>
+                  <th scope="col">Arus kas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTrendData.map((item) => (
+                  <tr key={item.month}>
+                    <th scope="row">{item.month}</th>
+                    <td><CurrencyAmount amountIDR={item.income} /></td>
+                    <td><CurrencyAmount amountIDR={item.expense} /></td>
+                    <td><CurrencyAmount amountIDR={item.cashflow} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
 
         {!trendData.length ? (
           <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Belum ada data trend.</p>
-        ) : !mounted ? (
-          <div className="mt-4 h-[240px] w-full bg-slate-100/50 dark:bg-slate-900/20 rounded-xl animate-pulse" />
         ) : (
-          <div className="relative mt-4 h-[240px] w-full min-w-0 overflow-hidden">
-            <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+          <ChartBox className="relative mt-4 h-[250px] w-full min-w-0 overflow-visible">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200} initialDimension={{ width: 640, height: 250 }}>
               <LineChart
                 key={`${localTrendMonths}-${visibleLines.income ? "1" : "0"}-${visibleLines.expense ? "1" : "0"}`}
                 data={convertedTrendData}
                 accessibilityLayer
                 margin={{
                   top: 10,
-                  right: 10,
-                  left: 15,
+                  right: 12,
+                  left: 6,
                   bottom: 5,
                 }}>
                 <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" vertical={false} />
@@ -322,7 +364,7 @@ export default function ReportsCharts({
                 ) : null}
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </ChartBox>
         )}
       </article>
 
@@ -336,18 +378,16 @@ export default function ReportsCharts({
 
         {!convertedTrendData.length ? (
           <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Belum ada data arus kas.</p>
-        ) : !mounted ? (
-          <div className="mt-4 h-[240px] w-full bg-slate-100/50 dark:bg-slate-900/20 rounded-xl animate-pulse" />
         ) : (
-          <div className="mt-4 h-[240px] w-full min-w-0 overflow-hidden">
-            <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+          <ChartBox className="mt-4 h-[240px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200} initialDimension={{ width: 520, height: 240 }}>
               <BarChart
                 data={convertedTrendData}
                 accessibilityLayer
                 margin={{
                   top: 10,
                   right: 10,
-                  left: 15,
+                  left: 6,
                   bottom: 5,
                 }}
               >
@@ -362,6 +402,7 @@ export default function ReportsCharts({
                   minTickGap={12}
                 />
                 <YAxis
+                  width={54}
                   tickFormatter={compactCurrency}
                   tickLine={false}
                   axisLine={false}
@@ -384,7 +425,7 @@ export default function ReportsCharts({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </ChartBox>
         )}
       </article>
 
@@ -424,34 +465,39 @@ export default function ReportsCharts({
               })}
             </div>
 
-            <div className="mt-4 hidden h-[260px] w-full min-w-0 overflow-hidden sm:block">
-              {!mounted ? (
-                <div className="h-full w-full bg-slate-100/50 dark:bg-slate-900/20 rounded-xl animate-pulse" />
-              ) : (
-                <ResponsiveContainer width="100%" height="100%" minHeight={200}>
-                  <BarChart
-                    layout="vertical"
-                    data={forecastBars}
-                    accessibilityLayer
-                    margin={{ top: 4, right: 12, left: 10, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" horizontal={false} />
-                    <XAxis type="number" tickFormatter={compactCurrency} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "var(--foreground)" }} />
-                    <YAxis type="category" dataKey="name" width={90} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "var(--foreground)" }} />
-                    <Tooltip
-                      formatter={(value) => formatCurrency(Number(value ?? 0), effectiveCurrency)}
-                      contentStyle={{
-                        borderRadius: "12px",
-                        border: "1px solid var(--stroke)",
-                        backgroundColor: "var(--surface)",
-                        color: "var(--foreground)",
-                      }}
-                    />
-                    <Bar dataKey="value" radius={[0, 8, 8, 0]} fill="#0ea5a5" isAnimationActive={!reducedMotion} animationDuration={650} />
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
+            <ChartBox className="mt-4 hidden h-[260px] w-full min-w-0 sm:block">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200} initialDimension={{ width: 380, height: 260 }}>
+                <BarChart
+                  layout="vertical"
+                  data={forecastBars}
+                  accessibilityLayer
+                  margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
+                >
+                  <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tickFormatter={compactCurrency} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "var(--foreground)" }} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={126}
+                    tickLine={false}
+                    axisLine={false}
+                    fontSize={11}
+                    tick={{ fill: "var(--foreground)" }}
+                    tickFormatter={(val: string) => (val.length > 16 ? `${val.slice(0, 15)}…` : val)}
+                  />
+                  <Tooltip
+                    formatter={(value) => formatCurrency(Number(value ?? 0), effectiveCurrency)}
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid var(--stroke)",
+                      backgroundColor: "var(--surface)",
+                      color: "var(--foreground)",
+                    }}
+                  />
+                  <Bar dataKey="value" radius={[0, 8, 8, 0]} fill="#0ea5a5" isAnimationActive={!reducedMotion} animationDuration={650} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartBox>
           </>
         )}
       </article>

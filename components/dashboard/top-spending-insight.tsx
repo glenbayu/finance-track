@@ -103,29 +103,29 @@ export default function TopSpendingInsight({
         <div className="scroll-optimized min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-18rem)]">
           {data.map((item, index) => (
             <details key={`${item.category_name}-${index}`} className="soft-inset group">
-              <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-3">
-                <span className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-sm font-semibold text-red-600 dark:bg-rose-500/10 dark:text-[#f87171]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold text-red-600 dark:bg-rose-500/10 dark:text-[#f87171]">
                     {index + 1}
                   </span>
 
-                  <span className="min-w-0">
-                    <span className="block break-words font-medium text-slate-900 dark:text-slate-100">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-sm text-slate-900 dark:text-slate-100">
                       {item.category_name}
                     </span>
-                    <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
+                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                       {item.transaction_count} transaksi
                     </span>
                   </span>
                 </span>
 
-                <span className="ml-auto flex shrink-0 items-center gap-2">
+                <span className="flex shrink-0 items-center gap-1.5 text-right">
                   <span className="flex flex-col items-end leading-tight">
-                    <span className="font-semibold text-red-600 dark:text-[#f87171]">
+                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-red-600 dark:text-[#f87171]">
                       {isHidden ? "***" : formatFromIDR(item.amount)}
                     </span>
                     {isHidden ? (
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         Kontribusi{" "}
                         {formatContribution(totalExpense > 0 ? (item.amount / totalExpense) * 100 : 0)}
                       </span>
@@ -138,8 +138,8 @@ export default function TopSpendingInsight({
                     )}
                   </span>
                   <ChevronDown
-                    size={16}
-                    className="text-slate-400 transition group-open:rotate-180"
+                    size={15}
+                    className="shrink-0 text-slate-400 transition group-open:rotate-180"
                   />
                 </span>
               </summary>

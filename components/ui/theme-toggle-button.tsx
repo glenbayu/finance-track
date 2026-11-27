@@ -37,10 +37,24 @@ function getServerThemeSnapshot(): Theme {
   return "light";
 }
 
+function syncThemeColorMeta(isDark: boolean) {
+  const color = isDark ? "#0a0f0d" : "#f7faf8";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute("content", color));
+  } else {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
+}
+
 function applyTheme(theme: Theme) {
   const isDark = theme === "dark";
   document.documentElement.classList.toggle("dark", isDark);
   document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+  syncThemeColorMeta(isDark);
   window.localStorage.setItem(THEME_KEY, theme);
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme } }));
 }
@@ -65,7 +79,8 @@ export default function ThemeToggleButton({
   };
 
   const isDark = theme === "dark";
-  const label = isDark ? "Gelap" : "Terang";
+  const currentLabel = isDark ? "Gelap" : "Terang";
+  const actionLabel = isDark ? "Mode Terang" : "Mode Gelap";
 
   // ── Dual-Icon Capsule Switch (100% symmetric geometry) ──
   if (variant === "switch" || variant === "segmented") {
@@ -75,8 +90,8 @@ export default function ThemeToggleButton({
         role="switch"
         aria-checked={isDark}
         onClick={toggleTheme}
-        aria-label={`Mode tampilan saat ini: ${label}. Ketuk untuk beralih mode.`}
-        title={`Tema: ${label}`}
+        aria-label={`Mode tampilan saat ini: ${currentLabel}. Ketuk untuk beralih ke ${actionLabel}.`}
+        title={`Tema: ${currentLabel}`}
         style={{
           position: "relative",
           display: "inline-flex",
@@ -145,11 +160,11 @@ export default function ThemeToggleButton({
             width: "26px",
             height: "26px",
             borderRadius: "50%",
-            backgroundColor: isDark ? "var(--lk-primary)" : "#2563eb",
+            backgroundColor: isDark ? "var(--lk-primary)" : "#d97706",
             color: "#ffffff",
             boxShadow: isDark
-              ? "0 2px 6px rgba(20, 184, 166, 0.4), 0 1px 2px rgba(0,0,0,0.25)"
-              : "0 2px 6px rgba(37, 99, 235, 0.4), 0 1px 2px rgba(0,0,0,0.15)",
+              ? "0 2px 6px rgba(16, 185, 129, 0.38), 0 1px 2px rgba(0,0,0,0.25)"
+              : "0 2px 6px rgba(217, 119, 6, 0.35), 0 1px 2px rgba(0,0,0,0.12)",
             transform: isDark ? "translateX(26px)" : "translateX(0)",
             transition: "transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms ease",
             pointerEvents: "none",
@@ -180,11 +195,11 @@ export default function ThemeToggleButton({
             }
           : undefined
       }
-      aria-label={`Tema saat ini ${label}. Ketuk untuk ganti tema.`}
-      title={`Tema: ${label}`}
+      aria-label={`Tema saat ini ${currentLabel}. Ketuk untuk beralih ke ${actionLabel}.`}
+      title={`Beralih ke ${actionLabel}`}
     >
-      {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-      {showLabel ? <span>{label}</span> : <span className="sr-only">{label}</span>}
+      {theme === "light" ? <Moon size={16} className="shrink-0" /> : <Sun size={16} className="shrink-0" />}
+      {showLabel ? <span className="sidebar-nav-label">{actionLabel}</span> : <span className="sr-only">{actionLabel}</span>}
     </button>
   );
-}
+}

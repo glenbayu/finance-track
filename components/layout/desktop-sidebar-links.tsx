@@ -32,11 +32,13 @@ export default function DesktopSidebarLinks({ section }: DesktopSidebarLinksProp
           <Link
             key={item.key}
             href={href}
+            title={item.label}
+            aria-label={item.label}
             aria-current={isActive ? "page" : undefined}
             className={`app-shell-nav-link ${isActive ? "is-active" : ""}`}
           >
-            <Icon size={16} />
-            <span>{item.label}</span>
+            <Icon size={17} className="shrink-0" />
+            <span className="sidebar-nav-label">{item.label}</span>
           </Link>
         );
       })}

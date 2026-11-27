@@ -3,10 +3,24 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
-import { isDateValue } from "@/lib/utils/date";
+import { getCurrentMonth, isDateValue } from "@/lib/utils/date";
 import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
 
 const NOTE_MAX_LENGTH = 140;
+
+async function syncRolloverIfPastMonth(
+  supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
+  userId: string,
+  dates: Array<string | null | undefined>,
+) {
+  const currentMonth = getCurrentMonth();
+  const touchesPastMonth = dates.some(
+    (date) => typeof date === "string" && date.length >= 7 && date.slice(0, 7) < currentMonth,
+  );
+  if (touchesPastMonth) {
+    await forceRecalculateRollovers(supabase, userId);
+  }
+}
 
 function revalidateTransactionPaths() {
   revalidatePath("/");
@@ -62,36 +76,37 @@ async function validateTransactionReferences(
   userId: string,
   fields: ReturnType<typeof parseTransactionFields>,
 ) {
-  let validCategoryId: string | null = fields.categoryId;
-
-  if (fields.type !== "transfer") {
-    const { data: category, error: categoryError } = await supabase
-      .from("categories")
-      .select("id, type")
-      .eq("id", fields.categoryId)
-      .eq("type", fields.type)
-      .or(`user_id.eq.${userId},user_id.is.null`)
-      .is("archived_at", null)
-      .single();
-
-    if (categoryError || !category) {
-      throw new Error("Kategori tidak valid.");
-    }
-    validCategoryId = category.id;
-  } else {
-    validCategoryId = null;
-  }
-
   const walletIds = fields.type === "transfer"
     ? [fields.walletId, fields.destinationWalletId]
     : [fields.walletId];
-  const { data: ownedWallets, error: walletError } = await supabase
-    .from("wallets")
-    .select("id")
-    .eq("user_id", userId)
-    .in("id", walletIds);
 
-  if (walletError || (ownedWallets?.length ?? 0) !== walletIds.length) {
+  const [categoryResult, walletResult] = await Promise.all([
+    fields.type !== "transfer"
+      ? supabase
+          .from("categories")
+          .select("id, type")
+          .eq("id", fields.categoryId)
+          .eq("type", fields.type)
+          .or(`user_id.eq.${userId},user_id.is.null`)
+          .is("archived_at", null)
+          .single()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("wallets")
+      .select("id")
+      .eq("user_id", userId)
+      .in("id", walletIds),
+  ]);
+
+  let validCategoryId: string | null = null;
+  if (fields.type !== "transfer") {
+    if (categoryResult.error || !categoryResult.data) {
+      throw new Error("Kategori tidak valid.");
+    }
+    validCategoryId = categoryResult.data.id;
+  }
+
+  if (walletResult.error || (walletResult.data?.length ?? 0) !== walletIds.length) {
     throw new Error("Dompet tidak valid atau bukan milik user ini.");
   }
 
@@ -122,6 +137,7 @@ export async function createTransaction(formData: FormData) {
     throw new Error("Transaksi gagal tersimpan.");
   }
 
+  await syncRolloverIfPastMonth(supabase, user.id, [fields.transactionDate]);
   revalidateTransactionPaths();
   redirect("/transactions?toast=transaction_created");
 }
@@ -169,33 +185,40 @@ export async function updateTransaction(formData: FormData) {
     throw new Error("Tanggal transaksi tidak valid.");
   }
 
-  let validCategoryId: string | null = categoryId;
-  if (type !== "transfer" && type !== "adjustment") {
-    const { data: category, error: categoryError } = await supabase
-      .from("categories")
-      .select("id, type")
-      .eq("id", categoryId)
-      .eq("type", type)
-      .or(`user_id.eq.${user.id},user_id.is.null`)
-      .is("archived_at", null)
-      .single();
+  const walletIds = type === "transfer" ? [walletId, destinationWalletId] : [walletId];
+  const [categoryResult, walletResult, existingTxResult] = await Promise.all([
+    type !== "transfer" && type !== "adjustment"
+      ? supabase
+          .from("categories")
+          .select("id, type")
+          .eq("id", categoryId)
+          .eq("type", type)
+          .or(`user_id.eq.${user.id},user_id.is.null`)
+          .is("archived_at", null)
+          .single()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("wallets")
+      .select("id")
+      .eq("user_id", user.id)
+      .in("id", walletIds),
+    supabase
+      .from("transactions")
+      .select("transaction_date")
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
-    if (categoryError || !category) {
+  let validCategoryId: string | null = null;
+  if (type !== "transfer" && type !== "adjustment") {
+    if (categoryResult.error || !categoryResult.data) {
       throw new Error("Kategori tidak valid.");
     }
-    validCategoryId = category.id;
-  } else {
-    validCategoryId = null;
+    validCategoryId = categoryResult.data.id;
   }
 
-  const walletIds = type === "transfer" ? [walletId, destinationWalletId] : [walletId];
-  const { data: ownedWallets, error: walletError } = await supabase
-    .from("wallets")
-    .select("id")
-    .eq("user_id", user.id)
-    .in("id", walletIds);
-
-  if (walletError || (ownedWallets?.length ?? 0) !== walletIds.length) {
+  if (walletResult.error || (walletResult.data?.length ?? 0) !== walletIds.length) {
     throw new Error("Dompet tidak valid atau bukan milik user ini.");
   }
 
@@ -215,6 +238,10 @@ export async function updateTransaction(formData: FormData) {
 
   if (error) throw new Error("Transaksi gagal diperbarui.");
 
+  await syncRolloverIfPastMonth(supabase, user.id, [
+    existingTxResult.data?.transaction_date,
+    transactionDate,
+  ]);
   revalidateTransactionPaths();
   redirect("/transactions?toast=transaction_updated");
 }
@@ -224,11 +251,13 @@ export async function deleteTransaction(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) throw new Error("ID transaksi tidak valid.");
 
-  const { error } = await supabase
+  const { data: deleted, error } = await supabase
     .from("transactions")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("transaction_date")
+    .maybeSingle();
 
   if (error) {
     if (error.message.includes("System-generated")) {
@@ -236,6 +265,7 @@ export async function deleteTransaction(formData: FormData) {
     }
     throw new Error("Transaksi gagal dihapus.");
   }
+  await syncRolloverIfPastMonth(supabase, user.id, [deleted?.transaction_date]);
   revalidateTransactionPaths();
 }
 

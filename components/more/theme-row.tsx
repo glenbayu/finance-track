@@ -37,6 +37,11 @@ function applyTheme(theme: Theme) {
   root.classList.add("theme-transition");
   root.classList.toggle("dark", isDark);
   root.style.colorScheme = isDark ? "dark" : "light";
+  const themeColor = isDark ? "#0a0f0d" : "#f7faf8";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute("content", themeColor));
+  }
   window.localStorage.setItem(THEME_KEY, theme);
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme } }));
 
@@ -150,11 +155,11 @@ export default function ThemeRow() {
         <button
           type="button"
           className="theme-knob"
-          aria-label={isLight ? "Beralih ke mode gelap" : "Mode terang"}
+          aria-label="Mode terang"
           aria-pressed={isLight}
           onClick={(e) => {
             e.stopPropagation();
-            applyTheme(isLight ? "dark" : "light");
+            applyTheme("light");
           }}
           style={knobStyle(isLight)}
         >
@@ -163,11 +168,11 @@ export default function ThemeRow() {
         <button
           type="button"
           className="theme-knob"
-          aria-label={isDark ? "Beralih ke mode terang" : "Mode gelap"}
+          aria-label="Mode gelap"
           aria-pressed={isDark}
           onClick={(e) => {
             e.stopPropagation();
-            applyTheme(isDark ? "light" : "dark");
+            applyTheme("dark");
           }}
           style={knobStyle(isDark)}
         >

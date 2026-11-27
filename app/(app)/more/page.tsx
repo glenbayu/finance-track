@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Repeat,
   Settings,
   Sparkles,
   Tags,
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   ShieldCheck,
   Calendar,
+  UserCircle2,
 } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
 import LogoutButton from "@/components/auth/logout-button";
@@ -52,6 +54,13 @@ export default async function MorePage() {
       iconBg: "linear-gradient(135deg, #3b82f6, #2563eb)",
     },
     {
+      href: "/recurring",
+      label: "Tagihan & Transaksi Rutin",
+      desc: "Jadwal langganan & pengingat jatuh tempo",
+      icon: Repeat,
+      iconBg: "linear-gradient(135deg, #0ea5e9, #0284c7)",
+    },
+    {
       href: "/settings/templates",
       label: "Quick Add Templates",
       desc: "Template transaksi cepat favoritmu",
@@ -74,12 +83,13 @@ export default async function MorePage() {
     <AppShell
       className="bg-[var(--lk-bg)]"
       activeNav="more"
-      maxWidth="4xl"
+      maxWidth="3xl"
       eyebrow="Ruang Pribadi"
+      heroIcon={<UserCircle2 size={19} strokeWidth={2.2} />}
       title="Akun Saya"
       description="Kelola profil dan pengaturan aplikasi."
     >
-      <div className="mx-auto max-w-lg space-y-4 pb-12">
+      <div className="space-y-4 pb-6">
 
         {/* ── Profile Card (Modern iOS style) ── */}
         <section
@@ -98,14 +108,14 @@ export default async function MorePage() {
                   width: "3.25rem",
                   height: "3.25rem",
                   borderRadius: "50%",
-                  background: "linear-gradient(135deg, #6366f1, #a855f7)",
+                  background: "linear-gradient(135deg, #0f7652, #10b981)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: "1.35rem",
                   fontWeight: 800,
                   color: "#fff",
-                  boxShadow: "0 2px 8px rgba(99,102,241,0.25)",
+                  boxShadow: "0 2px 8px rgba(15, 118, 82, 0.28)",
                   userSelect: "none",
                   flexShrink: 0,
                 }}

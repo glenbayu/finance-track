@@ -90,6 +90,25 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
     return wallets.reduce((acc, w) => acc + (Number(w.balance) || 0), 0);
   }, [wallets]);
 
+  const allocationSummary = useMemo(() => {
+    const totals = { cash: 0, bank: 0, receivable: 0 };
+    wallets.forEach((w) => {
+      const val = Number(w.balance) || 0;
+      if (w.type === "cash") totals.cash += val;
+      else if (w.type === "receivable") totals.receivable += val;
+      else totals.bank += val;
+    });
+    const positiveSum =
+      Math.max(0, totals.cash) + Math.max(0, totals.bank) + Math.max(0, totals.receivable);
+    return {
+      totals,
+      positiveSum,
+      cashPct: positiveSum > 0 ? (Math.max(0, totals.cash) / positiveSum) * 100 : 0,
+      bankPct: positiveSum > 0 ? (Math.max(0, totals.bank) / positiveSum) * 100 : 0,
+      receivablePct: positiveSum > 0 ? (Math.max(0, totals.receivable) / positiveSum) * 100 : 0,
+    };
+  }, [wallets]);
+
   const openCreateModal = () => {
     setEditingWallet(null);
     setIsRolloverEnabled(false);
@@ -169,7 +188,25 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                     {getWalletIcon(wallet.type)}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>{wallet.name}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>{wallet.name}</p>
+                      {wallet.is_rollover_enabled ? (
+                        <span
+                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                          style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+                        >
+                          Auto-Rollover
+                        </span>
+                      ) : null}
+                      {wallet.is_rollover_enabled && Number(wallet.admin_fee_amount) > 0 ? (
+                        <span
+                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                          style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }}
+                        >
+                          Admin Rp {new Intl.NumberFormat("id-ID").format(Number(wallet.admin_fee_amount))}/bln
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="truncate text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
                       {(wallet.monthlyCount ?? 0) > 0
                         ? `${wallet.monthlyCount} transaksi ${isCurrentMonth ? "bulan ini" : "di bulan ini"}`
@@ -236,14 +273,75 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
         <div className="min-w-0 lg:col-span-4 space-y-4">
           <div className="rounded-2xl p-5 shadow-xs" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Saldo Seluruh Dompet</span>
-            <div className="mt-2 text-2xl font-bold tracking-tight" style={{ color: totalBalance >= 0 ? "var(--lk-text)" : "var(--lk-expense)" }}>
+            <div className="mt-2 text-2xl font-bold tracking-tight tabular-nums" style={{ color: totalBalance >= 0 ? "var(--lk-text)" : "var(--lk-expense)" }}>
               <CurrencyAmount amountIDR={totalBalance} />
             </div>
             <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
-              {wallets.length} dompet & rekening terhubung
+              {wallets.length} dompet &amp; rekening terhubung
             </p>
 
-            <button onClick={openCreateModal} className="btn-primary mt-4 flex w-full justify-center items-center gap-2 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all hover:scale-102">
+            {/* Asset Allocation Bar */}
+            {wallets.length > 0 && (
+              <div className="mt-4 pt-3.5 border-t space-y-2.5" style={{ borderColor: "var(--lk-border)" }}>
+                <div className="flex items-center justify-between text-[11px] font-semibold" style={{ color: "var(--lk-text-muted)" }}>
+                  <span>Alokasi Saldo Positif</span>
+                </div>
+                <div className="flex h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+                  {allocationSummary.cashPct > 0 && (
+                    <div
+                      className="h-full bg-emerald-500 transition-all"
+                      style={{ width: `${allocationSummary.cashPct}%` }}
+                      title={`Cash: ${Math.round(allocationSummary.cashPct)}%`}
+                    />
+                  )}
+                  {allocationSummary.bankPct > 0 && (
+                    <div
+                      className="h-full bg-blue-500 transition-all"
+                      style={{ width: `${allocationSummary.bankPct}%` }}
+                      title={`Bank/E-Wallet: ${Math.round(allocationSummary.bankPct)}%`}
+                    />
+                  )}
+                  {allocationSummary.receivablePct > 0 && (
+                    <div
+                      className="h-full bg-amber-500 transition-all"
+                      style={{ width: `${allocationSummary.receivablePct}%` }}
+                      title={`Tertahan: ${Math.round(allocationSummary.receivablePct)}%`}
+                    />
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                      Cash
+                    </span>
+                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <CurrencyAmount amountIDR={allocationSummary.totals.cash} compact />
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
+                      <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
+                      Bank
+                    </span>
+                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <CurrencyAmount amountIDR={allocationSummary.totals.bank} compact />
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
+                      <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                      Tertahan
+                    </span>
+                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <CurrencyAmount amountIDR={allocationSummary.totals.receivable} compact />
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button onClick={openCreateModal} className="btn-primary mt-4 flex w-full justify-center items-center gap-2 py-2.5 rounded-xl text-sm font-semibold shadow-sm">
               <Plus size={16} /> Tambah Dompet
             </button>
           </div>
@@ -341,15 +439,17 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                 />
               </div>
 
-              <div className="pt-2 pb-2 rounded-lg border border-slate-200 dark:border-slate-800 p-4">
-                <div className="flex items-center justify-between">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <label htmlFor="is_rollover_enabled" className="text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer block">
-                      Auto-Rollover & Biaya Admin
+                      Auto-Rollover &amp; Biaya Admin Bulanan
                     </label>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Potong admin otomatis di akhir bulan</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Otomatis bawa saldo akhir bulan ke bulan berikutnya, serta opsional potong biaya admin di akhir bulan (isi 0 jika tanpa biaya admin).
+                    </p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                     <input 
                       type="checkbox" 
                       id="is_rollover_enabled"
@@ -358,7 +458,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                       checked={isRolloverEnabled}
                       onChange={(e) => setIsRolloverEnabled(e.target.checked)}
                     />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-teal-600"></div>
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
                 

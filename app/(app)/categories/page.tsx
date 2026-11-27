@@ -1,9 +1,11 @@
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
+import CreateCategoryModal from "@/components/categories/create-category-modal";
 import FormSelect from "@/components/ui/form-select";
 import SubmitButton from "@/components/ui/submit-button";
 import ConfirmSubmitButton from "@/components/ui/confirm-submit-button";
 import { requireUser } from "@/lib/supabase/auth";
+import { getCategoryVisuals } from "@/lib/utils/icons";
 import {
   archiveCategory,
   createCategory,
@@ -12,7 +14,7 @@ import {
   mergeCategory,
   unarchiveCategory,
 } from "@/app/(app)/categories/actions";
-import { FolderSearch, Tags, ChevronRight } from "lucide-react";
+import { Archive, ChevronRight, FolderSearch, Tags } from "lucide-react";
 
 type CategoryType = "income" | "expense";
 
@@ -52,7 +54,8 @@ function usageSummaryText(counter: UsageCounter) {
 export default async function CategoriesPage({ searchParams }: CategoriesPageProps) {
   const { supabase, user } = await requireUser();
   const params = await searchParams;
-  const activeTab = params?.tab || "all";
+  const rawTab = params?.tab || "all";
+  const activeTab = ["all", "income", "expense", "archived"].includes(rawTab) ? rawTab : "all";
 
   const { data: categories, error } = await supabase
     .from("categories")
@@ -146,54 +149,59 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
     const mergeTargets = activeCategories.filter(
       (target) => target.type === category.type && target.id !== category.id,
     );
+    const visuals = getCategoryVisuals(category.name, category.type, 18);
 
     return (
       <details
         key={category.id}
-        className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:bg-slate-50/80 transition-all dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/50"
+        className="group overflow-hidden rounded-2xl border shadow-xs transition-all hover:bg-[var(--lk-surface-hover)]/60"
+        style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
       >
-        <summary className="flex cursor-pointer items-center justify-between gap-4 p-3.5 active:bg-slate-100 outline-none list-none [&::-webkit-details-marker]:hidden dark:active:bg-slate-800">
+        <summary className="flex cursor-pointer items-center justify-between gap-4 p-3.5 outline-none list-none [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-3">
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${category.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400" : "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400"}`}>
-               <Tags size={20} strokeWidth={2.5} />
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
+              {visuals.icon}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold text-slate-900 dark:text-slate-100">{category.name}</p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>
+                {category.name}
+              </p>
+              <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
                 {isOwned ? usageSummaryText(usage) : "Kategori Sistem"}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {archived && category.archived_at ? (
-              <span className="inline-flex items-center rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+              <span className="chip-neutral text-[10px] font-bold uppercase">
                 ARSIP
               </span>
             ) : null}
-            <div className="text-slate-300 transition-transform group-open:rotate-90 dark:text-slate-600">
+            <div className="transition-transform group-open:rotate-90" style={{ color: "var(--lk-text-faint)" }}>
               <ChevronRight size={18} />
             </div>
           </div>
         </summary>
-        
+
         {/* Content Details */}
-        <div className="mx-3.5 mb-3.5 mt-1 space-y-4 rounded-xl border-t border-slate-100 bg-slate-50/50 px-3.5 pb-3.5 pt-3 dark:border-slate-800/60 dark:bg-slate-900/50">
+        <div
+          className="mx-3.5 mb-3.5 mt-1 space-y-4 rounded-xl border-t px-3.5 pb-3.5 pt-3"
+          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-bg)" }}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className={category.type === "income" ? "chip-income" : "chip-expense"}>
               {category.type === "income" ? "Pemasukan" : "Pengeluaran"}
             </span>
-            <span className={isOwned ? "chip-neutral" : "chip-neutral"}>
-              {isOwned ? "Kustom" : "Default"}
-            </span>
+            <span className="chip-neutral">{isOwned ? "Kustom" : "Default"}</span>
           </div>
 
           {isOwned ? (
             <p className="text-[13px] text-slate-500 dark:text-slate-400">
-              Terpakai di: {usage.transactions} Transaksi • {usage.budgets} Anggaran • {usage.templates} Template
+              Terpakai di: {usage.transactions} Transaksi &bull; {usage.budgets} Anggaran &bull; {usage.templates} Template
             </p>
           ) : (
             <p className="text-[13px] text-slate-500 dark:text-slate-400">
-              Kategori bawaan dari sistem ini bersifat statis (tidak bisa diubah/dihapus).
+              Kategori bawaan sistem bersifat statis dan tidak bisa diubah atau dihapus.
             </p>
           )}
 
@@ -217,7 +225,11 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
 
               <form action={deleteCategory} className="flex-1">
                 <input type="hidden" name="id" value={category.id} />
-                <ConfirmSubmitButton title="Hapus kategori?" description={`Kategori ${category.name} akan dihapus permanen. Arsipkan jika hanya ingin menyembunyikannya.`} className="btn-secondary h-9 w-full text-[13px] text-rose-600 dark:text-rose-400">
+                <ConfirmSubmitButton
+                  title="Hapus kategori?"
+                  description={`Kategori ${category.name} akan dihapus permanen. Arsipkan jika hanya ingin menyembunyikannya.`}
+                  className="btn-secondary h-9 w-full text-[13px] text-rose-600 dark:text-rose-400"
+                >
                   Hapus
                 </ConfirmSubmitButton>
               </form>
@@ -226,27 +238,31 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
 
           {isOwned ? (
             <>
-              <details className="group/edit mb-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+              <details
+                className="group/edit mb-2 rounded-lg border p-3"
+                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>
                   <span>Edit Kategori</span>
                   <ChevronRight size={14} className="text-slate-400 transition-transform group-open/edit:rotate-90" />
                 </summary>
                 <form action={editCategory} className="mt-3 space-y-3">
                   <input type="hidden" name="id" value={category.id} />
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                    <label className="mb-1 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
                       Nama kategori
                     </label>
-                    <input aria-label="Nama kategori"
+                    <input
+                      aria-label="Nama kategori"
                       type="text"
                       name="name"
                       defaultValue={category.name}
-                      className="input-base text-sm bg-slate-50 dark:bg-slate-950 py-1.5"
+                      className="input-base text-sm py-1.5"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">Tipe</label>
+                    <label className="mb-1 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>Tipe</label>
                     <FormSelect
                       name="type"
                       defaultValue={category.type}
@@ -263,40 +279,43 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 </form>
               </details>
 
-              <details className="group/merge rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-                <span>Gabungkan (Merge) Kategori</span>
-                <ChevronRight size={14} className="text-slate-400 transition-transform group-open/merge:rotate-90" />
-              </summary>
-              <form action={mergeCategory} className="mt-3 space-y-3">
-                <input type="hidden" name="source_id" value={category.id} />
-                <div>
-                  <FormSelect
-                    name="target_id"
-                    defaultValue=""
-                    placeholder="Pilih kategori tujuan..."
-                    options={[
-                      { value: "", label: "Pilih kategori tujuan...", disabled: true },
-                      ...mergeTargets.map((target) => ({
-                        value: target.id,
-                        label: target.name,
-                      })),
-                    ]}
-                    required
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Data yang memakai kategori ini akan dipindahkan ke kategori tujuan di atas.
-                </p>
-                <SubmitButton
-                  className="btn-primary h-8 px-3 text-[12px]"
-                  pendingText="Merge..."
-                  disabled={mergeTargets.length === 0}
-                >
-                  Merge Sekarang
-                </SubmitButton>
-              </form>
-            </details>
+              <details
+                className="group/merge rounded-lg border p-3"
+                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>
+                  <span>Gabungkan (Merge) Kategori</span>
+                  <ChevronRight size={14} className="text-slate-400 transition-transform group-open/merge:rotate-90" />
+                </summary>
+                <form action={mergeCategory} className="mt-3 space-y-3">
+                  <input type="hidden" name="source_id" value={category.id} />
+                  <div>
+                    <FormSelect
+                      name="target_id"
+                      defaultValue=""
+                      placeholder="Pilih kategori tujuan..."
+                      options={[
+                        { value: "", label: "Pilih kategori tujuan...", disabled: true },
+                        ...mergeTargets.map((target) => ({
+                          value: target.id,
+                          label: target.name,
+                        })),
+                      ]}
+                      required
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Data yang memakai kategori ini akan dipindahkan ke kategori tujuan di atas.
+                  </p>
+                  <SubmitButton
+                    className="btn-primary h-8 px-3 text-[12px]"
+                    pendingText="Merge..."
+                    disabled={mergeTargets.length === 0}
+                  >
+                    Merge Sekarang
+                  </SubmitButton>
+                </form>
+              </details>
             </>
           ) : null}
         </div>
@@ -313,162 +332,111 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
       heroIcon={<Tags size={19} strokeWidth={2.2} />}
       title="Kategori Transaksi"
       description="Kelola kategori pemasukan dan pengeluaran dengan rapi."
+      headerActions={<CreateCategoryModal createAction={createCategory} />}
+      mobileActions={
+        <CreateCategoryModal
+          createAction={createCategory}
+          className="btn-primary w-full h-10 justify-center gap-1.5 text-sm font-semibold"
+        />
+      }
     >
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Kolom Kiri: Form Input & Arsip */}
-        <div className="space-y-6 lg:col-span-5">
-            {/* Add New Category Section */}
-            <section className="px-2">
-              <details className="section-card p-5">
-                <summary className="cursor-pointer text-base font-semibold">Buat kategori baru</summary>
-                
-                <form action={createCategory} className="mt-5 space-y-4">
-                  <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                      Nama kategori
-                    </label>
-                    <input aria-label="Nama kategori"
-                      type="text"
-                      name="name"
-                      placeholder="Contoh: Belanja Bulanan"
-                      className="input-base bg-slate-50 dark:bg-slate-950"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">Tipe</label>
-                    <FormSelect
-                      name="type"
-                      defaultValue="expense"
-                      options={[
-                        { value: "expense", label: "Pengeluaran" },
-                        { value: "income", label: "Pemasukan" },
-                      ]}
-                      required
-                    />
-                  </div>
-
-                  <SubmitButton className="btn-primary w-full py-3.5 mt-2 rounded-xl text-[15px] font-semibold" pendingText="Menyimpan...">
-                    Simpan Kategori Baru
-                  </SubmitButton>
-                </form>
-              </details>
-            </section>
-
-            {/* Archived Categories Section */}
-            <section className="px-2">
-              <details className="section-card p-5">
-                <summary className="mb-4 cursor-pointer text-base font-semibold">Arsip kategori ({archivedCategories.length})</summary>
-
-                {!archivedCategories.length ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Tidak ada kategori yang diarsipkan saat ini.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {archivedCategories.map((category) => renderCategoryCard(category, true))}
-                  </div>
-                )}
-              </details>
-            </section>
+      <section className="space-y-6">
+        {/* Top bar: Summary + 4-tab switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>
+              {activeTab === "archived"
+                ? `Arsip Kategori (${archivedCategories.length})`
+                : `Kategori Aktif (${activeCategories.length})`}
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+              Klik kartu kategori untuk melihat detail pemakaian, mengedit, menggabungkan, atau mengarsipkan.
+            </p>
           </div>
 
-          {/* Kolom Kanan: Kategori Aktif */}
-          <div className="space-y-6 lg:col-span-7">
-            {/* Active Categories Section */}
-            <section className="px-2">
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Kategori Aktif</h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Gunakan fitur <span className="font-medium text-slate-700 dark:text-slate-300">arsip</span> untuk menyembunyikan kategori.
-                  </p>
-                </div>
-
-                {/* Tab Switcher */}
-                <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80 w-full sm:w-64 shrink-0">
-                  <Link
-                    href="/categories?tab=all"
-                    scroll={false}
-                    className={`flex-1 rounded-lg py-1.5 text-center text-xs font-semibold transition-all ${
-                      activeTab === "all"
-                        ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white"
-                        : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                    }`}
-                  >
-                    Semua
-                  </Link>
-                  <Link
-                    href="/categories?tab=income"
-                    scroll={false}
-                    className={`flex-1 rounded-lg py-1.5 text-center text-xs font-semibold transition-all ${
-                      activeTab === "income"
-                        ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white"
-                        : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                    }`}
-                  >
-                    Pemasukan
-                  </Link>
-                  <Link
-                    href="/categories?tab=expense"
-                    scroll={false}
-                    className={`flex-1 rounded-lg py-1.5 text-center text-xs font-semibold transition-all ${
-                      activeTab === "expense"
-                        ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white"
-                        : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                    }`}
-                  >
-                    Pengeluaran
-                  </Link>
-                </div>
-              </div>
-
-              {!activeCategories.length ? (
-                <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    <FolderSearch size={24} />
-                  </span>
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">Belum ada kategori aktif.</p>
-                  <div className="mt-6 flex flex-col w-full gap-3">
-                    <Link href="/transactions/new" className="btn-primary flex items-center justify-center gap-2">
-                      <span>+</span> Tambah Transaksi
-                    </Link>
-                    <Link href="/" className="btn-secondary flex items-center justify-center">
-                      Kembali ke Dashboard
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Pemasukan Group */}
-                  {(activeTab === "all" || activeTab === "income") && activeByType.income.length > 0 && (
-                    <div>
-                      <h3 className="mb-2 px-4 text-[13px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Pemasukan ({activeByType.income.length})
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {activeByType.income.map((category) => renderCategoryCard(category))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Pengeluaran Group */}
-                  {(activeTab === "all" || activeTab === "expense") && activeByType.expense.length > 0 && (
-                    <div>
-                      <h3 className="mb-2 px-4 text-[13px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Pengeluaran ({activeByType.expense.length})
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {activeByType.expense.map((category) => renderCategoryCard(category))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
+          <div className="flex rounded-xl p-1 w-full sm:w-auto shrink-0 border" style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+            {[
+              { key: "all", label: "Semua" },
+              { key: "income", label: "Pemasukan" },
+              { key: "expense", label: "Pengeluaran" },
+              { key: "archived", label: `Arsip (${archivedCategories.length})` },
+            ].map((tab) => (
+              <Link
+                key={tab.key}
+                href={`/categories?tab=${tab.key}`}
+                scroll={false}
+                className={`flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-center text-xs font-semibold transition-all whitespace-nowrap ${
+                  activeTab === tab.key
+                    ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-xs"
+                    : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
           </div>
         </div>
+
+        {activeTab === "archived" ? (
+          !archivedCategories.length ? (
+            <div
+              className="flex flex-col items-center rounded-2xl border p-10 text-center"
+              style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+            >
+              <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+                <Archive size={22} />
+              </span>
+              <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+                Tidak ada kategori yang diarsipkan
+              </p>
+              <p className="mt-1 text-xs max-w-sm" style={{ color: "var(--lk-text-muted)" }}>
+                Kategori yang kamu arsipkan akan muncul di sini dan bisa diaktifkan kembali kapan saja.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+              {archivedCategories.map((category) => renderCategoryCard(category, true))}
+            </div>
+          )
+        ) : !activeCategories.length ? (
+          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <FolderSearch size={24} />
+            </span>
+            <p className="text-sm font-medium text-slate-900 dark:text-white">Belum ada kategori aktif.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <CreateCategoryModal createAction={createCategory} />
+              <Link href="/" className="btn-secondary px-4 py-2 text-sm font-semibold">
+                Kembali ke Dashboard
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {(activeTab === "all" || activeTab === "income") && activeByType.income.length > 0 && (
+              <div>
+                <h3 className="mb-2.5 px-1 text-xs font-bold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+                  Pemasukan ({activeByType.income.length})
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+                  {activeByType.income.map((category) => renderCategoryCard(category))}
+                </div>
+              </div>
+            )}
+
+            {(activeTab === "all" || activeTab === "expense") && activeByType.expense.length > 0 && (
+              <div>
+                <h3 className="mb-2.5 px-1 text-xs font-bold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+                  Pengeluaran ({activeByType.expense.length})
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+                  {activeByType.expense.map((category) => renderCategoryCard(category))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }

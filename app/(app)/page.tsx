@@ -4,6 +4,12 @@ import QuickAddTransaction from "@/components/quick-add/quick-add-transaction";
 import TopSpendingInsight from "@/components/dashboard/top-spending-insight";
 import ExpenseChart from "@/components/dashboard/expense-chart";
 import MonthlyHistory from "@/components/dashboard/monthly-history";
+import BudgetProgressWidget from "@/components/dashboard/budget-progress-widget";
+import DueRecurringStrip, { type DueRecurringItem } from "@/components/dashboard/due-recurring-strip";
+import DashboardShortcuts from "@/components/dashboard/dashboard-shortcuts";
+import { buildDashboardBudgetSummary } from "@/lib/budgets/summary";
+import { addDaysYmd } from "@/lib/recurring/schedule";
+import { applyRecurringNow, skipRecurringCycle } from "@/app/(app)/recurring/actions";
 import LogoutButton from "@/components/auth/logout-button";
 import AppShell from "@/components/layout/app-shell";
 import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
@@ -17,7 +23,15 @@ import { getCurrentDate, getCurrentHourInTimeZone, getCurrentMonth, getMonthRang
 import { formatDate as formatDateLabel, formatMonthLabel } from "@/lib/utils/format";
 import { mapQuickAddTemplateRow, byTemplateSort } from "@/lib/transactions/quick-add";
 import { requireUser } from "@/lib/supabase/auth";
-import { ArrowUpRight, Wallet, Settings, LayoutDashboard, BookOpen } from "lucide-react";
+import {
+  ArrowRightLeft,
+  ArrowUpRight,
+  BookOpen,
+  ChevronRight,
+  LayoutDashboard,
+  Settings,
+  Wallet,
+} from "lucide-react";
 import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import SwipeableRow from "@/components/ui/swipeable-row";
@@ -34,18 +48,23 @@ type HomeProps = {
 
 export default async function Home({ searchParams }: HomeProps) {
   const { supabase, user } = await requireUser();
-  await forceRecalculateRollovers(supabase, user.id);
   const params = await searchParams;
+  const currentMonth = getCurrentMonth();
   const selectedMonth = isMonthValue(params?.month ?? "")
     ? (params?.month as string)
-    : getCurrentMonth();
+    : currentMonth;
   const today = getCurrentDate();
+  const dueWindowEnd = addDaysYmd(today, 3);
 
   const { start, end } = getMonthRange(selectedMonth);
   const previousMonth = getPreviousMonth(selectedMonth);
   const { start: previousStart, end: previousEnd } = getMonthRange(previousMonth);
-  const historyStart = getRecentMonths(6, selectedMonth)[0] ?? selectedMonth;
+  // Anchor Riwayat Bulanan to the latest of currentMonth or selectedMonth so clicking earlier months never hides the current month
+  const historyAnchorMonth = selectedMonth > currentMonth ? selectedMonth : currentMonth;
+  const recentAnchorStart = getRecentMonths(8, historyAnchorMonth)[0] ?? historyAnchorMonth;
+  const historyStart = selectedMonth < recentAnchorStart ? selectedMonth : recentAnchorStart;
   const { start: historyStartDate } = getMonthRange(historyStart);
+  const { end: historyEndDate } = getMonthRange(historyAnchorMonth);
 
   const [
     templatesResult,
@@ -54,7 +73,9 @@ export default async function Home({ searchParams }: HomeProps) {
     walletsResult,
     previousExpensesResult,
     historyResult,
-    walletBalanceMap,
+    budgetsResult,
+    dueRecurringResult,
+    initialWalletBalanceMap,
   ] = await Promise.all([
     supabase
       .from("quick_add_templates")
@@ -88,6 +109,8 @@ export default async function Home({ searchParams }: HomeProps) {
         note,
         transaction_date,
         created_at,
+        wallet_id,
+        destination_wallet_id,
         categories (
           id,
           name
@@ -120,7 +143,7 @@ export default async function Home({ searchParams }: HomeProps) {
       .lt("transaction_date", end),
     supabase
       .from("wallets")
-      .select("id, name, type")
+      .select("id, name, type, is_rollover_enabled")
       .eq("user_id", user.id)
       .order("name", { ascending: true }),
     supabase
@@ -143,20 +166,139 @@ export default async function Home({ searchParams }: HomeProps) {
       .select("id, type, amount, transaction_date, note")
       .eq("user_id", user.id)
       .gte("transaction_date", historyStartDate)
-      .lt("transaction_date", end),
+      .lt("transaction_date", historyEndDate),
+    supabase
+      .from("budgets")
+      .select(`
+        id,
+        category_id,
+        amount,
+        categories (
+          id,
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("month", selectedMonth),
+    supabase
+      .from("recurring_transactions")
+      .select(`
+        id,
+        name,
+        type,
+        amount,
+        next_due_date,
+        categories (
+          name
+        ),
+        wallets (
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .lte("next_due_date", dueWindowEnd)
+      .order("next_due_date", { ascending: true })
+      .limit(5),
     getMonthlyWalletBalanceMap(supabase, user.id, start, end),
   ]);
 
   const { data: quickAddTemplates, error: templatesError } = templatesResult;
-  const { data: transactions, error } = recentTxResult;
-  const { data: allTransactions, error: totalsError } = allTransactionsResult;
+  let { data: transactions } = recentTxResult;
+  const { error } = recentTxResult;
+  let { data: allTransactions } = allTransactionsResult;
+  const { error: totalsError } = allTransactionsResult;
   const { data: wallets, error: walletsError } = walletsResult;
   const { data: previousExpenses, error: previousError } = previousExpensesResult;
   const { data: historyTransactions, error: historyError } = historyResult;
+  const { data: monthlyBudgets } = budgetsResult;
+  // Gracefully degrade pre-migration if recurring_transactions table doesn't exist yet
+  const dueRecurringItems: DueRecurringItem[] =
+    !dueRecurringResult.error && dueRecurringResult.data
+      ? dueRecurringResult.data.map((row) => {
+          const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+          const wal = Array.isArray(row.wallets) ? row.wallets[0] : row.wallets;
+          return {
+            id: row.id,
+            name: row.name,
+            type: row.type === "income" ? "income" : "expense",
+            amount: Number(row.amount),
+            categoryName: cat?.name ?? null,
+            walletName: wal?.name ?? "Dompet",
+            next_due_date: row.next_due_date,
+          };
+        })
+      : [];
+  let walletBalanceMap = initialWalletBalanceMap;
 
   if (templatesError || error || totalsError || walletsError || previousError || historyError) {
     throw new Error("Ringkasan belum dapat dimuat. Coba lagi; saldo tidak ditampilkan sampai data lengkap.");
   }
+
+  // Only run rollover RPC on current month if a rollover-enabled wallet has not been synced yet
+  if (selectedMonth === currentMonth) {
+    const hasRolloverWallet = (wallets ?? []).some((w) => w.is_rollover_enabled);
+    const hasRolloverOrAdminMarker =
+      (allTransactions ?? []).some((tx) => isRolloverTransaction(tx.note)) ||
+      (historyTransactions ?? []).some(
+        (tx) =>
+          tx.transaction_date?.startsWith(previousMonth) &&
+          tx.note === "Biaya Admin Rekening",
+      );
+
+    if (hasRolloverWallet && !hasRolloverOrAdminMarker) {
+      await forceRecalculateRollovers(supabase, user.id);
+      const [refreshedBalanceMap, refreshedAllTx, refreshedRecentTx] = await Promise.all([
+        getMonthlyWalletBalanceMap(supabase, user.id, start, end),
+        supabase
+          .from("transactions")
+          .select(`
+            id,
+            type,
+            amount,
+            note,
+            transaction_date,
+            category_id,
+            wallet_id,
+            destination_wallet_id,
+            categories (
+              id,
+              name
+            )
+          `)
+          .eq("user_id", user.id)
+          .gte("transaction_date", start)
+          .lt("transaction_date", end),
+        supabase
+          .from("transactions")
+          .select(`
+            id,
+            type,
+            amount,
+            note,
+            transaction_date,
+            created_at,
+            wallet_id,
+            destination_wallet_id,
+            categories (
+              id,
+              name
+            )
+          `)
+          .eq("user_id", user.id)
+          .gte("transaction_date", start)
+          .lt("transaction_date", end)
+          .order("transaction_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
+      walletBalanceMap = refreshedBalanceMap;
+      if (!refreshedAllTx.error && refreshedAllTx.data) allTransactions = refreshedAllTx.data;
+      if (!refreshedRecentTx.error && refreshedRecentTx.data) transactions = refreshedRecentTx.data;
+    }
+  }
+
+  const walletsNameMap = new Map((wallets ?? []).map((w) => [w.id, w.name]));
 
   const activeTemplates = ((quickAddTemplates ?? []) as Record<string, unknown>[])
     .map(mapQuickAddTemplateRow)
@@ -174,10 +316,8 @@ export default async function Home({ searchParams }: HomeProps) {
     }[];
   };
 
-  const expenseMap = new Map<
-    string,
-    ExpenseGroup
-  >();
+  const expenseMap = new Map<string, ExpenseGroup>();
+  const spentByCategoryId = new Map<string, number>();
 
   allTransactions
     ?.filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
@@ -187,7 +327,13 @@ export default async function Home({ searchParams }: HomeProps) {
         : item.categories;
 
       const categoryName = category?.name ?? "Tanpa kategori";
-      const categoryId = category?.id ?? null;
+      const categoryId = category?.id ?? item.category_id ?? null;
+      if (categoryId) {
+        spentByCategoryId.set(
+          categoryId,
+          (spentByCategoryId.get(categoryId) ?? 0) + Number(item.amount),
+        );
+      }
       const current: ExpenseGroup = expenseMap.get(categoryName) ?? {
         categoryId,
         amount: 0,
@@ -205,6 +351,19 @@ export default async function Home({ searchParams }: HomeProps) {
       });
       expenseMap.set(categoryName, current);
     });
+
+  const budgetSummary = buildDashboardBudgetSummary(
+    (monthlyBudgets ?? []).map((row) => {
+      const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+      return {
+        id: row.id,
+        category_id: row.category_id,
+        amount: Number(row.amount),
+        categoryName: cat?.name ?? "Kategori",
+      };
+    }),
+    spentByCategoryId,
+  );
 
   const expenseChartData = Array.from(expenseMap.entries())
     .map(([name, value]) => ({
@@ -251,32 +410,31 @@ export default async function Home({ searchParams }: HomeProps) {
     { month: string; income: number; expense: number; balance: number }
   >();
 
-  historyTransactions
-    ?.forEach((item) => {
-      if (!item.transaction_date) return;
+  historyTransactions?.forEach((item) => {
+    if (!item.transaction_date) return;
 
-      // Rollover expense tidak dihitung di history (agar insight pengeluaran murni)
-      if (item.type === "expense" && isRolloverTransaction(item.note)) return;
+    // Rollover expense tidak dihitung di history (agar insight pengeluaran murni)
+    if (item.type === "expense" && isRolloverTransaction(item.note)) return;
 
-      const monthKey = item.transaction_date.slice(0, 7);
+    const monthKey = item.transaction_date.slice(0, 7);
 
-      const current = monthlyMap.get(monthKey) ?? {
-        month: monthKey,
-        income: 0,
-        expense: 0,
-        balance: 0,
-      };
+    const current = monthlyMap.get(monthKey) ?? {
+      month: monthKey,
+      income: 0,
+      expense: 0,
+      balance: 0,
+    };
 
-      if (item.type === "income") {
-        current.income += Number(item.amount);
-      } else if (item.type === "expense") {
-        current.expense += Number(item.amount);
-      }
+    if (item.type === "income") {
+      current.income += Number(item.amount);
+    } else if (item.type === "expense") {
+      current.expense += Number(item.amount);
+    }
 
-      current.balance = current.income - current.expense;
+    current.balance = current.income - current.expense;
 
-      monthlyMap.set(monthKey, current);
-    });
+    monthlyMap.set(monthKey, current);
+  });
 
   const monthlyHistoryData = Array.from(monthlyMap.values())
     .sort((a, b) => b.month.localeCompare(a.month))
@@ -298,7 +456,7 @@ export default async function Home({ searchParams }: HomeProps) {
           (previousExpenseMap.get(category_name) ?? 0) > 0
             ? ((value.amount - (previousExpenseMap.get(category_name) ?? 0)) /
               (previousExpenseMap.get(category_name) ?? 0)) *
-            100
+              100
             : null,
         category_name,
         amount: value.amount,
@@ -321,6 +479,17 @@ export default async function Home({ searchParams }: HomeProps) {
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name;
   const firstName = fullName ? fullName.split(" ")[0] : user.email?.split("@")[0] || "Teman";
 
+  const getRecentTxLabel = (tx: NonNullable<typeof transactions>[number]) => {
+    const category = Array.isArray(tx.categories) ? tx.categories[0] : tx.categories;
+    if (tx.type === "transfer") {
+      return `${walletsNameMap.get(tx.wallet_id || "") || "Dompet"} ➔ ${walletsNameMap.get(tx.destination_wallet_id || "") || "Tujuan"}`;
+    }
+    if (tx.type === "adjustment") {
+      return `${walletsNameMap.get(tx.wallet_id || "") || "Dompet"} (Koreksi)`;
+    }
+    return category?.name ?? "Tanpa kategori";
+  };
+
   return (
     <AppShell
       className="journal-dashboard"
@@ -330,13 +499,17 @@ export default async function Home({ searchParams }: HomeProps) {
       heroIcon={<BookOpen size={19} strokeWidth={2.2} />}
       title={`${greeting}, ${firstName}`}
       description="Pantau arus kas dan pola pengeluaran bulananmu di sini."
-      headerActionsClassName="lg:flex-nowrap"
+      headerActionsClassName="md:flex-nowrap"
       headerActions={
         <>
           <Suspense fallback={<div className="h-10 w-[170px] animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-            <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[170px]" />
+            <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[165px]" />
           </Suspense>
-          <Link href="/transactions/new" className="btn-primary h-10 px-5 active:scale-95 transition-transform">
+          <Link
+            href="/transactions/new"
+            className="btn-primary h-10 px-5"
+            title="Tambah Transaksi (Pintasan keyboard: N)"
+          >
             + Transaksi
           </Link>
         </>
@@ -348,14 +521,16 @@ export default async function Home({ searchParams }: HomeProps) {
           </Suspense>
           <LogoutButton
             iconOnly
-            className="btn-secondary h-10 w-10 shrink-0 justify-center px-0 active:scale-95 transition-transform"
+            className="btn-secondary h-10 w-10 shrink-0 justify-center px-0"
           />
         </div>
       }
     >
+      <DashboardShortcuts />
+
       {(!wallets || wallets.length === 0) && (
         <div className="mb-6 rounded-lg p-5" style={{ backgroundColor: "var(--lk-primary-dim)", border: "1px solid var(--lk-primary)" }}>
-          <h2 className="text-base font-bold" style={{ color: "var(--lk-primary-light)" }}>Selamat Datang di Finance Journal! 🎉</h2>
+          <h2 className="text-base font-bold" style={{ color: "var(--lk-primary-light)" }}>Selamat Datang di Finance Journal!</h2>
           <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Kelihatannya kamu belum punya dompet (wallet) untuk mulai mencatat. Yuk, buat dompet pertamamu sekarang!
           </p>
@@ -366,67 +541,111 @@ export default async function Home({ searchParams }: HomeProps) {
       )}
 
       <MaskedAmountProvider>
-        {/* Mobile & Tablet Layout */}
-        <div className="lg:hidden space-y-7">
+        <DueRecurringStrip
+          items={dueRecurringItems}
+          today={today}
+          applyAction={applyRecurringNow}
+          skipAction={skipRecurringCycle}
+        />
+
+        {/* Mobile & Tablet Layout (< lg) */}
+        <div className="lg:hidden space-y-5">
           <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
-            <InteractiveDotPanel className="stat-card self-start h-fit md:col-span-2">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
-                  <Link href="/wallets" style={{ color: "var(--lk-text-muted)" }} className="icon-target hover:opacity-70 transition-opacity" aria-label="Atur Dompet" title="Atur Dompet">
-                    <Settings size={14} />
+            <InteractiveDotPanel className="stat-card self-stretch flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.06] via-[var(--lk-surface)] to-[var(--lk-surface)] dark:from-emerald-500/[0.10] border-emerald-500/20 dark:border-emerald-500/25">
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="text-sm font-medium truncate" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        totalWalletBalance >= 0
+                          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+                      }`}
+                    >
+                      {totalWalletBalance >= 0 ? "Sehat" : "Defisit"}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/wallets?month=${selectedMonth}`}
+                    style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:opacity-85 transition-opacity"
+                    aria-label="Atur Dompet"
+                    title="Atur Dompet"
+                  >
+                    <Wallet size={15} />
                   </Link>
                 </div>
-                <span className="rounded-md p-2" style={{ backgroundColor: "var(--lk-surface-hover)", color: "var(--lk-text-muted)" }}>
-                  <Wallet size={14} />
-                </span>
+                <MaskedCurrencyAmount
+                  amountIDR={totalWalletBalance}
+                  valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+                  showLabel="Tampilkan saldo"
+                  hideLabel="Sembunyikan saldo"
+                />
               </div>
-              <MaskedCurrencyAmount
-                amountIDR={totalWalletBalance}
-                valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                showLabel="Tampilkan saldo"
-                hideLabel="Sembunyikan saldo"
-              />
 
-              <div className="mt-4 grid grid-cols-3 gap-2 pt-4" style={{ borderTop: "1px solid var(--lk-border)" }}>
-                <div className="flex flex-col">
-                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Cash</span>
-                  <span className="text-sm font-semibold" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                    <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
-                  </span>
+              <div>
+                <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2 pt-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Cash</span>
+                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Bank/E-Wallet</span>
+                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Tertahan</span>
+                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                      <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Bank/E-Wallet</span>
-                  <span className="text-sm font-semibold" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                    <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Tertahan</span>
-                  <span className="text-sm font-semibold" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                    <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
-                  </span>
+
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/transactions/new"
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
+                    style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text)" }}
+                  >
+                    <ArrowRightLeft size={13} />
+                    Transfer
+                  </Link>
+                  <Link
+                    href={`/wallets?month=${selectedMonth}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
+                    style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text)" }}
+                  >
+                    <Settings size={13} />
+                    Kelola Dompet
+                  </Link>
                 </div>
               </div>
             </InteractiveDotPanel>
 
-            <InteractiveDotPanel className="stat-card self-start h-fit md:col-span-2">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
-                <span className="rounded-md p-2" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
-                  <ArrowUpRight size={14} />
-                </span>
+            <InteractiveDotPanel className="stat-card self-stretch flex flex-col justify-between">
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
+                  <span className="rounded-md p-2" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
+                    <ArrowUpRight size={15} />
+                  </span>
+                </div>
+                <MaskedCurrencyAmount
+                  amountIDR={totalIncome}
+                  valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+                  showToggle={false}
+                />
               </div>
-              <MaskedCurrencyAmount
-                amountIDR={totalIncome}
-                valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                showToggle={false}
-              />
-              <div className="mt-4 flex items-center justify-between gap-2 pt-3" style={{ borderTop: "1px solid var(--lk-border)" }}>
+              <div className="mt-4 flex items-center justify-between gap-2 pt-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
                 <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                   {totalIncome >= totalExpense ? "Surplus Bulan Ini" : "Defisit Bulan Ini"}
                 </span>
-                <span className="text-sm font-semibold" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                <span className="text-sm font-semibold tabular-nums" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
                   <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
                 </span>
               </div>
@@ -443,7 +662,7 @@ export default async function Home({ searchParams }: HomeProps) {
             />
           </div>
 
-          <section className="grid gap-6 [&>*]:min-w-0 [&>*]:w-full">
+          <section className="grid gap-5 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
             <div className="min-w-0 w-full">
               <ExpenseChart data={expenseChartData} />
             </div>
@@ -452,33 +671,61 @@ export default async function Home({ searchParams }: HomeProps) {
               <TopSpendingInsight data={topSpendingData} totalExpense={totalExpense} />
             </div>
 
-            <div className="min-w-0 w-full space-y-6">
+            <div className="min-w-0 w-full md:col-span-2">
+              <BudgetProgressWidget
+                summary={budgetSummary}
+                selectedMonth={selectedMonth}
+                monthLabel={formatMonthLabel(selectedMonth)}
+              />
+            </div>
+
+            <div className="min-w-0 w-full md:col-span-2">
               <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
             </div>
           </section>
         </div>
 
-        {/* Desktop Bento Grid Layout */}
+        {/* Desktop Bento Grid Layout (>= lg) */}
         <div className="hidden lg:grid lg:grid-cols-4 gap-4 mt-0 items-start">
-
           {/* Main Content Column (Left - col-span-3) */}
           <div className="lg:col-span-3 flex flex-col gap-4">
-
-            {/* Top Row: Balance and Income */}
+            {/* Top Row: Hero Balance and Income */}
             <div className="grid grid-cols-3 gap-4">
-              {/* Tile 1: Main Balance */}
-              <div className="bento-card col-span-2 flex flex-col justify-between">
+              {/* Tile 1: Main Balance Hero Card */}
+              <div className="bento-card col-span-2 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.06] via-[var(--lk-surface)] to-[var(--lk-surface)] dark:from-emerald-500/[0.11] border-emerald-500/20 dark:border-emerald-500/25">
                 <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
-                      <Link href="/wallets" style={{ color: "var(--lk-text-muted)" }} className="icon-target hover:text-[var(--lk-text)] transition-colors" aria-label="Atur Dompet" title="Atur Dompet">
-                        <Settings size={14} />
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <p className="text-sm font-semibold" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          totalWalletBalance >= 0
+                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+                        }`}
+                      >
+                        {totalWalletBalance >= 0 ? "Saldo Positif" : "Perlu Perhatian"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href="/transactions/new"
+                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
+                        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
+                      >
+                        <ArrowRightLeft size={13} />
+                        Transfer
+                      </Link>
+                      <Link
+                        href={`/wallets?month=${selectedMonth}`}
+                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
+                        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
+                        title="Atur Dompet & Koreksi Saldo"
+                      >
+                        <Wallet size={13} />
+                        Dompet
                       </Link>
                     </div>
-                    <span className="rounded-lg p-2 bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400">
-                      <Wallet size={16} />
-                    </span>
                   </div>
                   <MaskedCurrencyAmount
                     amountIDR={totalWalletBalance}
@@ -488,22 +735,22 @@ export default async function Home({ searchParams }: HomeProps) {
                   />
                 </div>
 
-                <div className="mt-8 grid grid-cols-3 gap-4 pt-5 border-t border-slate-100 dark:border-white/5">
+                <div className="mt-7 grid grid-cols-3 gap-4 pt-4 border-t" style={{ borderColor: "var(--lk-border)" }}>
                   <div className="flex flex-col">
                     <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>Cash on Hand</span>
-                    <span className="text-sm font-semibold" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
                       <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
                     </span>
                   </div>
                   <div className="flex flex-col">
                     <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>M-Bank/E-Wallet</span>
-                    <span className="text-sm font-semibold" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
                       <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
                     </span>
                   </div>
                   <div className="flex flex-col">
                     <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>Saldo Tertahan</span>
-                    <span className="text-sm font-semibold" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
                       <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
                     </span>
                   </div>
@@ -514,7 +761,7 @@ export default async function Home({ searchParams }: HomeProps) {
               <div className="bento-card col-span-1 flex flex-col justify-between">
                 <div>
                   <div className="mb-4 flex items-center justify-between">
-                    <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
+                    <p className="text-sm font-semibold" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
                     <span className="rounded-lg p-2" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
                       <ArrowUpRight size={16} />
                     </span>
@@ -526,7 +773,7 @@ export default async function Home({ searchParams }: HomeProps) {
                   />
                 </div>
 
-                <div className="mt-8 pt-5 border-t border-slate-100 dark:border-white/5">
+                <div className="mt-7 pt-4 border-t" style={{ borderColor: "var(--lk-border)" }}>
                   <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Arus Kas Bulan Ini</span>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
                     <p className="text-sm font-semibold" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
@@ -541,15 +788,114 @@ export default async function Home({ searchParams }: HomeProps) {
             </div>
 
             {/* Middle Row: Pie Chart (50%) & Top Categories (50%) */}
-            <div className="grid grid-cols-2 gap-4 items-start">
-              {/* Tile 4: Pie Chart */}
-              <div className="bento-card !p-0">
+            <div className="grid grid-cols-2 gap-4 items-stretch">
+              <div className="bento-card !p-0 h-full">
                 <ExpenseChart data={expenseChartData} />
               </div>
-
-              {/* Tile 5: Top Categories */}
-              <div className="bento-card !p-0">
+              <div className="bento-card !p-0 h-full">
                 <TopSpendingInsight data={topSpendingData} totalExpense={totalExpense} />
+              </div>
+            </div>
+
+            {/* Row 3: Budget Progress (50%) & Recent Transactions (50%) */}
+            <div className="grid grid-cols-2 gap-4 items-stretch">
+              <div className="bento-card !p-0 h-full">
+                <BudgetProgressWidget
+                  summary={budgetSummary}
+                  selectedMonth={selectedMonth}
+                  monthLabel={formatMonthLabel(selectedMonth)}
+                />
+              </div>
+
+              <div className="bento-card h-full flex flex-col justify-between">
+                <div>
+                  <div className="mb-3.5 flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>
+                        5 Transaksi Terbaru
+                      </h2>
+                      <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                        Aktivitas terakhir di {formatMonthLabel(selectedMonth)}.
+                      </p>
+                    </div>
+                    <Link
+                      href={`/transactions?month=${selectedMonth}`}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline underline-offset-4"
+                      style={{ color: "var(--lk-primary-light)" }}
+                    >
+                      Lihat semua
+                      <ChevronRight size={14} />
+                    </Link>
+                  </div>
+
+                  {!transactions || transactions.length === 0 ? (
+                    <p className="py-6 text-sm text-center" style={{ color: "var(--lk-text-muted)" }}>
+                      Belum ada transaksi di bulan {formatMonthLabel(selectedMonth)}.
+                    </p>
+                  ) : (
+                    <div className="divide-y" style={{ borderColor: "var(--lk-border)" }}>
+                      {transactions.map((transaction) => {
+                        const category = Array.isArray(transaction.categories)
+                          ? transaction.categories[0]
+                          : transaction.categories;
+                        const visuals = getCategoryVisuals(category?.name || "", transaction.type);
+                        const walletLabel = transaction.wallet_id ? walletsNameMap.get(transaction.wallet_id) : null;
+
+                        return (
+                          <Link
+                            key={transaction.id}
+                            href={`/transactions/${transaction.id}/edit`}
+                            className="flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-xl transition-colors hover:bg-[var(--lk-surface-hover)]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
+                                {visuals.icon}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="truncate text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                                    {getRecentTxLabel(transaction)}
+                                  </p>
+                                  {walletLabel && transaction.type !== "transfer" ? (
+                                    <span className="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+                                      {walletLabel}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="truncate text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+                                  {transaction.note || "Tanpa catatan"} &bull; {formatDateLabel(transaction.transaction_date)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <p
+                              className={`text-xs font-semibold tabular-nums shrink-0 ${
+                                transaction.type === "income"
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : transaction.type === "expense"
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : transaction.type === "transfer"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-slate-900 dark:text-slate-100"
+                              }`}
+                            >
+                              {transaction.type === "income"
+                                ? "+"
+                                : transaction.type === "expense"
+                                  ? "-"
+                                  : transaction.type === "adjustment"
+                                    ? Number(transaction.amount) < 0
+                                      ? "-"
+                                      : "+"
+                                    : ""}
+                              <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
+                            </p>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -558,17 +904,27 @@ export default async function Home({ searchParams }: HomeProps) {
               <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
             </div>
           </div>
+
           {/* Sidebar Column (Right - col-span-1) */}
           <div className="lg:col-span-1 flex flex-col gap-4">
-            {/* Monthly History (Moved from bottom left) */}
             <div className="bento-card !p-0">
-              <MonthlyHistory data={monthlyHistoryData} />
+              <QuickAddTransaction
+                templates={activeTemplates}
+                today={today}
+                sidebar
+                createFromTemplateAction={createTransactionFromTemplate}
+                undoFromTemplateAction={undoQuickAddTransaction}
+              />
+            </div>
+            <div className="bento-card !p-0">
+              <MonthlyHistory data={monthlyHistoryData} selectedMonth={selectedMonth} />
             </div>
           </div>
         </div>
 
-        <InteractiveDotPanel className="section-card min-w-0 w-full mt-6 lg:hidden">
-          <div className="mb-4 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
+        {/* Mobile & Tablet Recent Transactions */}
+        <InteractiveDotPanel className="section-card min-w-0 w-full mt-5 lg:hidden">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>5 Transaksi Terbaru</h2>
             <Link
               href={`/transactions?month=${selectedMonth}`}
@@ -598,16 +954,18 @@ export default async function Home({ searchParams }: HomeProps) {
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {transactions.map((transaction) => {
                 const category = Array.isArray(transaction.categories)
                   ? transaction.categories[0]
                   : transaction.categories;
                 const visuals = getCategoryVisuals(category?.name || "", transaction.type);
+                const walletLabel = transaction.wallet_id ? walletsNameMap.get(transaction.wallet_id) : null;
 
                 return (
                   <SwipeableRow
                     key={transaction.id}
+                    showRevealButton
                     actions={
                       <div className="flex h-full min-w-max items-stretch rounded-2xl overflow-hidden ml-3 border border-slate-100 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
                         <EditTransactionButton id={transaction.id} className="h-full px-5 hover:bg-slate-50 dark:hover:bg-slate-800 border-r border-slate-100 dark:border-slate-800" label="Edit" />
@@ -615,7 +973,8 @@ export default async function Home({ searchParams }: HomeProps) {
                       </div>
                     }
                   >
-                    <div
+                    <Link
+                      href={`/transactions/${transaction.id}/edit`}
                       className="soft-inset flex flex-row items-center justify-between gap-3 w-full h-full"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -623,33 +982,51 @@ export default async function Home({ searchParams }: HomeProps) {
                           {visuals.icon}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <p className="truncate font-semibold text-sm" style={{ color: "var(--lk-text)" }}>
-                              {category?.name ?? "Tanpa kategori"}
+                              {getRecentTxLabel(transaction)}
                             </p>
-                            <span className="text-[9px] font-semibold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
-                              {transaction.type === "income" ? "Pemasukan" :
-                                transaction.type === "expense" ? "Pengeluaran" :
-                                  transaction.type === "transfer" ? "Transfer" : "Koreksi"}
-                            </span>
+                            {walletLabel && transaction.type !== "transfer" ? (
+                              <span
+                                className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                                style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
+                              >
+                                {walletLabel}
+                              </span>
+                            ) : null}
                           </div>
-                          <p className="text-xs break-words text-slate-500 dark:text-slate-400">
-                            {transaction.note || "Tidak ada catatan"}
+                          <p className="text-xs truncate text-slate-500 dark:text-slate-400">
+                            {transaction.note || "Tanpa catatan"}
                           </p>
-                          <p className="mt-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-550">
+                          <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                             {formatDateLabel(transaction.transaction_date)}
                           </p>
                         </div>
                       </div>
 
                       <p
-                        className="text-sm font-semibold shrink-0"
-                        style={{ color: transaction.type === "income" ? "var(--lk-income)" : "var(--lk-expense)" }}
+                        className="text-sm font-semibold tabular-nums shrink-0"
+                        style={{
+                          color:
+                            transaction.type === "income"
+                              ? "var(--lk-income)"
+                              : transaction.type === "expense"
+                                ? "var(--lk-expense)"
+                                : "var(--lk-text)",
+                        }}
                       >
-                        {transaction.type === "income" ? "+" : "-"}
+                        {transaction.type === "income"
+                          ? "+"
+                          : transaction.type === "expense"
+                            ? "-"
+                            : transaction.type === "adjustment"
+                              ? Number(transaction.amount) < 0
+                                ? "-"
+                                : "+"
+                              : ""}
                         <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
                       </p>
-                    </div>
+                    </Link>
                   </SwipeableRow>
                 );
               })}

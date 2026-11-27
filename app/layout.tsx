@@ -62,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -70,12 +70,26 @@ export default function RootLayout({
               (function () {
                 try {
                   var theme = window.localStorage.getItem("theme");
-                  if (theme === "dark") {
+                  var isDark = theme === "dark";
+                  if (isDark) {
                     document.documentElement.classList.add("dark");
                     document.documentElement.style.colorScheme = "dark";
                   } else {
                     document.documentElement.classList.remove("dark");
                     document.documentElement.style.colorScheme = "light";
+                  }
+
+                  var themeColor = isDark ? "#0a0f0d" : "#f7faf8";
+                  var metas = document.querySelectorAll('meta[name="theme-color"]');
+                  if (metas.length) {
+                    for (var i = 0; i < metas.length; i++) {
+                      metas[i].setAttribute("content", themeColor);
+                    }
+                  } else {
+                    var meta = document.createElement("meta");
+                    meta.name = "theme-color";
+                    meta.content = themeColor;
+                    document.head.appendChild(meta);
                   }
                   
                   var ua = navigator.userAgent || "";
@@ -91,7 +105,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <IdleSessionGuard />
         <PwaRegistration />
         <Suspense>

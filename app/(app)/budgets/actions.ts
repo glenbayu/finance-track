@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
+import { getPreviousMonth } from "@/lib/utils/date";
+import { isSystemRolloverCategory } from "@/lib/budgets/filter";
 
 const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -54,6 +56,58 @@ export async function upsertBudget(formData: FormData) {
   );
 
   if (error) throw new Error("Budget gagal disimpan.");
+  revalidateBudgetPaths();
+}
+
+export async function copyPreviousMonthBudgets(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const targetMonth = sanitizeMonth(formData.get("month"));
+  const previousMonth = getPreviousMonth(targetMonth);
+
+  const [prevBudgetsRes, activeCategoriesRes] = await Promise.all([
+    supabase
+      .from("budgets")
+      .select("category_id, amount")
+      .eq("user_id", user.id)
+      .eq("month", previousMonth),
+    supabase
+      .from("categories")
+      .select("id, name, type")
+      .or(`user_id.eq.${user.id},user_id.is.null`)
+      .eq("type", "expense")
+      .is("archived_at", null),
+  ]);
+
+  if (prevBudgetsRes.error) throw new Error("Gagal membaca anggaran bulan lalu.");
+  if (activeCategoriesRes.error) throw new Error("Gagal membaca kategori aktif.");
+
+  const validCategoryIds = new Set(
+    (activeCategoriesRes.data ?? [])
+      .filter((c) => !isSystemRolloverCategory(c.name))
+      .map((c) => c.id),
+  );
+
+  const rowsToInsert = (prevBudgetsRes.data ?? [])
+    .filter((b) => validCategoryIds.has(b.category_id) && Number(b.amount) > 0)
+    .map((b) => ({
+      user_id: user.id,
+      category_id: b.category_id,
+      month: targetMonth,
+      amount: Number(b.amount),
+    }));
+
+  if (!rowsToInsert.length) {
+    return;
+  }
+
+  const { error } = await supabase
+    .from("budgets")
+    .upsert(rowsToInsert, {
+      onConflict: "user_id,category_id,month",
+      ignoreDuplicates: true,
+    });
+
+  if (error) throw new Error("Gagal menyalin anggaran dari bulan lalu.");
   revalidateBudgetPaths();
 }
 

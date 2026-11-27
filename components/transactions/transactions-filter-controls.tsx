@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, LoaderCircle, RotateCcw } from "lucide-react";
+import { ArrowUpDown, LoaderCircle, RotateCcw, Wallet } from "lucide-react";
 import FilterSelect from "./filter-select";
 
 type TxType = "income" | "expense" | "transfer" | "adjustment";
@@ -15,10 +15,17 @@ type CategoryOption = {
   type: TxType;
 };
 
+type WalletOption = {
+  id: string;
+  name: string;
+};
+
 type TransactionsFilterControlsProps = {
   categories: CategoryOption[];
+  wallets: WalletOption[];
   selectedType: TypeFilter;
   selectedCategoryId: string;
+  selectedWalletId: string;
   selectedSort: SortMode;
   className?: string;
 };
@@ -40,8 +47,10 @@ const sortSelectOptions: { value: SortMode; label: string }[] = [
 
 export default function TransactionsFilterControls({
   categories,
+  wallets,
   selectedType,
   selectedCategoryId,
+  selectedWalletId,
   selectedSort,
   className = "",
 }: TransactionsFilterControlsProps) {
@@ -51,7 +60,10 @@ export default function TransactionsFilterControls({
   const [isPending, startTransition] = useTransition();
 
   const hasActiveFilters =
-    selectedType !== "all" || Boolean(selectedCategoryId) || selectedSort !== "date_desc";
+    selectedType !== "all" ||
+    Boolean(selectedCategoryId) ||
+    Boolean(selectedWalletId) ||
+    selectedSort !== "date_desc";
 
   const categorySelectOptions = useMemo(
     () => [
@@ -63,12 +75,21 @@ export default function TransactionsFilterControls({
     [categories, selectedType],
   );
 
+  const walletSelectOptions = useMemo(
+    () => [
+      { value: "", label: "Dompet" },
+      ...wallets.map((wallet) => ({ value: wallet.id, label: wallet.name })),
+    ],
+    [wallets],
+  );
+
   const applyPatch = useCallback(
-    (patch: { type?: string; category?: string; sort?: string }) => {
+    (patch: { type?: string; category?: string; wallet?: string; sort?: string }) => {
       const params = new URLSearchParams(searchParams.toString());
 
       const nextType = patch.type ?? params.get("type") ?? "all";
       const nextCategory = patch.category ?? params.get("category") ?? "";
+      const nextWallet = patch.wallet ?? params.get("wallet") ?? "";
       const nextSort = patch.sort ?? params.get("sort") ?? "date_desc";
 
       if (nextType && nextType !== "all") params.set("type", nextType);
@@ -76,6 +97,9 @@ export default function TransactionsFilterControls({
 
       if (nextCategory) params.set("category", nextCategory);
       else params.delete("category");
+
+      if (nextWallet) params.set("wallet", nextWallet);
+      else params.delete("wallet");
 
       if (nextSort && nextSort !== "date_desc") params.set("sort", nextSort);
       else params.delete("sort");
@@ -93,7 +117,7 @@ export default function TransactionsFilterControls({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div
-        className={`grid min-w-0 flex-1 grid-cols-3 gap-2 transition-opacity duration-150 ${
+        className={`grid min-w-0 flex-1 grid-cols-2 xl:grid-cols-4 gap-2 transition-opacity duration-150 ${
           isPending ? "pointer-events-none opacity-50" : ""
         }`}
       >
@@ -106,7 +130,6 @@ export default function TransactionsFilterControls({
           active={selectedType !== "all"}
           className="w-full"
           onChange={(nextType) => {
-            // Pertahankan kategori kalau masih cocok dengan tipe yang baru
             const keepCategory =
               nextType === "all" ||
               categories.some((c) => c.id === selectedCategoryId && c.type === nextType);
@@ -124,6 +147,18 @@ export default function TransactionsFilterControls({
           active={Boolean(selectedCategoryId)}
           className="w-full"
           onChange={(nextCategory) => applyPatch({ category: nextCategory })}
+        />
+
+        <FilterSelect
+          label="Dompet"
+          value={selectedWalletId}
+          options={walletSelectOptions}
+          icon={<Wallet size={13} />}
+          size="md"
+          shape="soft"
+          active={Boolean(selectedWalletId)}
+          className="w-full"
+          onChange={(nextWallet) => applyPatch({ wallet: nextWallet })}
         />
 
         <FilterSelect
@@ -146,7 +181,7 @@ export default function TransactionsFilterControls({
       {hasActiveFilters ? (
         <button
           type="button"
-          onClick={() => applyPatch({ type: "all", category: "", sort: "date_desc" })}
+          onClick={() => applyPatch({ type: "all", category: "", wallet: "", sort: "date_desc" })}
           className="btn-secondary h-10 shrink-0 gap-1.5 px-3 text-xs"
         >
           <RotateCcw size={13} />

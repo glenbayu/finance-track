@@ -13,6 +13,7 @@ import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEffect, useState, useMemo } from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { summarizeCategories } from "@/lib/ui/presentation";
+import ChartBox from "@/components/ui/chart-box";
 type ExpenseChartItem = {
   name: string;
   value: number;
@@ -34,7 +35,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
   const isHidden = masked?.isHidden ?? false;
   const { formatFromIDR } = useDisplayCurrency();
   const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   const isAndroid = useMemo(() => {
     if (typeof navigator === "undefined") return false;
@@ -42,8 +42,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- gates client-only chart rendering after hydration.
-    setMounted(true);
     const checkDark = () =>
       setIsDark(document.documentElement.classList.contains("dark"));
     checkDark();
@@ -82,62 +80,61 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
       {/* ── MOBILE layout: chart on top, total below chart, then list ── */}
       <div className="mt-4 flex flex-col sm:hidden">
         {/* Donut chart – no centre label on mobile, label is rendered below */}
-        <div className="relative mx-auto w-[180px]">
-          {!mounted ? (
-            <div className="h-[180px] w-[180px] rounded-full bg-slate-100/50 animate-pulse dark:bg-slate-900/20" />
-          ) : (
-            <ResponsiveContainer width="100%" aspect={1} minHeight={160}>
-              <PieChart accessibilityLayer>
-                <Pie
-                  data={limitedData}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius="82%"
-                  innerRadius="56%"
-                  paddingAngle={2}
-                  labelLine={false}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={isAndroid ? 0 : 550}
-                >
-                  {limitedData.map((_, index) => (
-                    <Cell
-                      key={`cell-mobile-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
+        <ChartBox
+          className="relative mx-auto h-[180px] w-[180px]"
+          fallback={<div className="h-[180px] w-[180px] rounded-full bg-slate-100/50 animate-pulse dark:bg-white/5" />}
+        >
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={160} initialDimension={{ width: 180, height: 180 }}>
+            <PieChart accessibilityLayer>
+              <Pie
+                data={limitedData}
+                dataKey="value"
+                nameKey="name"
+                outerRadius="82%"
+                innerRadius="58%"
+                paddingAngle={2}
+                labelLine={false}
+                isAnimationActive={!reducedMotion}
+                animationDuration={isAndroid ? 0 : 550}
+              >
+                {limitedData.map((_, index) => (
+                  <Cell
+                    key={`cell-mobile-${index}`}
+                    fill={COLORS[index % COLORS.length]}
+                  />
+                ))}
+              </Pie>
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
 
-                    const point = payload[0]?.payload as ExpenseChartItem | undefined;
-                    if (!point) return null;
+                  const point = payload[0]?.payload as ExpenseChartItem | undefined;
+                  if (!point) return null;
 
-                    const percentage =
-                      totalExpense > 0
-                        ? Math.round((point.value / totalExpense) * 100)
-                        : 0;
+                  const percentage =
+                    totalExpense > 0
+                      ? Math.round((point.value / totalExpense) * 100)
+                      : 0;
 
-                    return (
-                      <div
-                        className={`rounded-xl border border-slate-200/50 px-3 py-2 shadow-md ${isAndroid
-                          ? "bg-white dark:bg-[#0a0c10]"
-                          : "bg-white/75 backdrop-blur-md dark:bg-[#0a0c10]/75"
-                          } dark:border-white/5`}
-                      >
-                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{point.name}</p>
-                        <p className="mt-0.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">{isHidden ? "******" : formatFromIDR(point.value)}</p>
-                        <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          {percentage}% dari total
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </div>
+                  return (
+                    <div
+                      className={`rounded-xl border border-slate-200/50 px-3 py-2 shadow-md ${isAndroid
+                        ? "bg-white dark:bg-[#0a0c10]"
+                        : "bg-white/75 backdrop-blur-md dark:bg-[#0a0c10]/75"
+                        } dark:border-white/5`}
+                    >
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{point.name}</p>
+                      <p className="mt-0.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">{isHidden ? "******" : formatFromIDR(point.value)}</p>
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {percentage}% dari total
+                      </p>
+                    </div>
+                  );
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartBox>
 
         {/* Total expense label – below chart on mobile */}
         <div className="mt-3 text-center">
@@ -186,79 +183,76 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
 
       {/* ── DESKTOP layout: chart left, list right (original) ── */}
       <div className="mt-4 hidden sm:flex flex-col items-center gap-5">
-        <div className="shrink-0 w-[180px]">
-          <div className="relative mx-auto w-full">
-            {!mounted ? (
-              /* Stable GPU placeholder to prevent layout shifts */
-              <div className="mx-auto h-[190px] w-[190px] rounded-full bg-slate-100/50 animate-pulse dark:bg-slate-900/20 sm:h-[220px] sm:w-[220px]" />
-            ) : (
-              <>
-                <ResponsiveContainer width="100%" aspect={1} minHeight={160}>
-                  <PieChart accessibilityLayer>
-                    <Pie
-                      data={limitedData}
-                      dataKey="value"
-                      nameKey="name"
-                      outerRadius="82%"
-                      innerRadius="56%"
-                      paddingAngle={2}
-                      labelLine={false}
-                      isAnimationActive={!reducedMotion}
-                  animationDuration={isAndroid ? 0 : 550}
-                    >
-                      {limitedData.map((_, index) => (
-                        <Cell
-                          key={`cell-desktop-${index}`}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (!active || !payload?.length) return null;
+        <div className="shrink-0 w-[212px]">
+          <div className="relative mx-auto h-[212px] w-[212px]">
+            <ChartBox
+              className="h-full w-full"
+              fallback={<div className="mx-auto h-[212px] w-[212px] rounded-full bg-slate-100/50 animate-pulse dark:bg-white/5" />}
+            >
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={180} initialDimension={{ width: 212, height: 212 }}>
+                <PieChart accessibilityLayer>
+                  <Pie
+                    data={limitedData}
+                    dataKey="value"
+                    nameKey="name"
+                    outerRadius="86%"
+                    innerRadius="62%"
+                    paddingAngle={2}
+                    labelLine={false}
+                    isAnimationActive={!reducedMotion}
+                    animationDuration={isAndroid ? 0 : 550}
+                  >
+                    {limitedData.map((_, index) => (
+                      <Cell
+                        key={`cell-desktop-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
 
-                        const point = payload[0]?.payload as ExpenseChartItem | undefined;
-                        if (!point) return null;
+                      const point = payload[0]?.payload as ExpenseChartItem | undefined;
+                      if (!point) return null;
 
-                        const percentage =
-                          totalExpense > 0
-                            ? Math.round((point.value / totalExpense) * 100)
-                            : 0;
+                      const percentage =
+                        totalExpense > 0
+                          ? Math.round((point.value / totalExpense) * 100)
+                          : 0;
 
-                        return (
-                          <div
-                            className={`rounded-xl border border-slate-200/50 px-3 py-2 shadow-md ${isAndroid
-                              ? "bg-white dark:bg-[#0a0c10]"
-                              : "bg-white/75 backdrop-blur-md dark:bg-[#0a0c10]/75"
-                              } dark:border-white/5`}
-                          >
-                            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{point.name}</p>
-                            <p className="mt-0.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">{isHidden ? "******" : formatFromIDR(point.value)}</p>
-                            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              {percentage}% dari total
-                            </p>
-                          </div>
-                        );
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                      return (
+                        <div
+                          className={`rounded-xl border border-slate-200/50 px-3 py-2 shadow-md ${isAndroid
+                            ? "bg-white dark:bg-[#0a0c10]"
+                            : "bg-white/75 backdrop-blur-md dark:bg-[#0a0c10]/75"
+                            } dark:border-white/5`}
+                        >
+                          <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{point.name}</p>
+                          <p className="mt-0.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">{isHidden ? "******" : formatFromIDR(point.value)}</p>
+                          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            {percentage}% dari total
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartBox>
 
-                {/* Centre label – only on desktop */}
-                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                  <div className="text-center leading-tight px-2">
-                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {isHidden ? "***" : formatFromIDR(totalExpense)}
-                    </p>
-                    <p className="mt-0.5 text-[9px] font-medium uppercase tracking-wider text-slate-400">
-                      Total
-                    </p>
-                  </div>
-                </div>
-              </>
-            )}
+            {/* Centre label – generously spaced inside 62% inner ring */}
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <div className="text-center leading-tight px-3 max-w-[122px]">
+                <p className="text-[13px] font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100 truncate">
+                  {isHidden ? "***" : formatFromIDR(totalExpense)}
+                </p>
+                <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                  Total
+                </p>
+              </div>
+            </div>
           </div>
-
         </div>
 
         {/* Legend / Breakdown - fills remaining space, max 6 with scroll */}

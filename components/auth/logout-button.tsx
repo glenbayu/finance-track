@@ -8,6 +8,7 @@ import SubmitButton from "@/components/ui/submit-button";
 type LogoutButtonProps = {
   className?: string;
   iconOnly?: boolean;
+  labelClassName?: string;
 };
 
 async function logout() {
@@ -23,11 +24,14 @@ async function logout() {
 export default function LogoutButton({
   className = "btn-secondary",
   iconOnly = false,
+  labelClassName = "",
 }: LogoutButtonProps) {
   return (
     <form action={logout} style={{ display: "contents" }}>
       <SubmitButton
         className={className}
+        title="Keluar"
+        aria-label="Keluar"
         pendingContent={
           iconOnly ? (
             <span className="inline-flex items-center justify-center">
@@ -37,14 +41,14 @@ export default function LogoutButton({
           ) : (
             <span className="inline-flex items-center justify-center gap-2">
               <LoaderCircle size={16} className="animate-spin" />
-              <span>Keluar...</span>
+              <span className={labelClassName}>Keluar...</span>
             </span>
           )
         }
       >
         <span className="inline-flex items-center justify-center gap-2 text-rose-500 dark:text-rose-400 font-semibold">
           <LogOut size={16} strokeWidth={2} className="flex-shrink-0" />
-          {iconOnly ? <span className="sr-only">Keluar</span> : <span>Keluar</span>}
+          {iconOnly ? <span className="sr-only">Keluar</span> : <span className={labelClassName}>Keluar</span>}
         </span>
       </SubmitButton>
     </form>

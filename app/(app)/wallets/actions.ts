@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 import { getCurrentDate, getCurrentMonth, getMonthRange } from "@/lib/utils/date";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
+import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
 
 const WALLET_TYPES = new Set(["cash", "bank", "receivable"]);
 
@@ -111,6 +112,7 @@ export async function editWallet(formData: FormData) {
   }).eq("id", id).eq("user_id", user.id);
 
   if (error) throw new Error("Dompet gagal diperbarui.");
+  await forceRecalculateRollovers(supabase, user.id);
   revalidateWalletRelatedPaths();
 }
 

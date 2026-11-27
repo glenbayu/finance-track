@@ -4,6 +4,7 @@ import {
   Home,
   PlusCircle,
   ReceiptText,
+  Repeat,
   Settings,
   Tags,
   Target,
@@ -18,6 +19,7 @@ export type AppNavKey =
   | "budgets"
   | "categories"
   | "wallets"
+  | "recurring"
   | "settings"
   | "add"
   | "more";
@@ -41,6 +43,7 @@ export const desktopNavMainItems: DesktopNavItem[] = [
   { key: "budgets", label: "Anggaran", path: "/budgets", icon: Target },
   { key: "categories", label: "Kategori", path: "/categories", icon: Tags },
   { key: "wallets", label: "Dompet", path: "/wallets", icon: Wallet },
+  { key: "recurring", label: "Rutin", path: "/recurring", icon: Repeat },
 ];
 
 export const desktopNavBottomItems: DesktopNavItem[] = [
@@ -86,7 +89,7 @@ export const mobileDockItems: MobileDockItem[] = [
     path: "/more",
     icon: Ellipsis,
     primary: false,
-    activeWhen: ["more", "settings", "budgets", "categories", "wallets"],
+    activeWhen: ["more", "settings", "budgets", "categories", "wallets", "recurring"],
   },
 ];
 
@@ -107,6 +110,7 @@ export function getActiveNavFromPathname(pathname: string | null) {
   if (pathname.startsWith("/budgets")) return "budgets";
   if (pathname.startsWith("/categories")) return "categories";
   if (pathname.startsWith("/wallets")) return "wallets";
+  if (pathname.startsWith("/recurring")) return "recurring";
   if (pathname.startsWith("/settings")) return "settings";
   if (pathname.startsWith("/more")) return "more";
   return null;

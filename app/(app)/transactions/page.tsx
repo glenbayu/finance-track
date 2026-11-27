@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { groupAdjacentDates } from "@/lib/ui/presentation";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, SearchX, ReceiptText } from "lucide-react";
+import { ChevronLeft, ChevronRight, ReceiptText, SearchX, Wallet } from "lucide-react";
 import { Suspense } from "react";
 import AppShell from "@/components/layout/app-shell";
 import MonthFilter from "@/components/ui/month-filter";
@@ -9,12 +9,15 @@ import CurrencyAmount from "@/components/ui/currency-amount";
 import EditTransactionButton from "@/components/transactions/edit-transaction-button";
 import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
 import DuplicateTransactionButton from "@/components/transactions/duplicate-transaction-button";
+import ExportTransactionsCsvButton from "@/components/transactions/export-transactions-csv-button";
+import TransactionTableRow from "@/components/transactions/transaction-table-row";
 import TransactionsSearch from "@/components/transactions/transactions-search";
 import TransactionsFilterControls from "@/components/transactions/transactions-filter-controls";
-import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
+import { getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue, pad2 } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
 import { isRolloverTransaction } from "@/lib/transactions/rollover";
+import type { CsvTransactionRow } from "@/lib/transactions/csv";
 import TransactionMobileFilter from "@/components/transactions/transaction-mobile-filter";
 import SwipeableRow from "@/components/ui/swipeable-row";
 import SubmitButton from "@/components/ui/submit-button";
@@ -28,6 +31,7 @@ type TransactionsPageProps = {
     page?: string;
     type?: string;
     category?: string;
+    wallet?: string;
     sort?: string;
   }>;
 };
@@ -108,24 +112,39 @@ function highlightText(text: string, query: string) {
   );
 }
 
-function matchesSearch(transaction: TransactionRow, keyword: string) {
+function matchesSearch(
+  transaction: TransactionRow,
+  keyword: string,
+  walletsMap: Map<string, string>,
+) {
   if (!keyword) return true;
 
   const normalized = keyword.toLowerCase();
   const categoryName = toCategory(transaction.categories)?.name ?? "";
+  const walletName = walletsMap.get(transaction.wallet_id || "") ?? "";
+  const destWalletName = walletsMap.get(transaction.destination_wallet_id || "") ?? "";
   const note = transaction.note ?? "";
-  const typeTokens = transaction.type === "income"
-    ? ["income", "pemasukan", "masuk"]
-    : ["expense", "pengeluaran", "keluar"];
+  const typeTokens =
+    transaction.type === "income"
+      ? ["income", "pemasukan", "masuk"]
+      : transaction.type === "expense"
+        ? ["expense", "pengeluaran", "keluar"]
+        : transaction.type === "transfer"
+          ? ["transfer", "pindah"]
+          : ["adjustment", "penyesuaian", "koreksi"];
 
   const amount = Number(transaction.amount);
   const amountRaw = String(Math.trunc(amount));
-  const amountFormatted = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(amount).toLowerCase();
+  const amountFormatted = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 })
+    .format(amount)
+    .toLowerCase();
   const amountDigitsOnly = normalized.replace(/[^\d]/g, "");
 
   const textMatch =
     note.toLowerCase().includes(normalized) ||
     categoryName.toLowerCase().includes(normalized) ||
+    walletName.toLowerCase().includes(normalized) ||
+    destWalletName.toLowerCase().includes(normalized) ||
     typeTokens.some((token) => token.includes(normalized));
 
   const amountMatch =
@@ -194,55 +213,26 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : currentMonth;
   const isViewingCurrentMonth = selectedMonth === currentMonth;
 
-  let hasRolloverThisMonth = true;
-  if (isViewingCurrentMonth) {
-    // Cek rollover di tanggal 1 bulan ini
-    const { data: rolloverMarkers } = await supabase
-      .from("transactions")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("transaction_date", `${currentMonth}-01`)
-      .in("note", ["Sisa uang bulan kemarin (Rollover)", "Defisit uang bulan kemarin (Rollover)"])
-      .limit(1);
-
-    if (rolloverMarkers && rolloverMarkers.length > 0) {
-      hasRolloverThisMonth = true;
-    } else {
-      // Cek admin fee di akhir bulan lalu sebagai alternatif
-      const { getPreviousMonth } = await import("@/lib/utils/date");
-      const { pad2 } = await import("@/lib/utils/date");
-      const prevMonth = getPreviousMonth(currentMonth);
-
-      const [prevYear, prevMonthNum] = prevMonth.split("-").map(Number);
-      const lastDayDate = new Date(Date.UTC(prevYear, prevMonthNum, 0));
-      const lastDayOfPreviousMonth = `${prevYear}-${pad2(prevMonthNum)}-${pad2(lastDayDate.getUTCDate())}`;
-
-      const { data: adminFeeMarkers } = await supabase
-        .from("transactions")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("transaction_date", lastDayOfPreviousMonth)
-        .eq("note", "Biaya Admin Rekening")
-        .limit(1);
-
-      hasRolloverThisMonth = !!(adminFeeMarkers && adminFeeMarkers.length > 0);
-    }
-  }
   const searchValue = String(params?.search ?? "");
   const searchQuery = searchValue.trim();
   const selectedType = parseTypeFilter(params?.type);
   const selectedCategoryId = String(params?.category ?? "").trim();
+  const selectedWalletId = String(params?.wallet ?? "").trim();
   const selectedSort = parseSort(params?.sort);
 
   const parsedPage = Number(params?.page);
-  const currentPage = Number.isFinite(parsedPage) && parsedPage > 0
-    ? Math.floor(parsedPage)
-    : 1;
+  const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? Math.floor(parsedPage) : 1;
 
   const ITEMS_PER_PAGE = 10;
   const { start, end } = getMonthRange(selectedMonth);
 
-  const [transactionsResult, categoriesResult, walletsResult] = await Promise.all([
+  const prevMonth = getPreviousMonth(currentMonth);
+  const [prevYear, prevMonthNum] = prevMonth.split("-").map(Number);
+  const lastDayOfPreviousMonth = `${prevYear}-${pad2(prevMonthNum)}-${pad2(
+    new Date(Date.UTC(prevYear, prevMonthNum, 0)).getUTCDate(),
+  )}`;
+
+  const [transactionsResult, categoriesResult, walletsResult, adminFeeMarkersResult] = await Promise.all([
     supabase
       .from("transactions")
       .select(`
@@ -270,8 +260,18 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       .order("name", { ascending: true }),
     supabase
       .from("wallets")
-      .select("id, name")
+      .select("id, name, is_rollover_enabled")
       .eq("user_id", user.id)
+      .order("name", { ascending: true }),
+    isViewingCurrentMonth
+      ? supabase
+          .from("transactions")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("transaction_date", lastDayOfPreviousMonth)
+          .eq("note", "Biaya Admin Rekening")
+          .limit(1)
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (transactionsResult.error) {
@@ -285,8 +285,15 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   }
 
   const allTransactions = (transactionsResult.data ?? []) as TransactionRow[];
+  const hasRolloverWallet = (walletsResult.data ?? []).some((w) => w.is_rollover_enabled);
+  const hasRolloverThisMonth = !isViewingCurrentMonth || !hasRolloverWallet
+    ? true
+    : allTransactions.some((t) => isRolloverTransaction(t.note)) ||
+      Boolean(adminFeeMarkersResult.data && adminFeeMarkersResult.data.length > 0);
   const categories = (categoriesResult.data ?? []) as CategoryOption[];
-  const walletsMap = new Map((walletsResult.data ?? []).map(w => [w.id, w.name]));
+  const walletOptions = (walletsResult.data ?? []).map((w) => ({ id: w.id, name: w.name }));
+  const walletsMap = new Map(walletOptions.map((w) => [w.id, w.name]));
+
   const activeFilterCategories = categories
     .filter((category) => !category.archived_at)
     .map((category) => ({
@@ -300,7 +307,9 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     const fromActive = activeFilterCategories.find((category) => category.id === selectedCategoryId);
     if (fromActive) return fromActive;
 
-    const fromTransactions = allTransactions.find((item) => toCategory(item.categories)?.id === selectedCategoryId);
+    const fromTransactions = allTransactions.find(
+      (item) => toCategory(item.categories)?.id === selectedCategoryId,
+    );
     const relation = fromTransactions ? toCategory(fromTransactions.categories) : null;
     if (!relation?.id || !relation?.name || !relation?.type) return null;
     return {
@@ -310,12 +319,15 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     };
   })();
 
-  const filterCategories = selectedCategoryFromData &&
+  const filterCategories =
+    selectedCategoryFromData &&
     !activeFilterCategories.some((category) => category.id === selectedCategoryFromData.id)
-    ? [...activeFilterCategories, selectedCategoryFromData]
-    : activeFilterCategories;
+      ? [...activeFilterCategories, selectedCategoryFromData]
+      : activeFilterCategories;
 
-  const filteredBySearch = allTransactions.filter((item) => matchesSearch(item, searchQuery));
+  const filteredBySearch = allTransactions.filter((item) =>
+    matchesSearch(item, searchQuery, walletsMap),
+  );
 
   const filteredByType = filteredBySearch.filter((item) =>
     selectedType === "all" ? true : item.type === selectedType,
@@ -327,7 +339,15 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     return category?.id === selectedCategoryId;
   });
 
-  const sortedTransactions = [...filteredByCategory].sort((a, b) => {
+  const filteredByWallet = filteredByCategory.filter((item) => {
+    if (!selectedWalletId) return true;
+    return (
+      item.wallet_id === selectedWalletId ||
+      item.destination_wallet_id === selectedWalletId
+    );
+  });
+
+  const sortedTransactions = [...filteredByWallet].sort((a, b) => {
     if (selectedSort === "date_asc") {
       const dateDiff = a.transaction_date.localeCompare(b.transaction_date);
       if (dateDiff !== 0) return dateDiff;
@@ -360,6 +380,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     if (searchQuery) next.set("search", searchQuery);
     if (selectedType !== "all") next.set("type", selectedType);
     if (selectedCategoryId) next.set("category", selectedCategoryId);
+    if (selectedWalletId) next.set("wallet", selectedWalletId);
     if (selectedSort !== "date_desc") next.set("sort", selectedSort);
     if (totalPages > 1) next.set("page", String(totalPages));
     redirect(`/transactions?${next.toString()}`);
@@ -371,6 +392,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     if (searchQuery) next.set("search", searchQuery);
     if (selectedType !== "all") next.set("type", selectedType);
     if (selectedCategoryId) next.set("category", selectedCategoryId);
+    if (selectedWalletId) next.set("wallet", selectedWalletId);
     if (selectedSort !== "date_desc") next.set("sort", selectedSort);
     if (page > 1) next.set("page", String(page));
     return `/transactions?${next.toString()}`;
@@ -380,15 +402,33 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   const mobilePaginationItems = getMobilePaginationItems(currentPage, totalPages);
   const highlightQuery = searchQuery;
 
-  // Use filteredByCategory so the summary card reflects the active filters
-  const monthlyIncome = filteredByCategory
+  const monthlyIncome = filteredByWallet
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + Number(t.amount), 0);
-  const monthlyExpense = filteredByCategory
+  const monthlyExpense = filteredByWallet
     .filter((t) => t.type === "expense" && !isRolloverTransaction(t.note))
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
-  // Group transactions by date for mobile view
+  const csvRows: CsvTransactionRow[] = sortedTransactions.map((tx) => {
+    const cat = toCategory(tx.categories);
+    return {
+      transaction_date: tx.transaction_date,
+      type: tx.type,
+      categoryName: cat?.name ?? (tx.type === "transfer" ? "Transfer" : tx.type === "adjustment" ? "Koreksi" : "Tanpa kategori"),
+      walletName: walletsMap.get(tx.wallet_id || "") ?? "",
+      destinationWalletName: walletsMap.get(tx.destination_wallet_id || "") ?? "",
+      note: tx.note ?? "",
+      amount: Number(tx.amount),
+    };
+  });
+
+  const hasAnyActiveFilter =
+    Boolean(searchQuery) ||
+    selectedType !== "all" ||
+    Boolean(selectedCategoryId) ||
+    Boolean(selectedWalletId) ||
+    selectedSort !== "date_desc";
+
   const mobileGroups = groupAdjacentDates(paginatedTransactions);
 
   return (
@@ -400,16 +440,21 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       eyebrow="Aktivitas Keuangan"
       heroIcon={<ReceiptText size={19} strokeWidth={2.2} />}
       title="Daftar Transaksi"
-      description="Semua pemasukan dan pengeluaran pada bulan terpilih."
-      headerActionsClassName="hidden lg:flex lg:items-center lg:gap-3"
+      description="Semua pemasukan, pengeluaran, dan transfer pada bulan terpilih."
+      headerActionsClassName="hidden md:flex md:items-center md:gap-2.5"
       headerActions={
-        <div className="flex items-center gap-3">
-          <Suspense fallback={<div className="h-10 w-[175px] animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />}>
-            <MonthFilter selectedMonth={selectedMonth} compact className="w-[175px] shrink-0" />
+        <div className="flex items-center gap-2.5">
+          <Suspense fallback={<div className="h-10 w-[165px] animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />}>
+            <MonthFilter selectedMonth={selectedMonth} compact className="w-[165px] shrink-0" />
           </Suspense>
+          <ExportTransactionsCsvButton
+            rows={csvRows}
+            filename={`finance-journal-${selectedMonth}.csv`}
+            className="btn-secondary h-10 shrink-0 gap-1.5 px-3.5 text-xs font-semibold"
+          />
           <Link
             href="/transactions/new"
-            className="btn-primary shrink-0 flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition-all hover:scale-102"
+            className="btn-primary shrink-0 flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm"
           >
             <ReceiptText size={16} />
             <span>+ Transaksi</span>
@@ -418,15 +463,23 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       }
       mobileActions={
         <div className="flex flex-col gap-3">
-          <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-            <TransactionsSearch
-              defaultValue={searchValue}
-              className="w-full"
-              placeholder="Cari catatan, kategori, tipe, atau nominal..."
-              smallScreenPlaceholder="Cari transaksi..."
-              useSmallScreenPlaceholder
+          <div className="flex items-center gap-2">
+            <Suspense fallback={<div className="h-10 flex-1 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
+              <TransactionsSearch
+                defaultValue={searchValue}
+                className="flex-1"
+                placeholder="Cari catatan, kategori, dompet, atau nominal..."
+                smallScreenPlaceholder="Cari transaksi..."
+                useSmallScreenPlaceholder
+              />
+            </Suspense>
+            <ExportTransactionsCsvButton
+              rows={csvRows}
+              filename={`finance-journal-${selectedMonth}.csv`}
+              compact
+              className="btn-secondary h-10 shrink-0 gap-1 px-3 text-xs font-semibold"
             />
-          </Suspense>
+          </div>
           <div className="rounded-2xl border p-4 shadow-sm" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
             <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
               <TransactionMobileFilter
@@ -434,8 +487,10 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                 totalIncome={monthlyIncome}
                 totalExpense={monthlyExpense}
                 categories={filterCategories}
+                wallets={walletOptions}
                 selectedType={selectedType}
                 selectedCategoryId={selectedCategoryId}
+                selectedWalletId={selectedWalletId}
                 selectedSort={selectedSort}
               />
             </Suspense>
@@ -443,40 +498,61 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         </div>
       }
     >
-      {/* Top Metric Quick Bar (Desktop / Tablet) */}
-      <div className="hidden lg:grid lg:grid-cols-3 gap-3 sm:gap-4 mb-4">
-        <div className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
-          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Pemasukan</span>
-          <span className="mt-1.5 text-xl font-bold text-emerald-600 dark:text-emerald-400">
+      {/* Top Metric Quick Bar (Tablet & Desktop) */}
+      <div className="hidden md:grid md:grid-cols-3 gap-3 sm:gap-4 mb-4">
+        <div
+          className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
+          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Total Pemasukan
+          </span>
+          <span className="mt-1.5 text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
             +<CurrencyAmount amountIDR={monthlyIncome} />
           </span>
         </div>
-        <div className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
-          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Pengeluaran</span>
-          <span className="mt-1.5 text-xl font-bold text-rose-600 dark:text-rose-400">
+        <div
+          className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
+          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Total Pengeluaran
+          </span>
+          <span className="mt-1.5 text-xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
             -<CurrencyAmount amountIDR={monthlyExpense} />
           </span>
         </div>
-        <div className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
-          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Cashflow</span>
-          <span className={`mt-1.5 text-xl font-bold ${monthlyIncome - monthlyExpense >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+        <div
+          className="p-4 rounded-xl border shadow-xs flex flex-col justify-between"
+          style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Net Cashflow
+          </span>
+          <span
+            className={`mt-1.5 text-xl font-bold tabular-nums ${
+              monthlyIncome - monthlyExpense >= 0
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400"
+            }`}
+          >
             <CurrencyAmount amountIDR={monthlyIncome - monthlyExpense} />
           </span>
         </div>
       </div>
 
-      {/* Unified Filter Toolbar (Desktop) */}
-      <div className="hidden lg:flex items-center gap-3 p-3.5 rounded-xl border shadow-xs mb-4"
-        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-        <div className="w-[320px] shrink-0">
+      {/* Unified Filter Toolbar (Tablet & Desktop) */}
+      <div
+        className="hidden md:flex md:flex-col lg:flex-row lg:items-center gap-3 p-3.5 rounded-xl border shadow-xs mb-4"
+        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+      >
+        <div className="w-full lg:w-[280px] xl:w-[300px] shrink-0">
           <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
             <TransactionsSearch
               defaultValue={searchValue}
               className="w-full"
-              placeholder="Cari catatan, nominal..."
+              placeholder="Cari catatan, dompet, nominal..."
+              enableShortcut
             />
           </Suspense>
         </div>
@@ -484,8 +560,10 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
             <TransactionsFilterControls
               categories={filterCategories}
+              wallets={walletOptions}
               selectedType={selectedType}
               selectedCategoryId={selectedCategoryId}
+              selectedWalletId={selectedWalletId}
               selectedSort={selectedSort}
             />
           </Suspense>
@@ -515,28 +593,28 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         </div>
       )}
 
-      <section className="w-full rounded-2xl border shadow-sm overflow-hidden"
-        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
+      <section
+        className="w-full rounded-2xl border shadow-sm overflow-hidden"
+        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
+      >
         {paginatedTransactions.length === 0 ? (
           <div className="p-6 text-center sm:p-10">
             <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[color:var(--surface-soft)] text-slate-600 shadow-sm dark:text-slate-300">
               <SearchX size={22} />
             </div>
             <h3 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>
-              {searchQuery || selectedType !== "all" || selectedCategoryId
-                ? "Transaksi tidak ditemukan"
-                : "Belum ada transaksi bulan ini"}
+              {hasAnyActiveFilter ? "Transaksi tidak ditemukan" : "Belum ada transaksi bulan ini"}
             </h3>
             <p className="mx-auto mt-2 max-w-sm text-sm" style={{ color: "var(--lk-text-muted)" }}>
-              {searchQuery || selectedType !== "all" || selectedCategoryId
-                ? "Coba ubah keyword, tipe transaksi, atau kategori agar data yang kamu cari muncul lagi."
+              {hasAnyActiveFilter
+                ? "Coba ubah keyword, tipe transaksi, kategori, atau dompet agar data yang kamu cari muncul lagi."
                 : "Mulai catat pemasukan atau pengeluaran supaya dashboard, laporan, dan forecast kamu makin akurat."}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Link href="/transactions/new" className="btn-primary px-4 py-2 text-sm font-bold">
                 + Tambah Transaksi
               </Link>
-              {searchQuery || selectedType !== "all" || selectedCategoryId || selectedSort !== "date_desc" ? (
+              {hasAnyActiveFilter ? (
                 <Link href={`/transactions?month=${selectedMonth}`} className="btn-secondary px-4 py-2 text-sm font-semibold">
                   Reset filter
                 </Link>
@@ -545,27 +623,30 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           </div>
         ) : (
           <>
+            {/* Mobile List View (< md) */}
             <div className="md:hidden flex flex-col">
               {mobileGroups.map(({ date, items }, dateIdx) => (
                 <section key={`${date}-${dateIdx}`}>
-                  {/* Subtle date divider row inside the bento card */}
-                  <div className={`px-4 py-2 border-b ${dateIdx > 0 ? "border-t" : ""}`}
-                    style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+                  <div
+                    className={`px-4 py-2 border-b ${dateIdx > 0 ? "border-t" : ""}`}
+                    style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}
+                  >
                     <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
                       {formatDate(date)}
                     </p>
                   </div>
-                  {/* Transactions for this date */}
                   <div className="divide-y" style={{ borderColor: "var(--lk-border)" }}>
                     {items.map((transaction) => {
                       const category = toCategory(transaction.categories);
                       const amountValue = Number(transaction.amount);
-                      
-                      const categoryName = transaction.type === "transfer" 
-                        ? `${walletsMap.get(transaction.wallet_id || "") || "Dompet"} ➔ ${walletsMap.get(transaction.destination_wallet_id || "") || "Tujuan"}`
-                        : transaction.type === "adjustment"
-                        ? `${walletsMap.get(transaction.wallet_id || "") || "Dompet"} (Koreksi)`
-                        : category?.name || "Tanpa kategori";
+                      const walletName = walletsMap.get(transaction.wallet_id || "");
+
+                      const categoryName =
+                        transaction.type === "transfer"
+                          ? `${walletName || "Dompet"} ➔ ${walletsMap.get(transaction.destination_wallet_id || "") || "Tujuan"}`
+                          : transaction.type === "adjustment"
+                            ? `${walletName || "Dompet"} (Koreksi)`
+                            : category?.name || "Tanpa kategori";
 
                       const visuals = getCategoryVisuals(category?.name || "", transaction.type);
 
@@ -573,54 +654,97 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                         <SwipeableRow
                           key={transaction.id}
                           className="rounded-none"
+                          showRevealButton
                           actions={
                             <div className="flex h-full items-stretch">
                               {(transaction.type === "income" || transaction.type === "expense") && (
-                                <DuplicateTransactionButton id={transaction.id} className="flex items-center justify-center h-full w-16 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" label="" />
+                                <DuplicateTransactionButton
+                                  id={transaction.id}
+                                  className="flex items-center justify-center h-full w-16 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                                  label=""
+                                />
                               )}
-                              <DeleteTransactionButton id={transaction.id} action={deleteTransaction} className="flex items-center justify-center h-full w-16 bg-rose-500 text-white hover:bg-rose-600 transition-colors" label="" />
+                              <DeleteTransactionButton
+                                id={transaction.id}
+                                action={deleteTransaction}
+                                className="flex items-center justify-center h-full w-16 bg-rose-500 text-white hover:bg-rose-600 transition-colors"
+                                label=""
+                              />
                             </div>
                           }
                           actionWidth={transaction.type === "income" || transaction.type === "expense" ? 128 : 64}
                         >
                           <Link href={`/transactions/${transaction.id}/edit`} className="block group">
-                            <article className="px-4 py-3 transition-colors active:opacity-80"
-                            style={{ backgroundColor: "var(--lk-surface)" }}>
-                              <div className="flex items-center justify-between gap-3">
+                            <article
+                              className="pl-4 pr-1 py-3 transition-colors active:opacity-80"
+                              style={{ backgroundColor: "var(--lk-surface)" }}
+                            >
+                              <div className="flex items-center justify-between gap-2.5">
                                 <div className="flex flex-1 items-center gap-3 min-w-0">
                                   <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
                                     {visuals.icon}
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
-                                      {transaction.type === "transfer" || transaction.type === "adjustment"
-                                        ? categoryName
-                                        : category?.name
-                                        ? highlightText(category.name, highlightQuery)
-                                        : "Tanpa kategori"}
-                                    </p>
-                                    <p className="mt-0.5 text-xs truncate text-slate-500 dark:text-slate-400">
-                                      {transaction.note
-                                        ? highlightText(transaction.note, highlightQuery)
-                                        : <span className="italic opacity-50">Tanpa catatan</span>}
-                                    </p>
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <p className="truncate font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                                        {transaction.type === "transfer" || transaction.type === "adjustment"
+                                          ? categoryName
+                                          : category?.name
+                                            ? highlightText(category.name, highlightQuery)
+                                            : "Tanpa kategori"}
+                                      </p>
+                                    </div>
+                                    <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                                      {walletName && transaction.type !== "transfer" ? (
+                                        <span
+                                          className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                          style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}
+                                        >
+                                          {walletName}
+                                        </span>
+                                      ) : null}
+                                      <p className="text-xs truncate text-slate-500 dark:text-slate-400">
+                                        {transaction.note ? (
+                                          highlightText(transaction.note, highlightQuery)
+                                        ) : (
+                                          <span className="italic opacity-50">Tanpa catatan</span>
+                                        )}
+                                      </p>
+                                    </div>
                                   </div>
                                 </div>
 
                                 <div className="ml-auto flex flex-col items-end shrink-0 text-right">
-                                  <p className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
-                                    transaction.type === "income" ? "text-emerald-600 dark:text-emerald-400" :
-                                    transaction.type === "expense" ? "text-rose-600 dark:text-rose-400" :
-                                    transaction.type === "transfer" ? "text-blue-600 dark:text-blue-400" :
-                                    "text-slate-900 dark:text-slate-100"
-                                  }`}>
-                                    {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : transaction.type === "adjustment" ? (Number(transaction.amount) < 0 ? "-" : "+") : ""}
+                                  <p
+                                    className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
+                                      transaction.type === "income"
+                                        ? "text-emerald-600 dark:text-emerald-400"
+                                        : transaction.type === "expense"
+                                          ? "text-rose-600 dark:text-rose-400"
+                                          : transaction.type === "transfer"
+                                            ? "text-blue-600 dark:text-blue-400"
+                                            : "text-slate-900 dark:text-slate-100"
+                                    }`}
+                                  >
+                                    {transaction.type === "income"
+                                      ? "+"
+                                      : transaction.type === "expense"
+                                        ? "-"
+                                        : transaction.type === "adjustment"
+                                          ? Number(transaction.amount) < 0
+                                            ? "-"
+                                            : "+"
+                                          : ""}
                                     <CurrencyAmount amountIDR={amountValue} absolute />
                                   </p>
                                   <span className="text-[10px] font-semibold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
-                                    {transaction.type === "income" ? "Pemasukan" :
-                                      transaction.type === "expense" ? "Pengeluaran" :
-                                        transaction.type === "transfer" ? "Transfer" : "Penyesuaian"}
+                                    {transaction.type === "income"
+                                      ? "Pemasukan"
+                                      : transaction.type === "expense"
+                                        ? "Pengeluaran"
+                                        : transaction.type === "transfer"
+                                          ? "Transfer"
+                                          : "Penyesuaian"}
                                   </span>
                                 </div>
                               </div>
@@ -634,85 +758,145 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
               ))}
             </div>
 
+            {/* Tablet & Desktop Table View (>= md) */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full caption-bottom text-sm border-collapse">
-                <thead className="[&_tr]:border-b" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface-raised)" }}>
+                <thead
+                  className="[&_tr]:border-b"
+                  style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface-raised)" }}
+                >
                   <tr className="border-b transition-colors" style={{ borderColor: "var(--lk-border)" }}>
-                    <th className="h-12 px-4 text-left align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Tanggal</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Tipe</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Kategori</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Catatan</th>
-                    <th className="h-12 px-4 text-right align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Jumlah</th>
-                    <th className="h-12 px-4 text-right align-middle font-medium" style={{ color: "var(--lk-text-muted)" }}>Aksi</th>
+                    <th className="h-11 px-3 lg:px-4 text-left align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Tanggal
+                    </th>
+                    <th className="hidden lg:table-cell h-11 px-4 text-left align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Tipe
+                    </th>
+                    <th className="h-11 px-3 lg:px-4 text-left align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Kategori &amp; Dompet
+                    </th>
+                    <th className="h-11 px-3 lg:px-4 text-left align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Catatan
+                    </th>
+                    <th className="h-11 px-3 lg:px-4 text-right align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Jumlah
+                    </th>
+                    <th className="h-11 px-3 lg:px-4 text-right align-middle font-semibold text-xs uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
+                      Aksi
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="[&_tr:last-child]:border-0">
                   {paginatedTransactions.map((transaction) => {
                     const category = toCategory(transaction.categories);
+                    const walletName = walletsMap.get(transaction.wallet_id || "");
+                    const visuals = getCategoryVisuals(category?.name || "", transaction.type);
+
                     return (
-                      <tr key={transaction.id} className="group border-b transition-colors tx-row-hover"
-                        style={{ borderColor: "var(--lk-border)" }}
+                      <TransactionTableRow
+                        key={transaction.id}
+                        href={`/transactions/${transaction.id}/edit`}
                       >
-                        <td className="p-4 align-middle font-medium" style={{ color: "var(--lk-text)" }}>
+                        <td className="px-3 lg:px-4 py-3 lg:py-3.5 align-middle font-medium whitespace-nowrap text-xs lg:text-sm" style={{ color: "var(--lk-text)" }}>
                           {formatDate(transaction.transaction_date)}
                         </td>
-                        <td className="p-4 align-middle">
-                          <span className={
-                            transaction.type === "income" ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : 
-                            transaction.type === "expense" ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300" : 
-                            transaction.type === "transfer" ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300" :
-                            "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
-                          }>
-                            {transaction.type === "income" ? "Pemasukan" : 
-                             transaction.type === "expense" ? "Pengeluaran" : 
-                             transaction.type === "transfer" ? "Transfer" : "Penyesuaian"}
+                        <td className="hidden lg:table-cell px-4 py-3.5 align-middle whitespace-nowrap">
+                          <span
+                            className={
+                              transaction.type === "income"
+                                ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                : transaction.type === "expense"
+                                  ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                                  : transaction.type === "transfer"
+                                    ? "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                                    : "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                            }
+                          >
+                            {transaction.type === "income"
+                              ? "Pemasukan"
+                              : transaction.type === "expense"
+                                ? "Pengeluaran"
+                                : transaction.type === "transfer"
+                                  ? "Transfer"
+                                  : "Penyesuaian"}
                           </span>
                         </td>
-                        <td className="p-4 align-middle" style={{ color: "var(--lk-text-muted)" }}>
-                          <div className="flex items-center gap-2">
-                            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${getCategoryVisuals(category?.name || "", transaction.type).bg}`}>
-                              {getCategoryVisuals(category?.name || "", transaction.type).icon}
+                        <td className="px-3 lg:px-4 py-3 lg:py-3.5 align-middle">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${visuals.bg}`}>
+                              {visuals.icon}
                             </div>
-                            <span className="truncate">
-                              {transaction.type === "transfer" 
-                                ? `${walletsMap.get(transaction.wallet_id || "") || "Dompet"} ➔ ${walletsMap.get(transaction.destination_wallet_id || "") || "Tujuan"}`
-                                : transaction.type === "adjustment"
-                                ? `${walletsMap.get(transaction.wallet_id || "") || "Dompet"} (Koreksi)`
-                                : category?.name
-                                ? highlightText(category.name, highlightQuery)
-                                : "Tanpa kategori"}
-                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium max-w-[140px] lg:max-w-none" style={{ color: "var(--lk-text)" }}>
+                                {transaction.type === "transfer"
+                                  ? `${walletName || "Dompet"} ➔ ${walletsMap.get(transaction.destination_wallet_id || "") || "Tujuan"}`
+                                  : transaction.type === "adjustment"
+                                    ? `${walletName || "Dompet"} (Koreksi)`
+                                    : category?.name
+                                      ? highlightText(category.name, highlightQuery)
+                                      : "Tanpa kategori"}
+                              </p>
+                              {walletName && transaction.type !== "transfer" ? (
+                                <span
+                                  className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+                                  style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}
+                                >
+                                  <Wallet size={10} aria-hidden="true" />
+                                  {highlightText(walletName, highlightQuery)}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                         </td>
-                        <td className="p-4 align-middle text-sm" style={{ color: "var(--lk-text-muted)" }}>
+                        <td className="px-3 lg:px-4 py-3 lg:py-3.5 align-middle text-xs lg:text-sm max-w-[150px] lg:max-w-xs" style={{ color: "var(--lk-text-muted)" }}>
                           {transaction.note ? (
-                            <span>
+                            <span className="line-clamp-2">
                               {highlightText(transaction.note, highlightQuery)}
                               {transaction.note.includes("(Rollover)") && (
-                                <span className="ml-2 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}>Rollover</span>
+                                <span
+                                  className="ml-1.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                  style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+                                >
+                                  Rollover
+                                </span>
                               )}
                             </span>
                           ) : (
                             <span className="italic opacity-40">Tanpa catatan</span>
                           )}
                         </td>
-                        <td className={`p-4 align-middle text-right font-semibold ${
-                          transaction.type === "income" ? "text-emerald-600 dark:text-emerald-400" :
-                          transaction.type === "expense" ? "text-rose-600 dark:text-rose-400" :
-                          transaction.type === "transfer" ? "text-blue-600 dark:text-blue-400" :
-                          "text-slate-900 dark:text-slate-100"
-                        }`}>
-                          {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : transaction.type === "adjustment" ? (Number(transaction.amount) < 0 ? "-" : "+") : ""}
+                        <td
+                          className={`px-3 lg:px-4 py-3 lg:py-3.5 align-middle text-right font-semibold whitespace-nowrap tabular-nums text-xs lg:text-sm ${
+                            transaction.type === "income"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : transaction.type === "expense"
+                                ? "text-rose-600 dark:text-rose-400"
+                                : transaction.type === "transfer"
+                                  ? "text-blue-600 dark:text-blue-400"
+                                  : "text-slate-900 dark:text-slate-100"
+                          }`}
+                        >
+                          {transaction.type === "income"
+                            ? "+"
+                            : transaction.type === "expense"
+                              ? "-"
+                              : transaction.type === "adjustment"
+                                ? Number(transaction.amount) < 0
+                                  ? "-"
+                                  : "+"
+                                : ""}
                           <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
                         </td>
-                        <td className="p-4 align-middle text-right">
-                          <div className="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 [&:focus-within]:opacity-100 transition-opacity duration-150">
-                            {(transaction.type === "income" || transaction.type === "expense") && <DuplicateTransactionButton id={transaction.id} />}
+                        <td className="px-3 lg:px-4 py-3 lg:py-3.5 align-middle text-right whitespace-nowrap">
+                          <div className="flex justify-end gap-1 lg:gap-1.5 opacity-75 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+                            {(transaction.type === "income" || transaction.type === "expense") && (
+                              <DuplicateTransactionButton id={transaction.id} />
+                            )}
                             <EditTransactionButton id={transaction.id} />
                             <DeleteTransactionButton id={transaction.id} action={deleteTransaction} />
                           </div>
                         </td>
-                      </tr>
+                      </TransactionTableRow>
                     );
                   })}
                 </tbody>
@@ -731,10 +915,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                     </span>
                   </p>
 
-                  <nav
-                    aria-label="Pagination transaksi"
-                    className="w-full md:hidden"
-                  >
+                  <nav aria-label="Pagination transaksi" className="w-full md:hidden">
                     <div className="flex items-center justify-between gap-1.5">
                       {currentPage > 1 ? (
                         <Link
@@ -798,10 +979,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                     </div>
                   </nav>
 
-                  <nav
-                    aria-label="Pagination transaksi"
-                    className="hidden md:block md:w-auto"
-                  >
+                  <nav aria-label="Pagination transaksi" className="hidden md:block md:w-auto">
                     <div className="flex items-center gap-1.5 md:min-w-0 md:flex-nowrap md:justify-end">
                       {currentPage > 1 ? (
                         <Link
@@ -865,8 +1043,10 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                 </div>
               </div>
             ) : (
-              <div className="px-4 py-3 border-t flex items-center justify-between text-xs"
-                style={{ borderColor: "var(--lk-border)", color: "var(--lk-text-muted)" }}>
+              <div
+                className="px-4 py-3 border-t flex items-center justify-between text-xs"
+                style={{ borderColor: "var(--lk-border)", color: "var(--lk-text-muted)" }}
+              >
                 <span>{totalCount} transaksi tercatat</span>
                 <span>Halaman 1 dari 1</span>
               </div>

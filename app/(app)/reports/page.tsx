@@ -388,24 +388,34 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         </Suspense>
       }
     >
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-900 grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800/60">
-        <article className="p-4 sm:p-5">
-          <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Pemasukan</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400"><CurrencyAmount amountIDR={totalIncome} /></p>
+      <section
+        className="overflow-hidden rounded-2xl border shadow-xs grid sm:grid-cols-2 xl:grid-cols-4"
+        style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+      >
+        <article className="p-4 sm:p-5 border-b xl:border-b-0 sm:border-r" style={{ borderColor: "var(--lk-border)" }}>
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Total Pemasukan</p>
+          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400"><CurrencyAmount amountIDR={totalIncome} /></p>
         </article>
-        <article className="p-4 sm:p-5">
-          <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Pengeluaran</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight text-rose-600 dark:text-rose-400"><CurrencyAmount amountIDR={totalExpense} /></p>
+        <article className="p-4 sm:p-5 border-b xl:border-b-0 xl:border-r" style={{ borderColor: "var(--lk-border)" }}>
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Total Pengeluaran</p>
+          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums text-rose-600 dark:text-rose-400"><CurrencyAmount amountIDR={totalExpense} /></p>
         </article>
-        <article className="p-4 sm:p-5">
-          <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Arus Kas Bersih</p>
-          <p className={`mt-2 text-[22px] font-bold tracking-tight ${netCashflow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+        <article className="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r" style={{ borderColor: "var(--lk-border)" }}>
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Arus Kas Bersih</p>
+          <p className={`mt-2 text-[22px] font-bold tracking-tight tabular-nums ${netCashflow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
             <CurrencyAmount amountIDR={netCashflow} />
           </p>
         </article>
         <article className="p-4 sm:p-5">
-          <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Jumlah Transaksi</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight" style={{ color: "var(--lk-text)" }}>{transactionCount} <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>kali</span></p>
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Jumlah Transaksi</p>
+          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-text)" }}>
+            {transactionCount} <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>kali</span>
+          </p>
+          {transactionCount === 0 && totalIncome > 0 ? (
+            <p className="mt-0.5 text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+              Di luar saldo rollover awal bulan
+            </p>
+          ) : null}
         </article>
       </section>
 
@@ -446,112 +456,125 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </div>
         ) : null}
 
-        <div className="overflow-hidden rounded-lg shadow-sm grid md:grid-cols-2 xl:grid-cols-3" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Rata-rata pengeluaran per transaksi</p>
-            <p className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Rata-rata pengeluaran / transaksi</p>
+            <p className="text-lg font-bold tabular-nums" style={{ color: "var(--lk-text)" }}>
               <CurrencyAmount amountIDR={averageExpensePerTransaction} />
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Kategori pengeluaran terbesar</p>
-            <p className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>
-              {biggestExpenseCategory
-                ? `${biggestExpenseCategory.name}`
-                : "Belum ada"}
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Kategori pengeluaran terbesar</p>
+            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+              {biggestExpenseCategory ? biggestExpenseCategory.name : "Belum ada"}
             </p>
             {biggestExpenseCategory && (
-              <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+              <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
                 Mewakili {new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format((biggestExpenseCategory.value / Math.max(totalExpense, 1)) * 100)}% dari total
               </p>
             )}
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Transaksi pengeluaran terbesar</p>
-            <p className="text-lg font-semibold" style={{ color: "var(--lk-expense)" }}>
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Transaksi pengeluaran terbesar</p>
+            <p className="text-lg font-bold tabular-nums" style={{ color: "var(--lk-expense)" }}>
               {largestExpenseTransaction ? <CurrencyAmount amountIDR={Number(largestExpenseTransaction.amount)} /> : "Belum ada"}
             </p>
-            <p className="text-[11px] font-medium mt-1 line-clamp-1" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="text-xs font-medium mt-1 line-clamp-1" style={{ color: "var(--lk-text-muted)" }}>
               {largestExpenseTransaction ? largestExpenseTransaction.note || getCategoryName(largestExpenseTransaction.categories) : "-"}
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tertinggi</p>
-            <p className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>
-              {highestSpendingDay ? `${formatDate(highestSpendingDay[0])}` : "Belum ada"}
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tertinggi</p>
+            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+              {highestSpendingDay ? formatDate(highestSpendingDay[0]) : "Belum ada"}
             </p>
-            <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="text-xs font-medium mt-1 tabular-nums" style={{ color: "var(--lk-text-muted)" }}>
               {highestSpendingDay ? <CurrencyAmount amountIDR={highestSpendingDay[1].total} /> : "-"}
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Hari transaksi pengeluaran tersibuk</p>
-            <p className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>
-              {busiestSpendingDay ? `${formatDate(busiestSpendingDay[0])}` : "Belum ada"}
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tersibuk</p>
+            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+              {busiestSpendingDay ? formatDate(busiestSpendingDay[0]) : "Belum ada"}
             </p>
-            <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
               {busiestSpendingDay ? `${busiestSpendingDay[1].count} transaksi dilakukan` : "-"}
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Perubahan arus kas bersih</p>
-            <div className="flex items-center gap-2">
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Perubahan arus kas</p>
               <span className={netChange.delta >= 0 ? "chip-income uppercase text-[10px]" : "chip-expense uppercase text-[10px]"}>
                 {netChange.direction}
               </span>
-              <p className="text-lg font-semibold" style={{ color: netChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                <CurrencyAmount amountIDR={netChange.delta} />
-              </p>
             </div>
-            <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="text-lg font-bold tabular-nums" style={{ color: netChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+              <CurrencyAmount amountIDR={netChange.delta} />
+            </p>
+            <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
               {netChange.pct === null ? "Persentase belum tersedia" : `${netChange.pct.toFixed(1)}% vs bulan lalu`}
             </p>
           </article>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-lg shadow-sm grid md:grid-cols-3" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Pemasukan vs bulan lalu</p>
-            <p className="text-lg font-semibold" style={{ color: incomeChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+        <div className="grid gap-3 md:grid-cols-3">
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Pemasukan vs bulan lalu</p>
+              {incomeChange.pct !== null && (
+                <span className={incomeChange.delta >= 0 ? "chip-income text-[10px]" : "chip-expense text-[10px]"}>
+                  {incomeChange.delta >= 0 ? "+" : "-"}{Math.abs(incomeChange.pct).toFixed(1)}%
+                </span>
+              )}
+            </div>
+            <p className="text-lg font-bold tabular-nums" style={{ color: incomeChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
               {incomeChange.delta >= 0 ? "+" : ""}<CurrencyAmount amountIDR={incomeChange.delta} />
             </p>
-            <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
-              {incomeChange.pct === null ? "Persentase belum tersedia" : `${incomeChange.delta >= 0 ? "Naik" : "Turun"} ${Math.abs(incomeChange.pct).toFixed(1)}%`}
+            <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+              {incomeChange.pct === null ? "Belum ada pembanding bulan lalu" : `${incomeChange.delta >= 0 ? "Naik" : "Turun"} dibanding ${formatMonthLabel(previousMonth)}`}
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{ borderBottom: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran vs bulan lalu</p>
-            <p className="text-lg font-semibold" style={{ color: expenseChange.delta <= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran vs bulan lalu</p>
+              {expenseChange.pct !== null && (
+                <span className={expenseChange.delta <= 0 ? "chip-income text-[10px]" : "chip-expense text-[10px]"}>
+                  {expenseChange.delta > 0 ? "+" : "-"}{Math.abs(expenseChange.pct).toFixed(1)}%
+                </span>
+              )}
+            </div>
+            <p className="text-lg font-bold tabular-nums" style={{ color: expenseChange.delta <= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
               {expenseChange.delta > 0 ? "+" : ""}<CurrencyAmount amountIDR={expenseChange.delta} />
             </p>
-            <p className="text-[11px] font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
-              {expenseChange.pct === null ? "Persentase belum tersedia" : `${expenseChange.delta >= 0 ? "Naik" : "Turun"} ${Math.abs(expenseChange.pct).toFixed(1)}%`}
+            <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+              {expenseChange.pct === null ? "Belum ada pembanding bulan lalu" : `${expenseChange.delta >= 0 ? "Naik" : "Turun"} dibanding ${formatMonthLabel(previousMonth)}`}
             </p>
           </article>
 
-          <article className="p-4 flex flex-col justify-between hover-bg-surface-hover transition-colors" style={{
-            borderBottom: "1px solid var(--lk-border)",
-            borderRight: "1px solid var(--lk-border)",
-            backgroundColor: totalExpense > totalIncome ? "var(--lk-expense-dim)" : "transparent"
-          }}>
-            <p className="text-[13px] font-medium mb-1" style={{ color: "var(--lk-text-muted)" }}>Status bulan ini</p>
+          <article
+            className="rounded-xl border p-4 flex flex-col justify-between transition-colors"
+            style={{
+              borderColor: totalExpense > totalIncome ? "color-mix(in srgb, var(--lk-expense) 35%, var(--lk-border))" : "color-mix(in srgb, var(--lk-income) 35%, var(--lk-border))",
+              backgroundColor: totalExpense > totalIncome ? "var(--lk-expense-dim)" : "var(--lk-income-dim)",
+            }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Status bulan ini</p>
             <div className="flex items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5 mt-0.5">
-                <span className={`absolute inline-flex h-full w-full rounded-full opacity-75`} style={{ backgroundColor: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}></span>
-                <span className={`relative inline-flex h-2.5 w-2.5 rounded-full`} style={{ backgroundColor: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}></span>
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ backgroundColor: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}></span>
               </span>
-              <p className="text-lg font-semibold" style={{ color: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}>
+              <p className="text-lg font-bold" style={{ color: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}>
                 {totalExpense > totalIncome ? "Defisit" : "Surplus"}
               </p>
             </div>
-            <p className="text-[11px] font-medium mt-1 line-clamp-1" style={{ color: "var(--lk-text-muted)" }}>
-              {totalExpense > totalIncome ? "Pengeluaran melebihi pemasukan!" : "Keuangan dalam kondisi sehat"}
+            <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
+              {totalExpense > totalIncome ? "Pengeluaran melebihi pemasukan bulan ini." : "Arus kas berada dalam kondisi sehat."}
             </p>
           </article>
         </div>

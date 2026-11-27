@@ -97,23 +97,29 @@ export default function MaskedAmount({
   const isHidden = context?.isHidden ?? false;
   const toggleHidden = context?.toggle;
 
+  if (!showToggle) {
+    return (
+      <span className={valueClassName || undefined}>
+        {isHidden ? maskedText : value}
+      </span>
+    );
+  }
+
   return (
-    <div className={showToggle ? "flex items-center justify-between gap-3" : undefined}>
+    <div className="flex items-center justify-between gap-3">
       <span className={valueClassName}>
         {isHidden ? maskedText : value}
       </span>
-      {showToggle ? (
-        <button
-          type="button"
-          onClick={toggleHidden}
-          className={`rounded-full transition-all active:scale-90 ${buttonClassName}`}
-          aria-label={isHidden ? showLabel : hideLabel}
-          title={isHidden ? showTitle : hideTitle}
-          disabled={!toggleHidden}
-        >
-          {isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={toggleHidden}
+        className={`rounded-full transition-all active:scale-90 ${buttonClassName}`}
+        aria-label={isHidden ? showLabel : hideLabel}
+        title={isHidden ? showTitle : hideTitle}
+        disabled={!toggleHidden}
+      >
+        {isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
+      </button>
     </div>
   );
 }

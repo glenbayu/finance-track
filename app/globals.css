@@ -495,10 +495,10 @@ button,
     font-weight: 800;
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .app-hero {
-      border-radius: 1.25rem;
-      padding: 1.1rem 1.75rem;
+      border-radius: 1.15rem;
+      padding: 1rem 1.35rem;
     }
 
     .app-hero__aside {
@@ -506,12 +506,36 @@ button,
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 0.75rem;
+      gap: 0.625rem;
     }
 
     .app-hero--stacked .app-hero__aside {
       width: 100%;
       justify-content: flex-start;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .app-hero {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+
+    .app-hero__aside {
+      width: 100%;
+      justify-content: flex-start;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .app-hero {
+      border-radius: 1.25rem;
+      padding: 1.1rem 1.75rem;
+    }
+
+    .app-hero__aside {
+      gap: 0.75rem;
     }
   }
 
@@ -585,8 +609,8 @@ button,
   }
 
   .dark .glass-panel {
-    background: rgba(17, 24, 39, 0.75);
-    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(17, 24, 21, 0.88);
+    border: 1px solid var(--lk-border);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
@@ -928,14 +952,8 @@ button,
 
   /* ── App Shell Page ── */
   .app-shell-page {
-    padding-bottom: max(8rem, calc(8rem + env(safe-area-inset-bottom)));
+    padding-bottom: 0;
     overflow-x: clip;
-  }
-
-  @media (min-width: 1024px) {
-    .app-shell-page {
-      padding-bottom: 0;
-    }
   }
 
   /* ── Sidebar Nav Links (Desktop) ── */
@@ -999,6 +1017,45 @@ button,
     color: var(--lk-primary-light);
   }
 
+  /* ── Responsive Sidebar (Tablet Compact Icon Rail + Full Desktop Sidebar) ── */
+  .app-sidebar {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    bottom: 1rem;
+    width: 72px;
+    border-radius: 1rem;
+    z-index: 40;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-right: none;
+  }
+
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .app-sidebar .sidebar-nav-label {
+      display: none;
+    }
+
+    .app-sidebar .app-shell-nav-link {
+      justify-content: center;
+      padding: 0.625rem;
+      margin: 0.125rem 0.25rem;
+      min-height: 44px;
+    }
+
+    .app-sidebar .app-shell-nav-link.is-active::before {
+      left: 0;
+      top: 22%;
+      height: 56%;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .app-sidebar {
+      width: 240px;
+    }
+  }
+
   /* ── Mobile Dock ── */
   .app-shell-mobile-dock {
     position: fixed;
@@ -1023,14 +1080,14 @@ button,
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .app-shell-mobile-dock {
       display: none;
     }
   }
 
   .dark .app-shell-mobile-dock {
-    background-color: rgba(17, 24, 39, 0.88);
+    background-color: rgba(17, 24, 21, 0.92);
     border-color: var(--lk-border-strong);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -1190,10 +1247,12 @@ body,
 .section-card,
 .stat-card,
 .hero-panel,
-.input-base,
+.input-base {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
 .btn-primary,
 .btn-secondary {
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1209,18 +1268,17 @@ body,
 
 /* UI repair overrides appended to preserve the existing stylesheet. */
 :root {
-  --font-inter: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-geist-sans: system-ui, sans-serif;
+  --font-geist-sans: var(--font-inter), system-ui, sans-serif;
   --font-geist-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
-  --lk-primary-hover: #115e59;
+  --lk-primary-hover: #0d6646;
   --lk-primary-ink: #ffffff;
   --lk-text-muted: #526176;
-  --lk-text-faint: #526176;
+  --lk-text-faint: #64748b;
   --lk-income: #047857;
   --lk-amber: #92400e;
   --lk-income-dim: var(--lk-income-bg);
   --lk-expense-dim: var(--lk-expense-bg);
-  --lk-focus: #1d4ed8;
+  --lk-focus: #0f7652;
   --lk-overlay: #0f172ab3;
   --lk-radius-control: 0.5rem;
   --lk-radius-card: 0.75rem;
@@ -1235,7 +1293,7 @@ body,
   --lk-text-faint: #9aaec8;
   --lk-income: #4ade80;
   --lk-amber: #fbbf24;
-  --lk-focus: #93c5fd;
+  --lk-focus: #34d399;
 }
 html, body { overflow-x: clip; }
 body { font-variant-numeric: tabular-nums; }
@@ -1269,7 +1327,8 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: trans
   border-radius: var(--lk-radius-control);
 }
 .btn-primary, .btn-secondary { white-space: nowrap; }
-.btn-primary:hover, .btn-secondary:hover, .btn-primary:active, .btn-secondary:active { transform: none; }
+.btn-primary:hover, .btn-secondary:hover { transform: none; }
+.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled) { transform: scale(0.985); }
 .input-base { min-width: 0; font-size: 1rem; }
 select.input-base { padding-inline-end: 2rem; }
 input::placeholder, textarea::placeholder { color: var(--lk-text-faint) !important; opacity: 1; }
@@ -1304,13 +1363,28 @@ textarea { resize: vertical; }
   padding: var(--lk-space-lg);
   padding-bottom: max(var(--lk-space-lg), env(safe-area-inset-bottom));
   border: 1px solid var(--lk-border-strong);
-  border-radius: var(--lk-radius-card);
+  border-radius: 1rem;
   background: var(--lk-surface);
   color: var(--lk-text);
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28);
 }
-.app-dialog::backdrop { background: var(--lk-overlay); }
+.app-dialog::backdrop { background: var(--lk-overlay); backdrop-filter: blur(2px); }
+@media (max-width: 639.98px) {
+  .app-dialog {
+    margin: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 0.75rem 1.125rem max(1.25rem, calc(1rem + env(safe-area-inset-bottom)));
+    animation: slide-up-drawer 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
 .dialog-close {
-  position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem;
+  position: absolute; inset-block-start: 0.625rem; inset-inline-end: 0.625rem;
   display: grid; place-items: center; width: 44px; height: 44px;
   border-radius: var(--lk-radius-control); color: var(--lk-text-muted);
 }
@@ -1351,11 +1425,10 @@ textarea { resize: vertical; }
   .app-shell-page :is(button, summary), .journal-auth button { min-height: 44px; }
   .app-shell-page :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 0.75rem; }
   .app-hero__icon { display: none; }
-  .app-dialog { padding: var(--lk-space-md); }
 }
 
 /* Keep preference descriptions readable at narrow widths. */
-body { font-family: var(--font-inter); }
+body { font-family: var(--font-inter), system-ui, -apple-system, sans-serif; }
 .app-shell-page :is(.text-slate-400, .text-slate-500),
 .journal-auth :is(.text-slate-400, .text-slate-500) { color: var(--lk-text-muted); }
 .app-shell-page .text-emerald-600 { color: var(--lk-income); }

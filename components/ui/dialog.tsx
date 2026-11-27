@@ -37,7 +37,7 @@ export default function Dialog({ isOpen, onClose, title, description, children, 
 
   if (!isOpen || typeof document === "undefined") return null;
   return createPortal(
-    <dialog ref={ref} className="app-dialog" aria-labelledby={titleId}
+    <dialog ref={ref} role="dialog" aria-modal="true" className="app-dialog" aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => { event.preventDefault(); if (!closeDisabled) onClose(); }}
       onClick={(event) => {
@@ -45,9 +45,14 @@ export default function Dialog({ isOpen, onClose, title, description, children, 
         const rect = event.currentTarget.getBoundingClientRect();
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
       }}>
+      <div
+        className="mx-auto mb-3 h-1 w-10 rounded-full sm:hidden"
+        style={{ backgroundColor: "var(--lk-border-strong)" }}
+        aria-hidden="true"
+      />
       <h2 id={titleId} tabIndex={-1} className="pr-12 text-lg font-semibold">{title}</h2>
       {description && <div id={descriptionId} className="mt-2 text-sm text-[var(--lk-text-muted)]">{description}</div>}
-      <div className="mt-6">{children}</div>
+      <div className="mt-5 sm:mt-6">{children}</div>
       <button type="button" onClick={onClose} disabled={closeDisabled} className="dialog-close" aria-label="Tutup dialog" title="Tutup">
         <X size={20} aria-hidden="true" />
       </button>

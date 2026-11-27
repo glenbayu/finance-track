@@ -19,6 +19,7 @@ type WalletItem = {
   id: string;
   name: string;
   type: string;
+  balance?: number;
 };
 
 type RecentCategory = {
@@ -199,7 +200,26 @@ export default function TransactionForm({
 
   /* ─── Validasi di sisi client ─── */
   const amountDigits = amountDisplay.replace(/\D/g, "");
-  const hasAmount = Number(amountDigits) > 0;
+  const numericAmount = Number(amountDigits) || 0;
+  const hasAmount = numericAmount > 0;
+
+  const selectedWallet = useMemo(
+    () => wallets.find((w) => w.id === walletId) ?? null,
+    [wallets, walletId],
+  );
+  const destinationWallet = useMemo(
+    () => wallets.find((w) => w.id === effectiveDestination) ?? null,
+    [wallets, effectiveDestination],
+  );
+
+  const projectedSourceBalance = useMemo(() => {
+    if (!selectedWallet || typeof selectedWallet.balance !== "number") return null;
+    if (type === "income") return selectedWallet.balance + numericAmount;
+    return selectedWallet.balance - numericAmount;
+  }, [selectedWallet, type, numericAmount]);
+
+  const formatIdr = (val: number) =>
+    `${val < 0 ? "-" : ""}Rp ${new Intl.NumberFormat("id-ID").format(Math.abs(val))}`;
 
   let missingHint: string | null = null;
   if (!hasAmount) missingHint = "Isi nominal dulu";
@@ -355,8 +375,13 @@ export default function TransactionForm({
                     e.stopPropagation();
                     handleAddAmount(preset.value);
                   }}
-                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-95 transition-all"
-                  style={{ minHeight: "32px" }}
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg border px-2.5 py-1 text-xs font-semibold shadow-2xs hover:bg-[var(--lk-surface-hover)] active:scale-95 transition-all"
+                  style={{
+                    minHeight: "32px",
+                    backgroundColor: "var(--lk-surface)",
+                    borderColor: "var(--lk-border)",
+                    color: "var(--lk-text)",
+                  }}
                 >
                   {preset.label}
                 </button>
@@ -522,7 +547,20 @@ export default function TransactionForm({
               />
             </Field>
 
-            <Field label="Dompet Sumber" htmlFor="new-wallet">
+            <Field
+              label="Dompet Sumber"
+              htmlFor="new-wallet"
+              hint={
+                selectedWallet && typeof selectedWallet.balance === "number" ? (
+                  <span
+                    className="text-[11px] font-semibold tabular-nums"
+                    style={{ color: selectedWallet.balance < 0 ? "var(--lk-expense)" : "var(--lk-text-muted)" }}
+                  >
+                    Saldo: {formatIdr(selectedWallet.balance)}
+                  </span>
+                ) : undefined
+              }
+            >
               <FilterSelect
                 id="new-wallet"
                 variant="field"
@@ -536,6 +574,43 @@ export default function TransactionForm({
             </Field>
           </div>
         )}
+
+        {/* Live Projected Balance Preview */}
+        {selectedWallet && typeof selectedWallet.balance === "number" && hasAmount && projectedSourceBalance !== null ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
+            style={{
+              backgroundColor:
+                projectedSourceBalance < 0 && type !== "income"
+                  ? "var(--lk-expense-bg)"
+                  : "var(--lk-surface-raised)",
+              borderColor:
+                projectedSourceBalance < 0 && type !== "income"
+                  ? "color-mix(in srgb, var(--lk-expense) 30%, var(--lk-border))"
+                  : "var(--lk-border)",
+            }}
+          >
+            <span style={{ color: "var(--lk-text-muted)" }}>
+              Estimasi saldo <strong style={{ color: "var(--lk-text)" }}>{selectedWallet.name}</strong>
+              {isTransfer && destinationWallet ? (
+                <> → <strong style={{ color: "var(--lk-text)" }}>{destinationWallet.name}</strong></>
+              ) : null}
+            </span>
+            <span
+              className="font-bold tabular-nums"
+              style={{
+                color:
+                  projectedSourceBalance < 0
+                    ? "var(--lk-expense)"
+                    : type === "income"
+                      ? "var(--lk-income)"
+                      : "var(--lk-text)",
+              }}
+            >
+              {formatIdr(selectedWallet.balance)} → {formatIdr(projectedSourceBalance)}
+            </span>
+          </div>
+        ) : null}
 
         {/* Kategori Section (Non-Transfer) */}
         {needsCategory && (
@@ -571,7 +646,7 @@ export default function TransactionForm({
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 border ${
                           isSelected
                             ? `${cfg.chipSelected} shadow-xs font-bold ring-2 ring-current/20`
-                            : "border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700/80"
+                            : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text)] hover:border-[var(--lk-border-strong)] hover:bg-[var(--lk-surface-hover)]"
                         }`}
                         style={{ minHeight: "34px" }}
                       >

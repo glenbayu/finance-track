@@ -10,6 +10,8 @@ type SubmitButtonProps = {
   pendingText?: string;
   pendingContent?: ReactNode;
   disabled?: boolean;
+  title?: string;
+  "aria-label"?: string;
 };
 
 export default function SubmitButton({
@@ -18,6 +20,8 @@ export default function SubmitButton({
   pendingText,
   pendingContent,
   disabled,
+  title,
+  "aria-label": ariaLabel,
 }: SubmitButtonProps) {
   const { pending } = useFormStatus();
 
@@ -25,6 +29,8 @@ export default function SubmitButton({
     <button
       type="submit"
       className={className}
+      title={title}
+      aria-label={ariaLabel}
       disabled={pending || disabled}
       aria-disabled={pending || disabled}
       aria-busy={pending}

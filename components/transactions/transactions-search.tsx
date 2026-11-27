@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search } from "lucide-react";
 
@@ -10,6 +10,7 @@ type TransactionsSearchProps = {
   placeholder?: string;
   smallScreenPlaceholder?: string;
   useSmallScreenPlaceholder?: boolean;
+  enableShortcut?: boolean;
 };
 
 export default function TransactionsSearch({
@@ -18,6 +19,7 @@ export default function TransactionsSearch({
   placeholder = "Cari catatan, kategori, atau tipe...",
   smallScreenPlaceholder = "Cari transaksi...",
   useSmallScreenPlaceholder = false,
+  enableShortcut = false,
 }: TransactionsSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -26,12 +28,38 @@ export default function TransactionsSearch({
   const [value, setValue] = useState(defaultValue);
   const [previousDefaultValue, setPreviousDefaultValue] = useState(defaultValue);
   const [isSmallScreen, setIsSmallScreen] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   // Reset local input state during render when navigation changes the prop.
   if (defaultValue !== previousDefaultValue) {
     setPreviousDefaultValue(defaultValue);
     setValue(defaultValue);
   }
+
+  useEffect(() => {
+    if (!enableShortcut) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector("dialog[open]")) return;
+      const input = inputRef.current;
+      if (!input || input.offsetParent === null) return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enableShortcut]);
 
   useEffect(() => {
     if (!useSmallScreenPlaceholder) return;
@@ -89,6 +117,7 @@ export default function TransactionsSearch({
         className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
       />
       <input
+        ref={inputRef}
         type="text"
         aria-label="Cari transaksi"
         value={value}
@@ -102,13 +131,25 @@ export default function TransactionsSearch({
           applySearchToUrl(value.trim());
         }}
         placeholder={useSmallScreenPlaceholder && isSmallScreen ? smallScreenPlaceholder : placeholder}
-        className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-9 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-[#0a0a0a] dark:ring-offset-[#0a0a0a] dark:placeholder:text-slate-400 dark:focus-visible:ring-teal-400 transition-colors"
+        className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-9 pr-9 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-[#0a0a0a] dark:ring-offset-[#0a0a0a] dark:placeholder:text-slate-400 dark:focus-visible:ring-emerald-400 transition-colors"
       />
       {isPending ? (
         <LoaderCircle
           size={15}
           className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-slate-400"
         />
+      ) : enableShortcut && !value ? (
+        <kbd
+          className="pointer-events-none hidden lg:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 items-center justify-center rounded border px-1 text-[10px] font-semibold"
+          style={{
+            borderColor: "var(--lk-border-strong)",
+            backgroundColor: "var(--lk-surface-raised)",
+            color: "var(--lk-text-muted)",
+          }}
+          aria-hidden="true"
+        >
+          /
+        </kbd>
       ) : null}
     </div>
   );

@@ -12,6 +12,7 @@ import { isDateValue } from "@/lib/utils/date";
 type QuickAddTransactionProps = {
   templates?: QuickAddTemplate[];
   today: string;
+  sidebar?: boolean;
   createFromTemplateAction: (input: {
     templateId: string;
     transactionDate?: string;
@@ -31,6 +32,7 @@ type QuickAddTransactionProps = {
 export default function QuickAddTransaction({
   templates = [],
   today,
+  sidebar = false,
   createFromTemplateAction,
   undoFromTemplateAction,
 }: QuickAddTransactionProps) {
@@ -108,22 +110,25 @@ export default function QuickAddTransaction({
     <InteractiveDotPanel className="section-card">
       <div className="flex w-full items-center justify-between gap-3 text-left">
         <div>
-          <h2 className="text-xl font-semibold">Tambah Cepat</h2>
-          <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>
-            Catat transaksi dari template yang sudah kamu siapkan.
+          <h2 className={sidebar ? "text-base font-semibold" : "text-xl font-semibold"}>Tambah Cepat</h2>
+          <p className={sidebar ? "text-xs mt-0.5" : "text-sm"} style={{ color: "var(--lk-text-muted)" }}>
+            {sidebar ? "Catat 1 klik dari template favorit." : "Catat transaksi dari template yang sudah kamu siapkan."}
           </p>
         </div>
+        <Link
+          href="/settings/templates"
+          className="shrink-0 text-xs font-semibold hover:underline underline-offset-4"
+          style={{ color: "var(--lk-primary-light)" }}
+        >
+          Kelola
+        </Link>
       </div>
-      <div className="mt-4 border-t border-[color:var(--stroke)] pt-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>Template Cepat</p>
-        </div>
-
+      <div className={sidebar ? "mt-3 pt-3 border-t border-[color:var(--stroke)]" : "mt-4 border-t border-[color:var(--stroke)] pt-4"}>
         {templates.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl py-6 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px dashed var(--lk-border)" }}>
+          <div className="flex flex-col items-center gap-3 rounded-xl py-5 px-3 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px dashed var(--lk-border)" }}>
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>Belum ada template</p>
-              <p className="mt-0.5 text-xs max-w-[200px]" style={{ color: "var(--lk-text-muted)" }}>
+              <p className="mt-0.5 text-xs max-w-[220px]" style={{ color: "var(--lk-text-muted)" }}>
                 Buat template untuk catat transaksi rutin dengan satu ketuk.
               </p>
             </div>
@@ -149,7 +154,7 @@ export default function QuickAddTransaction({
                 />
               ))}
             </div>
-            <div className="hidden grid-cols-2 gap-2 lg:grid">
+            <div className={sidebar ? "hidden lg:grid lg:grid-cols-1 gap-2" : "hidden grid-cols-2 gap-2 lg:grid"}>
               {desktopTemplates.map((template) => (
                 <QuickAddTemplateCard
                   key={template.id}

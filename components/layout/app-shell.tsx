@@ -62,7 +62,7 @@ export default function AppShell({
 }: AppShellProps) {
   const containerWidthClass = maxWidthClassMap[maxWidth] || "max-w-7xl mx-auto w-full";
   const MobileNav = (
-    <nav className="app-shell-mobile-dock lg:hidden" aria-label="Navigasi cepat">
+    <nav className="app-shell-mobile-dock md:hidden" aria-label="Navigasi cepat">
       {mobileDockItems.map((item) => {
         const Icon = item.icon;
         const isActive = activeNav ? item.activeWhen.includes(activeNav) : false;
@@ -86,15 +86,16 @@ export default function AppShell({
       <>
         <Link
           href={backPath || "/"}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs animate-fade-in lg:hidden cursor-default"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs animate-fade-in md:hidden cursor-default"
           aria-hidden="true"
         />
-        <div className={`min-w-0 w-full lg:animate-fade-in-up ${className} ${containerClassName} max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:z-50 max-lg:rounded-t-[20px] max-lg:p-6 max-lg:pb-[calc(3rem+env(safe-area-inset-bottom,0px))] max-lg:max-h-[85dvh] max-lg:overflow-y-auto max-lg:animate-slide-up-drawer max-lg:border-t max-lg:shadow-[0_-4px_24px_rgba(0,0,0,0.1)] dark:max-lg:shadow-none`}
+        <div
+          className={`min-w-0 w-full md:animate-fade-in-up ${className} ${containerClassName} max-md:fixed max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:z-50 max-md:rounded-t-[20px] max-md:p-6 max-md:pb-[calc(3rem+env(safe-area-inset-bottom,0px))] max-md:max-h-[85dvh] max-md:overflow-y-auto max-md:animate-slide-up-drawer max-md:border-t max-md:shadow-[0_-4px_24px_rgba(0,0,0,0.1)] dark:max-md:shadow-none`}
           style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
         >
-          <div className="mx-auto mb-4 h-1 w-12 rounded-full lg:hidden" style={{ backgroundColor: "var(--lk-border-strong)" }} />
+          <div className="mx-auto mb-4 h-1 w-12 rounded-full md:hidden" style={{ backgroundColor: "var(--lk-border-strong)" }} />
           <div className={`min-w-0 ${contentClassName}`}>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between max-lg:mb-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between max-md:mb-4">
               <div>
                 <h1 className={`text-lg font-bold ${titleClassName}`} style={{ color: "var(--lk-text)" }}>
                   {title}
@@ -104,12 +105,12 @@ export default function AppShell({
                 )}
               </div>
               {headerActions && (
-                <div className="hidden lg:flex lg:items-center lg:gap-2 lg:shrink-0">
+                <div className="hidden md:flex md:items-center md:gap-2 md:shrink-0">
                   {headerActions}
                 </div>
               )}
             </div>
-            <section className="lg:mt-4">{children}</section>
+            <section className="md:mt-4">{children}</section>
           </div>
         </div>
         {MobileNav}
@@ -121,11 +122,11 @@ export default function AppShell({
     <>
       <div className={`min-w-0 w-full ${className} ${containerClassName}`}>
         <div className={`min-w-0 ${contentClassName}`}>
-
           {/* Floating Sticky Header Wrapper */}
-          <div className="lg:sticky lg:top-0 lg:z-30 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-0 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))] lg:px-5 lg:pt-4">
+          <div className="md:sticky md:top-0 md:z-30 bg-[var(--lk-bg)]/95 backdrop-blur-xs px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))] lg:px-5 lg:pt-4 lg:pb-1.5">
             <div className={containerWidthClass}>
-              <header className={`app-hero app-hero--${headerLayout}`}
+              <header
+                className={`app-hero app-hero--${headerLayout}`}
                 style={{ position: "relative", top: "auto", zIndex: "auto", margin: 0 }}
               >
                 <div className="app-hero__main flex-1 w-full flex items-start justify-between">
@@ -139,9 +140,9 @@ export default function AppShell({
                       {description && <p className="app-hero__description">{description}</p>}
                     </div>
                   </div>
-                  
+
                   {titleActions && (
-                    <div className="hidden shrink-0 items-center gap-3 lg:flex mt-1">
+                    <div className="hidden shrink-0 items-center gap-3 md:flex mt-1">
                       {titleActions}
                     </div>
                   )}
@@ -157,9 +158,9 @@ export default function AppShell({
             </div>
           </div>
 
-          {/* Mobile Actions (filter row on mobile) */}
+          {/* Mobile Actions (filter row on mobile only — tablet/desktop use hero headerActions) */}
           {mobileActions && (
-            <div className="px-3 pt-2 sm:px-4 lg:px-5 lg:hidden">
+            <div className="px-3 pt-2 sm:px-4 md:hidden">
               <div className={containerWidthClass}>
                 {mobileActions}
               </div>
@@ -167,7 +168,7 @@ export default function AppShell({
           )}
 
           {/* Page Content */}
-          <div className="p-3 pt-2.5 sm:p-5 sm:pt-3.5 lg:px-5 lg:pt-3.5 lg:pb-12 pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] overflow-x-clip min-w-0 max-w-full">
+          <div className="p-3 pt-2.5 sm:p-5 sm:pt-3.5 lg:px-5 lg:pt-3.5 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 lg:pb-12 overflow-x-clip min-w-0 max-w-full">
             <div className={containerWidthClass}>
               {children}
             </div>
@@ -179,4 +180,3 @@ export default function AppShell({
     </>
   );
 }
-

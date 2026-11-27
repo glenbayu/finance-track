@@ -2,12 +2,14 @@
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
+import { MoreVertical } from "lucide-react";
 
 type SwipeableRowProps = {
   children: ReactNode;
   actions: ReactNode;
   actionWidth?: number;
   className?: string;
+  showRevealButton?: boolean;
 };
 
 export default function SwipeableRow({
@@ -15,6 +17,7 @@ export default function SwipeableRow({
   actions,
   actionWidth = 140,
   className = "rounded-xl",
+  showRevealButton = false,
 }: SwipeableRowProps) {
   const [isSwiped, setIsSwiped] = useState(false);
   const startX = useRef(0);
@@ -70,6 +73,16 @@ export default function SwipeableRow({
     setIsSwiped(false);
   }, [applyTransform]);
 
+  const toggleReveal = useCallback(() => {
+    if (swipedRef.current) {
+      reset();
+    } else {
+      applyTransform(-actionWidth, true);
+      swipedRef.current = true;
+      setIsSwiped(true);
+    }
+  }, [actionWidth, applyTransform, reset]);
+
   useEffect(() => {
     return () => {
       if (hideActionsTimeout.current) clearTimeout(hideActionsTimeout.current);
@@ -95,6 +108,8 @@ export default function SwipeableRow({
   }, [isSwiped, reset]);
 
   const onStart = (clientX: number, clientY: number) => {
+    // Guard against iOS Safari & Android system edge-swipe back navigation
+    if (clientX < 24) return;
     startX.current = clientX;
     startY.current = clientY;
     isDragging.current = true;
@@ -232,7 +247,7 @@ export default function SwipeableRow({
             reset();
           }
         }}
-        className="relative z-10 w-full min-w-full bg-[var(--lk-surface)]"
+        className="relative z-10 w-full min-w-full bg-[var(--lk-surface)] flex items-stretch"
         style={{
           transform: "translate3d(0, 0, 0)",
           willChange: "transform",
@@ -240,7 +255,23 @@ export default function SwipeableRow({
           cursor: "grab",
         }}
       >
-        {children}
+        <div className="min-w-0 flex-1">{children}</div>
+        {showRevealButton ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleReveal();
+            }}
+            aria-label={isSwiped ? "Tutup opsi transaksi" : "Buka opsi transaksi"}
+            aria-expanded={isSwiped}
+            className="flex shrink-0 items-center justify-center px-2.5 text-slate-400 hover:text-slate-600 active:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:active:bg-slate-800/70 transition-colors"
+            style={{ minWidth: "38px" }}
+          >
+            <MoreVertical size={16} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

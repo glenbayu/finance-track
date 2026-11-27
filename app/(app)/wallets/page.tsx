@@ -1,8 +1,10 @@
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
 import { requireUser } from "@/lib/supabase/auth";
+import { isMissingRelationError } from "@/lib/supabase/missing-relation";
 import WalletManager from "@/components/wallets/wallet-manager";
-import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
+import ReceivablesPanel, { type ReceivableItem } from "@/components/wallets/receivables-panel";
+import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import {
   adjustWalletBalance,
@@ -10,9 +12,14 @@ import {
   deleteWallet,
   editWallet,
 } from "@/app/(app)/wallets/actions";
-
+import {
+  createReceivable,
+  deleteReceivable,
+  settleReceivable,
+} from "@/app/(app)/wallets/receivable-actions";
 import MonthFilter from "@/components/ui/month-filter";
-import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
+import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue, pad2 } from "@/lib/utils/date";
+import { Wallet } from "lucide-react";
 
 export type WalletsPageProps = {
   searchParams?: Promise<{
@@ -24,84 +31,140 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   const { supabase, user } = await requireUser();
   const params = await searchParams;
   const currentMonth = getCurrentMonth();
+  const today = getCurrentDate();
   const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : currentMonth;
-  if (selectedMonth === currentMonth) {
-    await forceRecalculateRollovers(supabase, user.id);
-  }
+  const isViewingCurrentMonth = selectedMonth === currentMonth;
   const { start, end } = getMonthRange(selectedMonth);
 
-  const { data: wallets, error } = await supabase
-    .from("wallets")
-    .select("id, name, type, created_at, is_rollover_enabled, admin_fee_amount")
-    .eq("user_id", user.id)
-    .order("type", { ascending: true })
-    .order("name", { ascending: true });
+  const prevMonth = getPreviousMonth(currentMonth);
+  const [prevYear, prevMonthNum] = prevMonth.split("-").map(Number);
+  const lastDayOfPrevMonth = `${prevYear}-${pad2(prevMonthNum)}-${pad2(
+    new Date(Date.UTC(prevYear, prevMonthNum, 0)).getUTCDate(),
+  )}`;
 
-  if (error) {
-    throw new Error(`Gagal memuat dompet: ${error.message}`);
+  // Run all queries in ONE parallel batch (0 extra round-trips for receivables)
+  const [
+    walletsResult,
+    initialBalanceMap,
+    monthlyResult,
+    allTimeUsageResult,
+    adminMarkerResult,
+    receivablesResult,
+  ] = await Promise.all([
+    supabase
+      .from("wallets")
+      .select("id, name, type, created_at, is_rollover_enabled, admin_fee_amount")
+      .eq("user_id", user.id)
+      .order("type", { ascending: true })
+      .order("name", { ascending: true }),
+    getMonthlyWalletBalanceMap(supabase, user.id, start, end),
+    supabase
+      .from("transactions")
+      .select("wallet_id, destination_wallet_id, note")
+      .eq("user_id", user.id)
+      .gte("transaction_date", start)
+      .lt("transaction_date", end),
+    supabase
+      .from("transactions")
+      .select("wallet_id, destination_wallet_id")
+      .eq("user_id", user.id),
+    isViewingCurrentMonth
+      ? supabase
+          .from("transactions")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("transaction_date", lastDayOfPrevMonth)
+          .eq("note", "Biaya Admin Rekening")
+          .limit(1)
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("receivables")
+      .select("id, receivable_wallet_id, counterparty_name, amount, paid_amount, status, due_date, note, settled_at, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (walletsResult.error) {
+    throw new Error(`Gagal memuat dompet: ${walletsResult.error.message}`);
+  }
+  if (monthlyResult.error || allTimeUsageResult.error) {
+    throw new Error("Saldo dompet belum dapat dimuat. Coba lagi setelah koneksi tersedia.");
   }
 
-  // Get usage to prevent deleting used wallets and to display monthly transaction counts
-  const walletIds = wallets.map(w => w.id);
+  const receivablesMigrationRequired = isMissingRelationError(receivablesResult.error);
+  const receivables: ReceivableItem[] =
+    !receivablesResult.error && receivablesResult.data
+      ? receivablesResult.data.map((row) => ({
+          id: row.id,
+          receivable_wallet_id: row.receivable_wallet_id,
+          counterparty_name: row.counterparty_name,
+          amount: Number(row.amount),
+          paid_amount: Number(row.paid_amount),
+          status: row.status === "settled" ? "settled" : "open",
+          due_date: row.due_date ?? null,
+          note: row.note ?? null,
+          settled_at: row.settled_at ?? null,
+          created_at: row.created_at,
+        }))
+      : [];
+
+  const wallets = walletsResult.data ?? [];
+  let balanceMap = initialBalanceMap;
+
+  if (isViewingCurrentMonth) {
+    const hasRolloverWallet = wallets.some((w) => w.is_rollover_enabled);
+    const hasRolloverOrAdminMarker =
+      (monthlyResult.data ?? []).some((tx) => isRolloverTransaction(tx.note)) ||
+      Boolean(adminMarkerResult.data && adminMarkerResult.data.length > 0);
+
+    if (hasRolloverWallet && !hasRolloverOrAdminMarker) {
+      await forceRecalculateRollovers(supabase, user.id);
+      balanceMap = await getMonthlyWalletBalanceMap(supabase, user.id, start, end);
+    }
+  }
+
   const allTimeUsageMap = new Map<string, number>();
   const monthlyCountMap = new Map<string, number>();
-  let balanceMap = new Map<string, number>();
 
-  if (walletIds.length > 0) {
-    walletIds.forEach(id => {
-      allTimeUsageMap.set(id, 0);
-      monthlyCountMap.set(id, 0);
-    });
+  wallets.forEach((w) => {
+    allTimeUsageMap.set(w.id, 0);
+    monthlyCountMap.set(w.id, 0);
+  });
 
-    const [resolvedBalanceMap, monthlyResult, usageResults] = await Promise.all([
-      getMonthlyWalletBalanceMap(supabase, user.id, start, end),
-      supabase
-        .from("transactions")
-        .select("wallet_id, destination_wallet_id")
-        .eq("user_id", user.id)
-        .gte("transaction_date", start)
-        .lt("transaction_date", end),
-      Promise.all(
-        walletIds.map(async (walletId) => {
-          const { count, error: usageError } = await supabase
-            .from("transactions")
-            .select("id", { head: true, count: "exact" })
-            .eq("user_id", user.id)
-            .or(`wallet_id.eq.${walletId},destination_wallet_id.eq.${walletId}`);
-          if (usageError) {
-            throw new Error("Penggunaan dompet belum dapat diperiksa. Coba lagi.");
-          }
-          return { walletId, count: count ?? 0 };
-        }),
-      ),
-    ]);
-
-    if (monthlyResult.error) {
-      throw new Error("Saldo dompet belum dapat dimuat. Coba lagi setelah koneksi tersedia.");
+  (allTimeUsageResult.data ?? []).forEach((tx) => {
+    if (tx.wallet_id) {
+      allTimeUsageMap.set(tx.wallet_id, (allTimeUsageMap.get(tx.wallet_id) ?? 0) + 1);
     }
-
-    balanceMap = resolvedBalanceMap;
-
-    for (const usage of usageResults) {
-      allTimeUsageMap.set(usage.walletId, usage.count);
+    if (tx.destination_wallet_id && tx.destination_wallet_id !== tx.wallet_id) {
+      allTimeUsageMap.set(
+        tx.destination_wallet_id,
+        (allTimeUsageMap.get(tx.destination_wallet_id) ?? 0) + 1,
+      );
     }
+  });
 
-    monthlyResult.data?.forEach(tx => {
-      if (tx.wallet_id) {
-        monthlyCountMap.set(tx.wallet_id, (monthlyCountMap.get(tx.wallet_id) || 0) + 1);
-      }
-      if (tx.destination_wallet_id) {
-        monthlyCountMap.set(tx.destination_wallet_id, (monthlyCountMap.get(tx.destination_wallet_id) || 0) + 1);
-      }
-    });
-  }
+  (monthlyResult.data ?? []).forEach((tx) => {
+    if (tx.wallet_id) {
+      monthlyCountMap.set(tx.wallet_id, (monthlyCountMap.get(tx.wallet_id) ?? 0) + 1);
+    }
+    if (tx.destination_wallet_id) {
+      monthlyCountMap.set(
+        tx.destination_wallet_id,
+        (monthlyCountMap.get(tx.destination_wallet_id) ?? 0) + 1,
+      );
+    }
+  });
 
-  const walletsWithUsage = wallets.map(w => ({
+  const walletsWithUsage = wallets.map((w) => ({
     ...w,
-    usageCount: allTimeUsageMap.get(w.id) || 0,
-    monthlyCount: monthlyCountMap.get(w.id) || 0,
-    balance: balanceMap.get(w.id) || 0
+    usageCount: allTimeUsageMap.get(w.id) ?? 0,
+    monthlyCount: monthlyCountMap.get(w.id) ?? 0,
+    balance: balanceMap.get(w.id) ?? 0,
   }));
+
+  const receivableWalletTotalBalance = walletsWithUsage
+    .filter((w) => w.type === "receivable")
+    .reduce((sum, w) => sum + w.balance, 0);
 
   return (
     <AppShell
@@ -110,9 +173,10 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
       month={selectedMonth}
       maxWidth="7xl"
       eyebrow="Saldo & Rekening"
+      heroIcon={<Wallet size={19} strokeWidth={2.2} />}
       title="Dompet & Rekening"
       description="Kelola daftar rekening, dompet fisik, dan saldo tertahan Anda."
-      headerActionsClassName="lg:flex-nowrap"
+      headerActionsClassName="md:flex-nowrap"
       headerActions={
         <>
           <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[170px]" />
@@ -129,11 +193,27 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
     >
       <WalletManager
         wallets={walletsWithUsage}
-        isCurrentMonth={selectedMonth === getCurrentMonth()}
+        isCurrentMonth={isViewingCurrentMonth}
         createAction={createWallet}
         editAction={editWallet}
         deleteAction={deleteWallet}
         adjustAction={adjustWalletBalance}
+      />
+
+      <ReceivablesPanel
+        receivables={receivables}
+        wallets={walletsWithUsage.map((w) => ({
+          id: w.id,
+          name: w.name,
+          type: w.type,
+          balance: w.balance,
+        }))}
+        receivableWalletTotalBalance={receivableWalletTotalBalance}
+        today={today}
+        migrationRequired={receivablesMigrationRequired}
+        createAction={createReceivable}
+        settleAction={settleReceivable}
+        deleteAction={deleteReceivable}
       />
     </AppShell>
   );

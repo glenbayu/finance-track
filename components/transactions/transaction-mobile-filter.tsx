@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Wallet } from "lucide-react";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import FilterSelect from "./filter-select";
 import { getCurrentMonth, pad2 } from "@/lib/utils/date";
@@ -19,13 +19,20 @@ type CategoryOption = {
   type: TxType;
 };
 
+type WalletOption = {
+  id: string;
+  name: string;
+};
+
 type TransactionMobileFilterProps = {
   selectedMonth: string;
   totalIncome: number;
   totalExpense: number;
   categories: CategoryOption[];
+  wallets: WalletOption[];
   selectedType: TypeFilter;
   selectedCategoryId: string;
+  selectedWalletId: string;
   selectedSort: SortMode;
   className?: string;
 };
@@ -218,8 +225,10 @@ export default function TransactionMobileFilter({
   totalIncome,
   totalExpense,
   categories,
+  wallets,
   selectedType,
   selectedCategoryId,
+  selectedWalletId,
   selectedSort,
   className = "",
 }: TransactionMobileFilterProps) {
@@ -282,6 +291,14 @@ export default function TransactionMobileFilter({
     [categories, selectedType],
   );
 
+  const walletOptions = useMemo(
+    () => [
+      { value: "", label: "Dompet" },
+      ...wallets.map((w) => ({ value: w.id, label: w.name })),
+    ],
+    [wallets],
+  );
+
   // Geser chip tipe yang aktif ke tengah supaya selalu kelihatan
   useEffect(() => {
     const container = chipsRef.current;
@@ -294,7 +311,7 @@ export default function TransactionMobileFilter({
   }, [selectedType]);
 
   return (
-    <div className={`space-y-3 lg:hidden overflow-x-hidden ${className}`}>
+    <div className={`space-y-3 md:hidden overflow-x-hidden ${className}`}>
       {/* Month navigator */}
       <div className={`flex items-center gap-2 ${isPending ? "opacity-70" : ""}`}>
         <IconButton label="Bulan sebelumnya" onClick={() => shiftMonth(-1)} disabled={isPending}>
@@ -390,7 +407,7 @@ export default function TransactionMobileFilter({
           })}
         </div>
 
-        {/* Kategori & urutan */}
+        {/* Kategori, dompet & urutan */}
         <div className="grid grid-cols-2 gap-2">
           <FilterSelect
             label="Kategori"
@@ -402,13 +419,22 @@ export default function TransactionMobileFilter({
             className="w-full"
           />
           <FilterSelect
+            label="Dompet"
+            value={selectedWalletId}
+            options={walletOptions}
+            icon={<Wallet size={12} />}
+            active={Boolean(selectedWalletId)}
+            onChange={(val) => updateParams({ wallet: val })}
+            className="w-full"
+          />
+          <FilterSelect
             label="Urutkan"
             value={selectedSort}
             options={sortOptions}
             icon={<ArrowUpDown size={12} />}
             active={selectedSort !== "date_desc"}
             onChange={(val) => updateParams({ sort: val === "date_desc" ? "" : val })}
-            className="w-full"
+            className="col-span-2 w-full"
           />
         </div>
       </div>

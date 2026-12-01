@@ -10,7 +10,6 @@ import {
 } from "recharts";
 import { convertFromIDR, formatCurrency } from "@/lib/utils/currency";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
-import { useEffect, useState } from "react";
 import { useAmountPrivacy } from "@/hooks/use-amount-privacy";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import CurrencyAmount from "@/components/ui/currency-amount";
@@ -59,20 +58,19 @@ function ExpenseTrendTooltip({
   if (!active || !payload?.length) return null;
 
   const amount = Number(payload[0]?.value ?? 0);
-  const isAndroid = typeof navigator !== "undefined" && /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 
   return (
     <div
-      className={`rounded-xl border border-slate-200/50 px-3 py-2 shadow-md ${
-        isAndroid
-          ? "bg-white dark:bg-[#0a0a0a]"
-          : "bg-white/80 backdrop-blur-md dark:bg-[#0a0a0a]/80"
-      } dark:border-slate-800/60`}
+      className="rounded-lg px-3 py-2"
+      style={{
+        backgroundColor: "var(--lk-surface)",
+        border: "1px solid var(--lk-border-strong)",
+      }}
     >
-      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
         {String(label ?? "")}
       </p>
-      <p className="mt-0.5 text-sm font-medium font-mono text-teal-700 dark:text-teal-400">
+      <p className="mt-0.5 text-sm figure" style={{ color: "var(--lk-text)" }}>
         {isHidden ? "••••••" : formatCurrency(amount, currency)}
       </p>
     </div>
@@ -85,16 +83,6 @@ export default function MonthlyExpenseTrend({
   const { effectiveCurrency, rateFromIDR } = useDisplayCurrency();
   const { isHiddenByDefault } = useAmountPrivacy();
   const reducedMotion = useReducedMotion();
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const checkDark = () =>
-      setIsDark(document.documentElement.classList.contains("dark"));
-    checkDark();
-    const obs = new MutationObserver(checkDark);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => obs.disconnect();
-  }, []);
 
   const chartData = data.map((item) => ({
     ...item,
@@ -102,14 +90,13 @@ export default function MonthlyExpenseTrend({
     label: formatMonthLabel(item.month),
   }));
 
-  // Deep Teal for AreaChart
-  const strokeColor = isDark ? "#2dd4bf" : "#0f766e";
+  const lastIndex = chartData.length - 1;
 
   return (
     <div className="flex flex-col h-full w-full">
-      <div className="mb-5 pl-1">
-        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Trend Pengeluaran Bulanan</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Perbandingan total pengeluaran beberapa bulan terakhir</p>
+      <div className="mb-5">
+        <h3 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Tren pengeluaran bulanan</h3>
+        <p className="text-xs mt-1" style={{ color: "var(--lk-text-muted)" }}>Perbandingan total pengeluaran beberapa bulan terakhir</p>
       </div>
 
       <ChartBox className="relative h-[220px] min-h-[220px] w-full flex-1">
@@ -119,24 +106,21 @@ export default function MonthlyExpenseTrend({
             accessibilityLayer
             margin={{ top: 10, right: 8, left: 2, bottom: 0 }}
           >
-            <defs>
-              <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={strokeColor} stopOpacity={0.3} />
-                <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <XAxis
               dataKey="label"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fill: "var(--lk-text-muted)" }}
+              tick={{ fontSize: 12, fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
+              tickFormatter={(val: string) => String(val).split(" ")[0]}
+              minTickGap={8}
+              interval="preserveStartEnd"
               dy={10}
             />
             <YAxis
               width={54}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fill: "var(--lk-text-muted)" }}
+              tick={{ fontSize: 12, fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
               tickFormatter={(val) => {
                 if (isHiddenByDefault) return "••";
                 if (val >= 1000000) return `${(val / 1000000).toFixed(1)} jt`;
@@ -144,26 +128,43 @@ export default function MonthlyExpenseTrend({
                 return String(val);
               }}
             />
+            <defs>
+              <linearGradient id="expenseTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--lk-primary)" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="var(--lk-primary)" stopOpacity={0.01} />
+              </linearGradient>
+            </defs>
             <Tooltip
               content={<ExpenseTrendTooltip currency={effectiveCurrency} isHidden={isHiddenByDefault} />}
-              cursor={{ stroke: isDark ? "#334155" : "#e2e8f0", strokeWidth: 1, strokeDasharray: "4 4" }}
+              cursor={{ stroke: "var(--lk-border-strong)", strokeWidth: 1, strokeDasharray: "4 4" }}
             />
             <Area
               type="monotone"
               dataKey="expenseConverted"
-              stroke={strokeColor}
+              stroke="var(--lk-primary)"
               strokeWidth={2}
               fillOpacity={1}
-              fill="url(#colorExpense)"
+              fill="url(#expenseTrendGrad)"
               animationDuration={1000}
               isAnimationActive={!reducedMotion}
-              activeDot={{ r: 4, strokeWidth: 0, fill: strokeColor }}
+              dot={(props) =>
+                props.index === lastIndex ? (
+                  <circle
+                    key={`dot-${props.index}`}
+                    cx={props.cx}
+                    cy={props.cy}
+                    r={3.5}
+                    fill="var(--lk-primary)"
+                  />
+                ) : null
+              }
+              activeDot={{ r: 4, strokeWidth: 0, fill: "var(--lk-primary)" }}
             />
           </AreaChart>
         </ResponsiveContainer>
       </ChartBox>
-      <details className="mt-4">
-        <summary className="cursor-pointer py-2 text-sm font-medium">Lihat data pengeluaran</summary>
+      <details className="lk-disclosure mt-4">
+        <summary className="py-2">Lihat data pengeluaran</summary>
         <div className="overflow-x-auto"><table className="chart-data"><caption className="sr-only">Pengeluaran bulanan dalam mata uang tampilan</caption><thead><tr><th scope="col">Bulan</th><th scope="col">Pengeluaran</th></tr></thead><tbody>{data.map((item) => <tr key={item.month}><th scope="row">{formatMonthLabel(item.month)}</th><td><CurrencyAmount amountIDR={item.expense} /></td></tr>)}</tbody></table></div>
       </details>
     </div>

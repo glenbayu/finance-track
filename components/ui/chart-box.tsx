@@ -42,7 +42,7 @@ export default function ChartBox({ className = "", children, fallback }: ChartBo
 
   return (
     <div ref={ref} className={className}>
-      {ready ? children : (fallback ?? <div className="h-full w-full rounded-xl bg-slate-100/50 dark:bg-white/5 animate-pulse" />)}
+      {ready ? children : (fallback ?? <div className="h-full w-full rounded-xl animate-pulse" style={{ backgroundColor: "var(--lk-surface-raised)" }} />)}
     </div>
   );
 }

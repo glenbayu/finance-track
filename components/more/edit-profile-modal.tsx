@@ -75,13 +75,13 @@ export default function EditProfileModal({ currentName, email, emailVerified, jo
         setErrorMsg("");
         setIsOpen(true);
       }}
-      className={className ?? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-surface-raised)] text-xs font-semibold text-[var(--lk-text)] hover:bg-[var(--lk-surface-hover)] transition-colors shrink-0"}
+      className={className ?? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[var(--lk-border-strong)] bg-[var(--lk-surface-raised)] text-xs font-medium text-[var(--lk-text)] hover:bg-[var(--lk-surface-hover)] transition-colors shrink-0"}
     >
       <Edit2 size={13} aria-hidden="true" />
-      <span>Edit Profil</span>
+      <span>Edit profil</span>
     </button>
     {isOpen && <Dialog isOpen={isOpen} closeDisabled={pending} onClose={() => { if (!submitting.current) setIsOpen(false); }}
-      title="Edit Profil" description="Atur nama yang tampil di aplikasi dan periksa informasi akun kamu.">
+      title="Edit profil" description="Atur nama yang tampil di aplikasi dan periksa informasi akun kamu.">
       <form action={submitProfile} noValidate className={`${styles.form} space-y-6`} aria-busy={pending}>
         {errorMsg && <div role="alert" className="ui-alert ui-alert--error">{errorMsg}</div>}
         <div>
@@ -100,7 +100,7 @@ export default function EditProfileModal({ currentName, email, emailVerified, jo
           </p>
         </div>
         <section aria-labelledby="profile-account-title" className="space-y-4 border-t border-[var(--lk-border)] pt-5">
-          <h3 id="profile-account-title" className="text-sm font-semibold">Informasi akun</h3>
+          <h3 id="profile-account-title" className="text-sm font-medium">Informasi akun</h3>
           <div>
             <label htmlFor="profile-email" className="mb-2 block text-sm font-medium">Email login</label>
             <input id="profile-email" type="email" value={email} readOnly autoComplete="email"
@@ -121,7 +121,7 @@ export default function EditProfileModal({ currentName, email, emailVerified, jo
           {pending && <p role="status" className="mb-3 text-sm text-[var(--lk-text-muted)]">Sedang menyimpan profil. Tunggu hingga selesai.</p>}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button type="button" className="btn-secondary" disabled={pending} onClick={() => setIsOpen(false)}>Batal</button>
-            <SubmitButton className="btn-primary" disabled={pending} pendingText="Menyimpan...">Simpan Perubahan</SubmitButton>
+            <SubmitButton className="btn-primary" disabled={pending} pendingText="Menyimpan...">Simpan perubahan</SubmitButton>
           </div>
         </div>
       </form>

@@ -82,6 +82,35 @@ type MaskedAmountProps = {
   hideTitle?: string;
 };
 
+export function MaskedAmountToggleButton({
+  className = "",
+  showLabel = "Tampilkan saldo",
+  hideLabel = "Sembunyikan saldo",
+  iconSize = 17,
+}: {
+  className?: string;
+  showLabel?: string;
+  hideLabel?: string;
+  iconSize?: number;
+}) {
+  const context = useMaskedAmounts();
+  const isHidden = context?.isHidden ?? false;
+  const toggleHidden = context?.toggle;
+
+  return (
+    <button
+      type="button"
+      onClick={toggleHidden}
+      className={className}
+      aria-label={isHidden ? showLabel : hideLabel}
+      title={isHidden ? showLabel : hideLabel}
+      disabled={!toggleHidden}
+    >
+      {isHidden ? <Eye size={iconSize} /> : <EyeOff size={iconSize} />}
+    </button>
+  );
+}
+
 export default function MaskedAmount({
   value,
   maskedText = "******",
@@ -99,7 +128,7 @@ export default function MaskedAmount({
 
   if (!showToggle) {
     return (
-      <span className={valueClassName || undefined}>
+      <span className={`figure ${valueClassName}`.trim() || undefined}>
         {isHidden ? maskedText : value}
       </span>
     );
@@ -107,13 +136,13 @@ export default function MaskedAmount({
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className={valueClassName}>
+      <span className={`figure ${valueClassName}`.trim()}>
         {isHidden ? maskedText : value}
       </span>
       <button
         type="button"
         onClick={toggleHidden}
-        className={`rounded-full transition-all active:scale-90 ${buttonClassName}`}
+        className={`rounded-full transition-transform active:scale-95 ${buttonClassName}`}
         aria-label={isHidden ? showLabel : hideLabel}
         title={isHidden ? showTitle : hideTitle}
         disabled={!toggleHidden}

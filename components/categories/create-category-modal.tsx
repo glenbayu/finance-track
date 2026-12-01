@@ -14,7 +14,7 @@ type CreateCategoryModalProps = {
 
 export default function CreateCategoryModal({
   createAction,
-  className = "btn-primary h-10 px-4 gap-1.5 text-sm font-semibold",
+  className = "btn-primary h-10 px-4 gap-2 text-sm font-medium",
 }: CreateCategoryModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -53,14 +53,14 @@ export default function CreateCategoryModal({
         className={className}
       >
         <Plus size={16} />
-        <span>Tambah Kategori</span>
+        <span>Tambah kategori</span>
       </button>
 
       <Dialog
         isOpen={isOpen}
         onClose={handleClose}
         closeDisabled={isPending}
-        title="Buat Kategori Baru"
+        title="Buat kategori baru"
         description="Tambahkan kategori pemasukan atau pengeluaran agar pencatatan lebih rapi."
       >
         {errorMsg ? (
@@ -110,11 +110,11 @@ export default function CreateCategoryModal({
               Batal
             </button>
             <SubmitButton
-              className="btn-primary flex-1 font-semibold"
+              className="btn-primary flex-1 font-medium"
               pendingText="Menyimpan..."
               disabled={isPending}
             >
-              {isPending ? "Menyimpan..." : "Simpan Kategori"}
+              {isPending ? "Menyimpan..." : "Simpan kategori"}
             </SubmitButton>
           </div>
         </form>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   Repeat,
   Settings,
-  Sparkles,
+  Zap,
   Tags,
   Target,
   Wallet,
@@ -34,48 +34,48 @@ export default async function MorePage() {
   const dataManagementGroup = [
     {
       href: "/wallets",
-      label: "Dompet & Rekening",
+      label: "Dompet dan rekening",
       desc: "Kelola saldo & dompet kamu",
       icon: Wallet,
-      iconBg: "linear-gradient(135deg, #f59e0b, #d97706)",
+      iconBg: "var(--lk-surface-raised)",
     },
     {
       href: "/categories",
-      label: "Kategori Transaksi",
+      label: "Kategori transaksi",
       desc: "Atur label pengeluaran & pemasukan",
       icon: Tags,
-      iconBg: "linear-gradient(135deg, #10b981, #059669)",
+      iconBg: "var(--lk-surface-raised)",
     },
     {
       href: "/budgets",
-      label: "Anggaran (Budgets)",
+      label: "Anggaran",
       desc: "Pantau & batasi pengeluaran bulanan",
       icon: Target,
-      iconBg: "linear-gradient(135deg, #3b82f6, #2563eb)",
+      iconBg: "var(--lk-surface-raised)",
     },
     {
       href: "/recurring",
-      label: "Tagihan & Transaksi Rutin",
+      label: "Tagihan dan transaksi rutin",
       desc: "Jadwal langganan & pengingat jatuh tempo",
       icon: Repeat,
-      iconBg: "linear-gradient(135deg, #0ea5e9, #0284c7)",
+      iconBg: "var(--lk-surface-raised)",
     },
     {
       href: "/settings/templates",
-      label: "Quick Add Templates",
+      label: "Template tambah cepat",
       desc: "Template transaksi cepat favoritmu",
-      icon: Sparkles,
-      iconBg: "linear-gradient(135deg, #a855f7, #7c3aed)",
+      icon: Zap,
+      iconBg: "var(--lk-surface-raised)",
     },
   ];
 
   const preferencesGroup = [
     {
       href: "/settings",
-      label: "Pengaturan Lanjutan",
+      label: "Pengaturan lanjutan",
       desc: "Preferensi tampilan & data",
       icon: Settings,
-      iconBg: "linear-gradient(135deg, #64748b, #475569)",
+      iconBg: "var(--lk-surface-raised)",
     },
   ];
 
@@ -84,38 +84,31 @@ export default async function MorePage() {
       className="bg-[var(--lk-bg)]"
       activeNav="more"
       maxWidth="3xl"
-      eyebrow="Ruang Pribadi"
-      heroIcon={<UserCircle2 size={19} strokeWidth={2.2} />}
-      title="Akun Saya"
-      description="Kelola profil dan pengaturan aplikasi."
+      eyebrow="Ruang pribadi"
+      heroIcon={<UserCircle2 size={19} />}
+      title="Akun saya"
+      description="Kelola profil dan pengaturan aplikasi"
     >
       <div className="space-y-4 pb-6">
 
-        {/* ── Profile Card (Modern iOS style) ── */}
-        <section
-          style={{
-            borderRadius: "1rem",
-            border: "1px solid var(--lk-border)",
-            background: "var(--lk-surface)",
-            padding: "1rem",
-          }}
-        >
+        {/* ── Profile Card (Forest Ledger V2 Hero) ── */}
+        <section className="lk-hero-balance !p-4 sm:!p-5">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.875rem", minWidth: 0 }}>
               {/* Avatar */}
               <div
                 style={{
-                  width: "3.25rem",
-                  height: "3.25rem",
+                  width: "2.75rem",
+                  height: "2.75rem",
                   borderRadius: "50%",
-                  background: "linear-gradient(135deg, #0f7652, #10b981)",
+                  background: "rgba(255, 255, 255, 0.16)",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "1.35rem",
-                  fontWeight: 800,
-                  color: "#fff",
-                  boxShadow: "0 2px 8px rgba(15, 118, 82, 0.28)",
+                  fontSize: "1rem",
+                  fontWeight: 700,
+                  color: "#ffffff",
                   userSelect: "none",
                   flexShrink: 0,
                 }}
@@ -128,8 +121,8 @@ export default async function MorePage() {
                 <h2
                   style={{
                     fontSize: "1.05rem",
-                    fontWeight: 700,
-                    color: "var(--lk-text)",
+                    fontWeight: 600,
+                    color: "#ffffff",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -141,7 +134,7 @@ export default async function MorePage() {
                 <p
                   style={{
                     fontSize: "0.78rem",
-                    color: "var(--lk-text-muted)",
+                    color: "var(--lk-hero-muted)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -158,6 +151,7 @@ export default async function MorePage() {
               email={user.email || ""}
               emailVerified={Boolean(user.email_confirmed_at)}
               joinedAt={user.created_at}
+              className="compact-header-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 bg-white/12 text-xs font-medium text-white hover:bg-white/20 transition-colors shrink-0"
             />
           </div>
 
@@ -167,9 +161,9 @@ export default async function MorePage() {
               display: "flex",
               alignItems: "center",
               gap: "0.5rem",
-              marginTop: "0.85rem",
+              marginTop: "0.9rem",
               paddingTop: "0.75rem",
-              borderTop: "1px solid var(--lk-border)",
+              borderTop: "1px solid rgba(255, 255, 255, 0.16)",
               flexWrap: "wrap",
             }}
           >
@@ -179,15 +173,15 @@ export default async function MorePage() {
                 alignItems: "center",
                 gap: "0.3rem",
                 borderRadius: "9999px",
-                background: "var(--lk-income-bg)",
-                color: "var(--lk-income)",
-                padding: "0.2rem 0.6rem",
-                fontSize: "0.68rem",
-                fontWeight: 700,
+                background: "rgba(142, 248, 190, 0.16)",
+                color: "var(--lk-hero-accent)",
+                padding: "0.2rem 0.65rem",
+                fontSize: "0.72rem",
+                fontWeight: 600,
               }}
             >
-              <ShieldCheck size={11} />
-              Akun Aktif
+              <ShieldCheck size={13} />
+              Akun aktif &middot; Personal Ledger
             </span>
             {joinedDate && (
               <span
@@ -195,38 +189,39 @@ export default async function MorePage() {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "0.3rem",
-                  fontSize: "0.7rem",
-                  color: "var(--lk-text-faint)",
+                  fontSize: "0.72rem",
+                  color: "var(--lk-hero-muted)",
                   fontWeight: 500,
                 }}
               >
-                <Calendar size={11} />
+                <Calendar size={12} />
                 Bergabung {joinedDate}
               </span>
             )}
           </div>
         </section>
 
-        {/* ── Data Keuangan Group ── */}
+        {/* ── Data keuangan Group ── */}
         <section>
           <p
             style={{
-              marginBottom: "0.4rem",
+              marginBottom: "0.45rem",
               paddingLeft: "0.25rem",
-              fontSize: "0.68rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
+              fontSize: "0.72rem",
+              fontWeight: 600,
               textTransform: "uppercase",
+              letterSpacing: "0.06em",
               color: "var(--lk-text-faint)",
             }}
           >
-            Data Keuangan
+            Fitur pengelolaan
           </p>
           <div
             style={{
               borderRadius: "1rem",
               border: "1px solid var(--lk-border)",
               background: "var(--lk-surface)",
+              boxShadow: "0 1px 3px rgba(17, 66, 50, 0.04)",
               overflow: "hidden",
             }}
           >
@@ -241,7 +236,7 @@ export default async function MorePage() {
                     display: "flex",
                     alignItems: "center",
                     gap: "0.875rem",
-                    padding: "0.8rem 1rem",
+                    padding: "0.85rem 1rem",
                     borderBottom: isLast ? "none" : "1px solid var(--lk-border)",
                     transition: "background-color 120ms ease",
                     textDecoration: "none",
@@ -252,18 +247,17 @@ export default async function MorePage() {
                   {/* Icon */}
                   <div
                     style={{
-                      width: "2.35rem",
-                      height: "2.35rem",
-                      borderRadius: "0.55rem",
-                      background: item.iconBg,
+                      width: "2.4rem",
+                      height: "2.4rem",
+                      borderRadius: "0.75rem",
+                      background: "var(--lk-primary-dim)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       flexShrink: 0,
-                      boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
                     }}
                   >
-                    <Icon size={17} strokeWidth={2} color="#fff" />
+                    <Icon size={17} style={{ color: "var(--lk-primary)" }} />
                   </div>
 
                   {/* Text */}
@@ -271,7 +265,7 @@ export default async function MorePage() {
                     <p
                       style={{
                         fontSize: "0.875rem",
-                        fontWeight: 600,
+                        fontWeight: 500,
                         color: "var(--lk-text)",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -307,10 +301,8 @@ export default async function MorePage() {
             style={{
               marginBottom: "0.4rem",
               paddingLeft: "0.25rem",
-              fontSize: "0.68rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
+              fontSize: "0.75rem",
+              fontWeight: 500,
               color: "var(--lk-text-faint)",
             }}
           >
@@ -355,16 +347,16 @@ export default async function MorePage() {
                       alignItems: "center",
                       justifyContent: "center",
                       flexShrink: 0,
-                      boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
+                      border: "1px solid var(--lk-border)",
                     }}
                   >
-                    <Icon size={17} strokeWidth={2} color="#fff" />
+                    <Icon size={17} style={{ color: "var(--lk-text-muted)" }} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p
                       style={{
                         fontSize: "0.875rem",
-                        fontWeight: 600,
+                        fontWeight: 500,
                         color: "var(--lk-text)",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -411,7 +403,7 @@ export default async function MorePage() {
 
         {/* ── Footer ── */}
         <div className="flex flex-col items-center justify-center pt-2 pb-2">
-          <BrandLogo size={24} className="rounded-lg mb-1.5 opacity-80 shadow-sm" />
+          <BrandLogo size={24} className="mb-1.5 opacity-80" />
           <p
             style={{
               textAlign: "center",

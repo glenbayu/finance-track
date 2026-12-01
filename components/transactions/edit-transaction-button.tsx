@@ -15,7 +15,7 @@ export default function EditTransactionButton({ id, className, label }: Props) {
       title="Edit transaksi"
       className={className || "btn-info-icon"}
     >
-      <Pencil size={14} className={label ? "mr-1.5 inline-block" : ""} />
+      <Pencil size={16} className={label ? "mr-1.5 inline-block" : ""} />
       {label}
     </Link>
   );

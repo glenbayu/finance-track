@@ -5,15 +5,17 @@ import TopSpendingInsight from "@/components/dashboard/top-spending-insight";
 import ExpenseChart from "@/components/dashboard/expense-chart";
 import MonthlyHistory from "@/components/dashboard/monthly-history";
 import BudgetProgressWidget from "@/components/dashboard/budget-progress-widget";
+import MobileMonthlyHistoryStrip from "@/components/dashboard/mobile-monthly-history-strip";
 import DueRecurringStrip, { type DueRecurringItem } from "@/components/dashboard/due-recurring-strip";
 import DashboardShortcuts from "@/components/dashboard/dashboard-shortcuts";
 import { buildDashboardBudgetSummary } from "@/lib/budgets/summary";
 import { addDaysYmd } from "@/lib/recurring/schedule";
 import { applyRecurringNow, skipRecurringCycle } from "@/app/(app)/recurring/actions";
-import LogoutButton from "@/components/auth/logout-button";
 import AppShell from "@/components/layout/app-shell";
+import BrandLogo from "@/components/ui/brand-logo";
+import ThemeToggleButton from "@/components/ui/theme-toggle-button";
 import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
-import { MaskedAmountProvider } from "@/components/ui/masked-amount";
+import { MaskedAmountProvider, MaskedAmountToggleButton } from "@/components/ui/masked-amount";
 import MaskedCurrencyAmount from "@/components/ui/masked-currency-amount";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import MonthFilter from "@/components/ui/month-filter";
@@ -24,20 +26,22 @@ import { formatDate as formatDateLabel, formatMonthLabel } from "@/lib/utils/for
 import { mapQuickAddTemplateRow, byTemplateSort } from "@/lib/transactions/quick-add";
 import { requireUser } from "@/lib/supabase/auth";
 import {
+  ArrowDownRight,
   ArrowRightLeft,
   ArrowUpRight,
-  BookOpen,
+  Bell,
   ChevronRight,
+  Home as HomeIcon,
   LayoutDashboard,
+  Plus,
+  Repeat,
+  Search,
   Settings,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
-import SwipeableRow from "@/components/ui/swipeable-row";
-import EditTransactionButton from "@/components/transactions/edit-transaction-button";
-import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
-import { deleteTransaction } from "@/app/(app)/transactions/actions";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 
 type HomeProps = {
@@ -471,10 +475,10 @@ export default async function Home({ searchParams }: HomeProps) {
       .slice(0, 5) ?? [];
 
   const hour = getCurrentHourInTimeZone();
-  let greeting = "Selamat Malam";
-  if (hour < 11) greeting = "Selamat Pagi";
-  else if (hour < 15) greeting = "Selamat Siang";
-  else if (hour < 19) greeting = "Selamat Sore";
+  let greeting = "Selamat malam";
+  if (hour < 11) greeting = "Selamat pagi";
+  else if (hour < 15) greeting = "Selamat siang";
+  else if (hour < 19) greeting = "Selamat sore";
 
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name;
   const firstName = fullName ? fullName.split(" ")[0] : user.email?.split("@")[0] || "Teman";
@@ -490,52 +494,480 @@ export default async function Home({ searchParams }: HomeProps) {
     return category?.name ?? "Tanpa kategori";
   };
 
+  const positiveCash = Math.max(0, walletBalances.cash);
+  const positiveBank = Math.max(0, walletBalances.bank);
+  const positiveReceivable = Math.max(0, walletBalances.receivable);
+  const positiveWalletSum = positiveCash + positiveBank + positiveReceivable;
+  const cashPct = positiveWalletSum > 0 ? (positiveCash / positiveWalletSum) * 100 : 0;
+  const bankPct = positiveWalletSum > 0 ? (positiveBank / positiveWalletSum) * 100 : 0;
+  const receivablePct = positiveWalletSum > 0 ? (positiveReceivable / positiveWalletSum) * 100 : 0;
+  const savingsRatePct =
+    totalIncome > 0 && balance > 0 ? Math.round((balance / totalIncome) * 100) : null;
+  const spendRatioPct =
+    totalIncome > 0 ? Math.min(999, Math.round((totalExpense / totalIncome) * 100)) : null;
+  const selectedMonthLabel = formatMonthLabel(selectedMonth);
+
+  const heroBalanceCard = (
+    <div className="lk-hero-balance flex h-full flex-col justify-between">
+      {/* Subtle ambient glow accents */}
+      <div
+        className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full opacity-25 blur-2xl"
+        style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full opacity-20 blur-2xl"
+        style={{ background: "radial-gradient(circle, #064e3b 0%, transparent 70%)" }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[13px] font-medium truncate" style={{ color: "var(--lk-hero-muted)" }}>
+              Total saldo dompet
+            </span>
+            <span
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs"
+              style={{
+                backgroundColor: totalWalletBalance >= 0 ? "rgba(142, 248, 190, 0.14)" : "rgba(239, 91, 97, 0.20)",
+                color: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+              }}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "#f87171" }}
+              />
+              {totalWalletBalance >= 0 ? "Positif" : "Defisit"}
+            </span>
+          </div>
+
+          <MaskedAmountToggleButton
+            className="compact-header-control inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-95"
+            showLabel="Tampilkan saldo"
+            hideLabel="Sembunyikan saldo"
+            iconSize={16}
+          />
+        </div>
+
+        <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+          <span className="hidden sm:inline text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+            IDR
+          </span>
+          <div className="text-[29px] sm:text-[32px] lg:text-[34px] font-bold tracking-tight leading-none text-white">
+            <MaskedCurrencyAmount amountIDR={totalWalletBalance} showToggle={false} />
+          </div>
+        </div>
+
+        {/* Tablet & Desktop inline action pills inside Hero Card */}
+        <div className="mt-4 hidden md:flex flex-wrap items-center gap-2">
+          <Link
+            href="/transactions/new?type=transfer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:bg-white/20 active:scale-[0.98]"
+          >
+            <ArrowRightLeft size={14} />
+            Transfer
+          </Link>
+          <Link
+            href={`/wallets?month=${selectedMonth}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:bg-white/20 active:scale-[0.98]"
+            title="Atur dompet & koreksi saldo"
+          >
+            <Settings size={14} />
+            Kelola dompet
+          </Link>
+        </div>
+      </div>
+
+      <div className="relative z-10 mt-4">
+        {positiveWalletSum > 0 ? (
+          <div className="mb-2.5">
+            <div className="mb-1 hidden md:flex items-center justify-between text-[11px]" style={{ color: "var(--lk-hero-muted)" }}>
+              <span>Alokasi aset</span>
+              <span className="figure">
+                Tunai {Math.round(cashPct)}% &middot; Bank {Math.round(bankPct)}%
+              </span>
+            </div>
+            <div
+              className="flex h-1.5 w-full overflow-hidden rounded-full gap-0.5 bg-black/25 p-[1px]"
+              aria-hidden="true"
+            >
+              {cashPct > 0 ? (
+                <div className="h-full rounded-full" style={{ width: `${cashPct}%`, backgroundColor: "#6ee7b7" }} />
+              ) : null}
+              {bankPct > 0 ? (
+                <div className="h-full rounded-full" style={{ width: `${bankPct}%`, backgroundColor: "#93c5fd" }} />
+              ) : null}
+              {receivablePct > 0 ? (
+                <div className="h-full rounded-full" style={{ width: `${receivablePct}%`, backgroundColor: "#fcd34d" }} />
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <dl
+          className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 p-2.5 sm:p-3 backdrop-blur-xs"
+          style={{ backgroundColor: "var(--lk-hero-glass)" }}
+        >
+          <div className="min-w-0 flex flex-col">
+            <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+              Tunai
+            </dt>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.cash < 0 ? "#fecaca" : "#ffffff" }}>
+              <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
+            </dd>
+          </div>
+          <div className="min-w-0 flex flex-col border-l border-white/15 pl-2">
+            <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+              Bank &amp; E-Wallet
+            </dt>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.bank < 0 ? "#fecaca" : "#ffffff" }}>
+              <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
+            </dd>
+          </div>
+          <div className="min-w-0 flex flex-col border-l border-white/15 pl-2">
+            <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+              Tertahan
+            </dt>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.receivable < 0 ? "#fecaca" : "rgba(255,255,255,0.86)" }}>
+              <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
+
+  const cashflowCard = (
+    <InteractiveDotPanel className="stat-card flex h-full flex-col justify-between">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+              style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary)" }}
+              aria-hidden="true"
+            >
+              <TrendingUp size={16} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold leading-tight truncate" style={{ color: "var(--lk-text)" }}>
+                Arus kas
+              </h2>
+              <p className="text-[11px] leading-tight truncate" style={{ color: "var(--lk-text-faint)" }}>
+                {selectedMonthLabel}
+              </p>
+            </div>
+          </div>
+
+          {savingsRatePct !== null ? (
+            <span
+              className="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+            >
+              Hemat {savingsRatePct}%
+            </span>
+          ) : null}
+        </div>
+
+        {/* Stacked vertical KPI inset tiles prevent narrow wrapping on all widths */}
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+          <div className="min-w-0 rounded-xl p-3" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+              <span
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+              >
+                <ArrowUpRight size={11} />
+              </span>
+              <span className="truncate">Pemasukan</span>
+            </div>
+            <div className="mt-1.5 text-sm sm:text-base font-bold figure whitespace-nowrap truncate" style={{ color: "var(--lk-income)" }}>
+              {totalIncome > 0 ? "+" : ""}
+              <MaskedCurrencyAmount amountIDR={totalIncome} showToggle={false} />
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-xl p-3" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+              <span
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" }}
+              >
+                <ArrowDownRight size={11} />
+              </span>
+              <span className="truncate">Pengeluaran</span>
+            </div>
+            <div
+              className="mt-1.5 text-sm sm:text-base font-bold figure whitespace-nowrap truncate"
+              style={{ color: totalExpense > 0 ? "var(--lk-expense)" : "var(--lk-text)" }}
+            >
+              {totalExpense > 0 ? "−" : ""}
+              <MaskedCurrencyAmount amountIDR={totalExpense} showToggle={false} />
+            </div>
+          </div>
+        </div>
+
+        {spendRatioPct !== null ? (
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-[11px]" style={{ color: "var(--lk-text-faint)" }}>
+              <span>Rasio belanja</span>
+              <span className="font-medium figure" style={{ color: "var(--lk-text-muted)" }}>
+                {spendRatioPct}% dari pemasukan
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+              <div
+                className="h-full rounded-full transition-[width]"
+                style={{
+                  width: `${Math.min(100, spendRatioPct)}%`,
+                  backgroundColor: spendRatioPct > 90 ? "var(--lk-expense)" : "var(--lk-primary)",
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div
+        className="mt-3.5 flex items-center justify-between gap-3 rounded-xl px-3 py-2.5"
+        style={{
+          backgroundColor: totalIncome >= totalExpense ? "var(--lk-income-bg)" : "var(--lk-expense-bg)",
+        }}
+      >
+        <span
+          className="text-xs font-medium min-w-0 truncate"
+          style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}
+        >
+          {totalIncome >= totalExpense ? "Surplus bulan ini" : "Defisit bulan ini"}
+        </span>
+        <span
+          className="text-sm figure font-bold whitespace-nowrap"
+          style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}
+        >
+          {balance > 0 ? "+" : ""}
+          <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
+        </span>
+      </div>
+    </InteractiveDotPanel>
+  );
+
+  const recentTransactionsCard = (
+    <InteractiveDotPanel className="section-card h-full min-w-0 w-full flex flex-col justify-between">
+      <div>
+        <div className="mb-3.5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>
+              Transaksi terbaru
+            </h2>
+            <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
+              Aktivitas terakhir di {selectedMonthLabel}
+            </p>
+          </div>
+          <Link
+            href={`/transactions?month=${selectedMonth}`}
+            className="inline-flex items-center gap-0.5 text-[13px] font-medium shrink-0 whitespace-nowrap hover:underline underline-offset-4"
+            style={{ color: "var(--lk-primary-light)" }}
+          >
+            Lihat semua
+            <ChevronRight size={15} />
+          </Link>
+        </div>
+
+        {!transactions || transactions.length === 0 ? (
+          <div
+            className="rounded-xl p-5 text-center"
+            style={{ border: "1px dashed var(--lk-border-strong)", backgroundColor: "var(--lk-surface-raised)" }}
+          >
+            <span
+              className="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-faint)" }}
+            >
+              <LayoutDashboard size={17} />
+            </span>
+            <h3 className="mt-2.5 text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+              Belum ada transaksi
+            </h3>
+            <p className="mt-0.5 text-xs" style={{ color: "var(--lk-text-faint)" }}>
+              Catat pengeluaran atau pemasukan pertamamu di bulan {selectedMonthLabel}
+            </p>
+            <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+              <Link href="/transactions/new" className="btn-primary h-9 px-4 text-xs gap-1.5">
+                <Plus size={14} />
+                Tambah transaksi
+              </Link>
+              <Link href={`/transactions?month=${selectedMonth}`} className="btn-secondary h-9 px-3.5 text-xs">
+                Lihat daftar
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--lk-border)]">
+            {transactions.map((transaction) => {
+              const category = Array.isArray(transaction.categories)
+                ? transaction.categories[0]
+                : transaction.categories;
+              const visuals = getCategoryVisuals(category?.name || "", transaction.type, 16);
+              const walletLabel = transaction.wallet_id ? walletsNameMap.get(transaction.wallet_id) : null;
+
+              return (
+                <Link
+                  key={transaction.id}
+                  href={`/transactions/${transaction.id}/edit`}
+                  className="flex min-h-[56px] py-2.5 px-1.5 -mx-1.5 rounded-xl flex-row items-center gap-3 w-full transition-colors hover:bg-[var(--lk-surface-raised)]"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
+                      {visuals.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-sm" style={{ color: "var(--lk-text)" }}>
+                        {getRecentTxLabel(transaction)}
+                      </p>
+                      <p className="text-xs truncate" style={{ color: "var(--lk-text-faint)" }}>
+                        {transaction.note || "Tanpa catatan"} &middot; {formatDateLabel(transaction.transaction_date)}
+                        {walletLabel && transaction.type !== "transfer" ? ` · ${walletLabel}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p
+                    className="text-sm figure font-semibold shrink-0 whitespace-nowrap"
+                    style={{
+                      color:
+                        transaction.type === "income"
+                          ? "var(--lk-income)"
+                          : transaction.type === "transfer"
+                            ? "var(--lk-text-muted)"
+                            : "var(--lk-text)",
+                    }}
+                  >
+                    {transaction.type === "income"
+                      ? "+"
+                      : transaction.type === "expense"
+                        ? "−"
+                        : transaction.type === "adjustment"
+                          ? Number(transaction.amount) < 0
+                            ? "−"
+                            : "+"
+                          : ""}
+                    <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </InteractiveDotPanel>
+  );
+
   return (
     <AppShell
       className="journal-dashboard"
       activeNav="dashboard"
       month={selectedMonth}
-      eyebrow="Ringkasan Bulanan"
-      heroIcon={<BookOpen size={19} strokeWidth={2.2} />}
+      eyebrow="Ringkasan bulanan"
+      heroIcon={
+        <>
+          <HomeIcon size={18} className="hidden md:block" />
+          <BrandLogo size={20} withBackground={false} className="md:hidden" />
+        </>
+      }
       title={`${greeting}, ${firstName}`}
-      description="Pantau arus kas dan pola pengeluaran bulananmu di sini."
+      description={`Pantau arus kas · ${selectedMonthLabel}`}
       headerActionsClassName="md:flex-nowrap"
       headerActions={
         <>
-          <Suspense fallback={<div className="h-10 w-[170px] animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-            <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[165px]" />
+          <Link
+            href={`/transactions?month=${selectedMonth}`}
+            className="hidden xl:inline-flex h-9 items-center gap-2 rounded-full border border-[var(--lk-border)] bg-[var(--lk-bg)] px-3.5 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+            title="Cari di daftar transaksi (pintasan: /)"
+          >
+            <Search size={14} />
+            <span>Cari transaksi…</span>
+            <kbd
+              className="rounded px-1.5 py-0.5 text-[10px] font-mono"
+              style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}
+            >
+              /
+            </kbd>
+          </Link>
+          <Suspense fallback={<div className="h-9 w-[162px] animate-pulse rounded-xl" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+            <MonthFilter
+              selectedMonth={selectedMonth}
+              compact
+              showCalendarIcon
+              className="min-w-[162px]"
+              buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+            />
           </Suspense>
           <Link
-            href="/transactions/new"
-            className="btn-primary h-10 px-5"
-            title="Tambah Transaksi (Pintasan keyboard: N)"
+            href="/recurring"
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--lk-border-strong)] bg-[var(--lk-surface)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+            aria-label={dueRecurringItems.length > 0 ? `Tagihan rutin (${dueRecurringItems.length} jatuh tempo)` : "Jadwal transaksi rutin"}
+            title={dueRecurringItems.length > 0 ? `${dueRecurringItems.length} tagihan rutin jatuh tempo` : "Transaksi rutin"}
           >
-            + Transaksi
+            <Bell size={16} />
+            {dueRecurringItems.length > 0 ? (
+              <span
+                className="absolute right-2 top-2 h-2 w-2 rounded-full"
+                style={{ backgroundColor: "var(--lk-amber)" }}
+              />
+            ) : null}
+          </Link>
+          <Link
+            href="/transactions/new"
+            className="btn-primary h-9 px-4 rounded-xl gap-1.5 shadow-xs font-medium"
+            title="Tambah transaksi (pintasan keyboard: N)"
+          >
+            <Plus size={16} />
+            Catat transaksi
           </Link>
         </>
       }
-      mobileActions={
-        <div className="flex w-full min-w-0 items-center gap-2">
-          <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-            <MonthFilter selectedMonth={selectedMonth} compact className="flex-1" />
+      mobileHeaderRight={
+        <div className="flex items-center gap-1.5">
+          <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+            <MonthFilter
+              selectedMonth={selectedMonth}
+              compact
+              shortLabel
+              buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+            />
           </Suspense>
-          <LogoutButton
-            iconOnly
-            className="btn-secondary h-10 w-10 shrink-0 justify-center px-0"
+          <ThemeToggleButton
+            showLabel={false}
+            variant="pill"
+            className="compact-header-control inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
           />
+          {dueRecurringItems.length > 0 ? (
+            <Link
+              href="/recurring"
+              className="compact-header-control relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+              aria-label={`${dueRecurringItems.length} tagihan rutin jatuh tempo`}
+            >
+              <Bell size={15} />
+              <span
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full"
+                style={{ backgroundColor: "var(--lk-amber)" }}
+              />
+            </Link>
+          ) : null}
         </div>
       }
     >
       <DashboardShortcuts />
 
       {(!wallets || wallets.length === 0) && (
-        <div className="mb-6 rounded-lg p-5" style={{ backgroundColor: "var(--lk-primary-dim)", border: "1px solid var(--lk-primary)" }}>
-          <h2 className="text-base font-bold" style={{ color: "var(--lk-primary-light)" }}>Selamat Datang di Finance Journal!</h2>
+        <div className="section-card mb-5">
+          <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Belum ada dompet</h2>
           <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
-            Kelihatannya kamu belum punya dompet (wallet) untuk mulai mencatat. Yuk, buat dompet pertamamu sekarang!
+            Buat dompet pertama untuk mulai mencatat transaksi
           </p>
-          <Link href="/wallets" className="btn-primary mt-4 inline-flex">
-            + Buat Dompet Pertama
+          <Link href="/wallets" className="btn-secondary mt-4 inline-flex gap-2">
+            <Plus size={16} />
+            Buat dompet
           </Link>
         </div>
       )}
@@ -549,120 +981,103 @@ export default async function Home({ searchParams }: HomeProps) {
         />
 
         {/* Mobile & Tablet Layout (< lg) */}
-        <div className="lg:hidden space-y-5">
+        <div className="lg:hidden space-y-4">
           <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
-            <InteractiveDotPanel className="stat-card self-stretch flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.06] via-[var(--lk-surface)] to-[var(--lk-surface)] dark:from-emerald-500/[0.10] border-emerald-500/20 dark:border-emerald-500/25">
-              <div>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <p className="text-sm font-medium truncate" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
-                    <span
-                      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        totalWalletBalance >= 0
-                          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-                          : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
-                      }`}
-                    >
-                      {totalWalletBalance >= 0 ? "Sehat" : "Defisit"}
-                    </span>
-                  </div>
-                  <Link
-                    href={`/wallets?month=${selectedMonth}`}
-                    style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:opacity-85 transition-opacity"
-                    aria-label="Atur Dompet"
-                    title="Atur Dompet"
-                  >
-                    <Wallet size={15} />
-                  </Link>
-                </div>
-                <MaskedCurrencyAmount
-                  amountIDR={totalWalletBalance}
-                  valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                  showLabel="Tampilkan saldo"
-                  hideLabel="Sembunyikan saldo"
-                />
-              </div>
+            {heroBalanceCard}
 
-              <div>
-                <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2 pt-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Cash</span>
-                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
-                    </span>
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Bank/E-Wallet</span>
-                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
-                    </span>
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] sm:text-xs truncate" style={{ color: "var(--lk-text-muted)" }}>Tertahan</span>
-                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/transactions/new"
-                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
-                    style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text)" }}
-                  >
-                    <ArrowRightLeft size={13} />
-                    Transfer
-                  </Link>
-                  <Link
-                    href={`/wallets?month=${selectedMonth}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
-                    style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text)" }}
-                  >
-                    <Settings size={13} />
-                    Kelola Dompet
-                  </Link>
-                </div>
-              </div>
-            </InteractiveDotPanel>
-
-            <InteractiveDotPanel className="stat-card self-stretch flex flex-col justify-between">
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-medium" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
-                  <span className="rounded-md p-2" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
-                    <ArrowUpRight size={15} />
-                  </span>
-                </div>
-                <MaskedCurrencyAmount
-                  amountIDR={totalIncome}
-                  valueClassName="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                  showToggle={false}
-                />
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-2 pt-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
-                <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                  {totalIncome >= totalExpense ? "Surplus Bulan Ini" : "Defisit Bulan Ini"}
+            {/* Mobile 4-Action Quick Strip (< md only) — directly outside hero card per Stitch V2 */}
+            <div className="grid grid-cols-4 gap-2.5 md:hidden" aria-label="Pintasan aksi cepat">
+              <Link
+                href="/transactions/new"
+                className="flex flex-col items-center gap-1.5 group active:scale-[0.97] transition-transform"
+              >
+                <span
+                  className="flex h-[52px] w-full max-w-[60px] items-center justify-center rounded-2xl shadow-sm transition-colors"
+                  style={{ backgroundColor: "var(--lk-primary)", color: "var(--lk-primary-ink)" }}
+                >
+                  <Plus size={20} />
                 </span>
-                <span className="text-sm font-semibold tabular-nums" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                  <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
+                <span className="text-[11.5px] font-semibold" style={{ color: "var(--lk-text)" }}>
+                  Catat
                 </span>
-              </div>
-            </InteractiveDotPanel>
+              </Link>
+              <Link
+                href="/transactions/new?type=transfer"
+                className="flex flex-col items-center gap-1.5 group active:scale-[0.97] transition-transform"
+              >
+                <span
+                  className="flex h-[52px] w-full max-w-[60px] items-center justify-center rounded-2xl border shadow-2xs transition-colors"
+                  style={{
+                    backgroundColor: "var(--lk-surface)",
+                    borderColor: "var(--lk-border)",
+                    color: "var(--lk-primary)",
+                  }}
+                >
+                  <ArrowRightLeft size={18} />
+                </span>
+                <span className="text-[11.5px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                  Transfer
+                </span>
+              </Link>
+              <Link
+                href={`/wallets?month=${selectedMonth}`}
+                className="flex flex-col items-center gap-1.5 group active:scale-[0.97] transition-transform"
+              >
+                <span
+                  className="flex h-[52px] w-full max-w-[60px] items-center justify-center rounded-2xl border shadow-2xs transition-colors"
+                  style={{
+                    backgroundColor: "var(--lk-surface)",
+                    borderColor: "var(--lk-border)",
+                    color: "var(--lk-primary)",
+                  }}
+                >
+                  <Wallet size={18} />
+                </span>
+                <span className="text-[11.5px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                  Dompet
+                </span>
+              </Link>
+              <Link
+                href="/recurring"
+                className="flex flex-col items-center gap-1.5 group active:scale-[0.97] transition-transform"
+              >
+                <span
+                  className="flex h-[52px] w-full max-w-[60px] items-center justify-center rounded-2xl border shadow-2xs transition-colors"
+                  style={{
+                    backgroundColor: "var(--lk-surface)",
+                    borderColor: "var(--lk-border)",
+                    color: "var(--lk-primary)",
+                  }}
+                >
+                  <Repeat size={18} />
+                </span>
+                <span className="text-[11.5px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                  Rutin
+                </span>
+              </Link>
+            </div>
+
+            {cashflowCard}
           </section>
 
-          {/* Quick Add — after stats, before charts */}
-          <div className="lg:hidden">
-            <QuickAddTransaction
-              templates={activeTemplates}
-              today={today}
-              createFromTemplateAction={createTransactionFromTemplate}
-              undoFromTemplateAction={undoQuickAddTransaction}
-            />
-          </div>
+          <QuickAddTransaction
+            templates={activeTemplates}
+            today={today}
+            createFromTemplateAction={createTransactionFromTemplate}
+            undoFromTemplateAction={undoQuickAddTransaction}
+          />
 
-          <section className="grid gap-5 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
+          {recentTransactionsCard}
+
+          <BudgetProgressWidget
+            summary={budgetSummary}
+            selectedMonth={selectedMonth}
+            monthLabel={selectedMonthLabel}
+          />
+
+          <MobileMonthlyHistoryStrip data={monthlyHistoryData} selectedMonth={selectedMonth} />
+
+          <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
             <div className="min-w-0 w-full">
               <ExpenseChart data={expenseChartData} />
             </div>
@@ -671,243 +1086,19 @@ export default async function Home({ searchParams }: HomeProps) {
               <TopSpendingInsight data={topSpendingData} totalExpense={totalExpense} />
             </div>
 
-            <div className="min-w-0 w-full md:col-span-2">
-              <BudgetProgressWidget
-                summary={budgetSummary}
-                selectedMonth={selectedMonth}
-                monthLabel={formatMonthLabel(selectedMonth)}
-              />
-            </div>
-
-            <div className="min-w-0 w-full md:col-span-2">
+            <div className="section-card min-w-0 w-full md:col-span-2">
               <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
             </div>
           </section>
         </div>
 
-        {/* Desktop Bento Grid Layout (>= lg) */}
-        <div className="hidden lg:grid lg:grid-cols-4 gap-4 mt-0 items-start">
-          {/* Main Content Column (Left - col-span-3) */}
-          <div className="lg:col-span-3 flex flex-col gap-4">
-            {/* Top Row: Hero Balance and Income */}
-            <div className="grid grid-cols-3 gap-4">
-              {/* Tile 1: Main Balance Hero Card */}
-              <div className="bento-card col-span-2 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.06] via-[var(--lk-surface)] to-[var(--lk-surface)] dark:from-emerald-500/[0.11] border-emerald-500/20 dark:border-emerald-500/25">
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <p className="text-sm font-semibold" style={{ color: "var(--lk-text-muted)" }}>Total Saldo Dompet</p>
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          totalWalletBalance >= 0
-                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
-                        }`}
-                      >
-                        {totalWalletBalance >= 0 ? "Saldo Positif" : "Perlu Perhatian"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href="/transactions/new"
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
-                        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
-                      >
-                        <ArrowRightLeft size={13} />
-                        Transfer
-                      </Link>
-                      <Link
-                        href={`/wallets?month=${selectedMonth}`}
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--lk-surface-hover)]"
-                        style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
-                        title="Atur Dompet & Koreksi Saldo"
-                      >
-                        <Wallet size={13} />
-                        Dompet
-                      </Link>
-                    </div>
-                  </div>
-                  <MaskedCurrencyAmount
-                    amountIDR={totalWalletBalance}
-                    valueClassName="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                    showLabel="Tampilkan saldo"
-                    hideLabel="Sembunyikan saldo"
-                  />
-                </div>
-
-                <div className="mt-7 grid grid-cols-3 gap-4 pt-4 border-t" style={{ borderColor: "var(--lk-border)" }}>
-                  <div className="flex flex-col">
-                    <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>Cash on Hand</span>
-                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
-                    </span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>M-Bank/E-Wallet</span>
-                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
-                    </span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs mb-1" style={{ color: "var(--lk-text-muted)" }}>Saldo Tertahan</span>
-                    <span className="text-sm font-semibold tabular-nums" style={{ color: walletBalances.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tile 2: Pemasukan */}
-              <div className="bento-card col-span-1 flex flex-col justify-between">
-                <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-sm font-semibold" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</p>
-                    <span className="rounded-lg p-2" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
-                      <ArrowUpRight size={16} />
-                    </span>
-                  </div>
-                  <MaskedCurrencyAmount
-                    amountIDR={totalIncome}
-                    valueClassName="text-3xl font-bold tracking-tight text-slate-900 dark:text-white"
-                    showToggle={false}
-                  />
-                </div>
-
-                <div className="mt-7 pt-4 border-t" style={{ borderColor: "var(--lk-border)" }}>
-                  <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Arus Kas Bulan Ini</span>
-                  <div className="mt-1 flex items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                      {totalIncome >= totalExpense ? "Surplus" : "Defisit"}
-                    </p>
-                    <span className="text-sm font-bold tabular-nums" style={{ color: totalIncome >= totalExpense ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                      <MaskedCurrencyAmount amountIDR={balance} showToggle={false} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Middle Row: Pie Chart (50%) & Top Categories (50%) */}
-            <div className="grid grid-cols-2 gap-4 items-stretch">
-              <div className="bento-card !p-0 h-full">
-                <ExpenseChart data={expenseChartData} />
-              </div>
-              <div className="bento-card !p-0 h-full">
-                <TopSpendingInsight data={topSpendingData} totalExpense={totalExpense} />
-              </div>
-            </div>
-
-            {/* Row 3: Budget Progress (50%) & Recent Transactions (50%) */}
-            <div className="grid grid-cols-2 gap-4 items-stretch">
-              <div className="bento-card !p-0 h-full">
-                <BudgetProgressWidget
-                  summary={budgetSummary}
-                  selectedMonth={selectedMonth}
-                  monthLabel={formatMonthLabel(selectedMonth)}
-                />
-              </div>
-
-              <div className="bento-card h-full flex flex-col justify-between">
-                <div>
-                  <div className="mb-3.5 flex items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>
-                        5 Transaksi Terbaru
-                      </h2>
-                      <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                        Aktivitas terakhir di {formatMonthLabel(selectedMonth)}.
-                      </p>
-                    </div>
-                    <Link
-                      href={`/transactions?month=${selectedMonth}`}
-                      className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline underline-offset-4"
-                      style={{ color: "var(--lk-primary-light)" }}
-                    >
-                      Lihat semua
-                      <ChevronRight size={14} />
-                    </Link>
-                  </div>
-
-                  {!transactions || transactions.length === 0 ? (
-                    <p className="py-6 text-sm text-center" style={{ color: "var(--lk-text-muted)" }}>
-                      Belum ada transaksi di bulan {formatMonthLabel(selectedMonth)}.
-                    </p>
-                  ) : (
-                    <div className="divide-y" style={{ borderColor: "var(--lk-border)" }}>
-                      {transactions.map((transaction) => {
-                        const category = Array.isArray(transaction.categories)
-                          ? transaction.categories[0]
-                          : transaction.categories;
-                        const visuals = getCategoryVisuals(category?.name || "", transaction.type);
-                        const walletLabel = transaction.wallet_id ? walletsNameMap.get(transaction.wallet_id) : null;
-
-                        return (
-                          <Link
-                            key={transaction.id}
-                            href={`/transactions/${transaction.id}/edit`}
-                            className="flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-xl transition-colors hover:bg-[var(--lk-surface-hover)]"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
-                                {visuals.icon}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <p className="truncate text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
-                                    {getRecentTxLabel(transaction)}
-                                  </p>
-                                  {walletLabel && transaction.type !== "transfer" ? (
-                                    <span className="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
-                                      {walletLabel}
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <p className="truncate text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
-                                  {transaction.note || "Tanpa catatan"} &bull; {formatDateLabel(transaction.transaction_date)}
-                                </p>
-                              </div>
-                            </div>
-
-                            <p
-                              className={`text-xs font-semibold tabular-nums shrink-0 ${
-                                transaction.type === "income"
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : transaction.type === "expense"
-                                    ? "text-rose-600 dark:text-rose-400"
-                                    : transaction.type === "transfer"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-slate-900 dark:text-slate-100"
-                              }`}
-                            >
-                              {transaction.type === "income"
-                                ? "+"
-                                : transaction.type === "expense"
-                                  ? "-"
-                                  : transaction.type === "adjustment"
-                                    ? Number(transaction.amount) < 0
-                                      ? "-"
-                                      : "+"
-                                    : ""}
-                              <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
-                            </p>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Row: Expense Trend - full width */}
-            <div className="bento-card">
-              <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
-            </div>
-          </div>
-
-          {/* Sidebar Column (Right - col-span-1) */}
-          <div className="lg:col-span-1 flex flex-col gap-4">
-            <div className="bento-card !p-0">
+        {/* Desktop 12-Column Bento Grid Layout (>= lg) */}
+        <div className="hidden lg:flex lg:flex-col gap-5 mt-0">
+          {/* Row 1: Hero Wallet (5) + Arus Kas (4) + Tambah Cepat (3) */}
+          <div className="grid grid-cols-12 gap-4 items-stretch">
+            <div className="col-span-5 min-w-0">{heroBalanceCard}</div>
+            <div className="col-span-4 min-w-0">{cashflowCard}</div>
+            <div className="col-span-3 min-w-0">
               <QuickAddTransaction
                 templates={activeTemplates}
                 today={today}
@@ -916,123 +1107,38 @@ export default async function Home({ searchParams }: HomeProps) {
                 undoFromTemplateAction={undoQuickAddTransaction}
               />
             </div>
-            <div className="bento-card !p-0">
+          </div>
+
+          {/* Row 2: Analytics Bento Row */}
+          <div className="grid grid-cols-12 gap-4 items-stretch">
+            <div className="col-span-6 xl:col-span-4 min-w-0">
+              <ExpenseChart data={expenseChartData} />
+            </div>
+            <div className="col-span-6 xl:col-span-4 min-w-0">
+              <BudgetProgressWidget
+                summary={budgetSummary}
+                selectedMonth={selectedMonth}
+                monthLabel={selectedMonthLabel}
+              />
+            </div>
+            <div className="col-span-12 xl:col-span-4 min-w-0">
+              <TopSpendingInsight data={topSpendingData} totalExpense={totalExpense} />
+            </div>
+          </div>
+
+          {/* Row 3: Transaksi Terbaru + Tren (8 cols) | Riwayat Bulanan (4 cols) */}
+          <div className="grid grid-cols-12 gap-4 items-start">
+            <div className="col-span-8 flex flex-col gap-4 min-w-0">
+              {recentTransactionsCard}
+              <div className="bento-card">
+                <MonthlyExpenseTrend data={monthlyExpenseTrendData} />
+              </div>
+            </div>
+            <div className="col-span-4 min-w-0">
               <MonthlyHistory data={monthlyHistoryData} selectedMonth={selectedMonth} />
             </div>
           </div>
         </div>
-
-        {/* Mobile & Tablet Recent Transactions */}
-        <InteractiveDotPanel className="section-card min-w-0 w-full mt-5 lg:hidden">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>5 Transaksi Terbaru</h2>
-            <Link
-              href={`/transactions?month=${selectedMonth}`}
-              className="text-sm font-semibold underline underline-offset-4"
-              style={{ color: "var(--lk-primary-light)" }}
-            >
-              Lihat semua
-            </Link>
-          </div>
-
-          {!transactions || transactions.length === 0 ? (
-            <div className="rounded-2xl p-6 text-center border border-slate-200/50 bg-slate-50/50 dark:border-white/5 dark:bg-white/5">
-              <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-                <LayoutDashboard size={22} />
-              </span>
-              <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Belum ada transaksi</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Catat pengeluaran atau pemasukan pertamamu di bulan {formatMonthLabel(selectedMonth)}.
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <Link href="/transactions/new" className="btn-primary py-2 px-4 text-xs font-bold">
-                  + Tambah Transaksi
-                </Link>
-                <Link href={`/transactions?month=${selectedMonth}`} className="btn-secondary py-2 px-4 text-xs font-semibold">
-                  Lihat daftar
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {transactions.map((transaction) => {
-                const category = Array.isArray(transaction.categories)
-                  ? transaction.categories[0]
-                  : transaction.categories;
-                const visuals = getCategoryVisuals(category?.name || "", transaction.type);
-                const walletLabel = transaction.wallet_id ? walletsNameMap.get(transaction.wallet_id) : null;
-
-                return (
-                  <SwipeableRow
-                    key={transaction.id}
-                    showRevealButton
-                    actions={
-                      <div className="flex h-full min-w-max items-stretch rounded-2xl overflow-hidden ml-3 border border-slate-100 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
-                        <EditTransactionButton id={transaction.id} className="h-full px-5 hover:bg-slate-50 dark:hover:bg-slate-800 border-r border-slate-100 dark:border-slate-800" label="Edit" />
-                        <DeleteTransactionButton id={transaction.id} action={deleteTransaction} className="h-full px-5 hover:bg-rose-50 text-rose-600 dark:hover:bg-rose-500/10 dark:text-rose-400" label="Hapus" />
-                      </div>
-                    }
-                  >
-                    <Link
-                      href={`/transactions/${transaction.id}/edit`}
-                      className="soft-inset flex flex-row items-center justify-between gap-3 w-full h-full"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
-                          {visuals.icon}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate font-semibold text-sm" style={{ color: "var(--lk-text)" }}>
-                              {getRecentTxLabel(transaction)}
-                            </p>
-                            {walletLabel && transaction.type !== "transfer" ? (
-                              <span
-                                className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                                style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
-                              >
-                                {walletLabel}
-                              </span>
-                            ) : null}
-                          </div>
-                          <p className="text-xs truncate text-slate-500 dark:text-slate-400">
-                            {transaction.note || "Tanpa catatan"}
-                          </p>
-                          <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                            {formatDateLabel(transaction.transaction_date)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p
-                        className="text-sm font-semibold tabular-nums shrink-0"
-                        style={{
-                          color:
-                            transaction.type === "income"
-                              ? "var(--lk-income)"
-                              : transaction.type === "expense"
-                                ? "var(--lk-expense)"
-                                : "var(--lk-text)",
-                        }}
-                      >
-                        {transaction.type === "income"
-                          ? "+"
-                          : transaction.type === "expense"
-                            ? "-"
-                            : transaction.type === "adjustment"
-                              ? Number(transaction.amount) < 0
-                                ? "-"
-                                : "+"
-                              : ""}
-                        <CurrencyAmount amountIDR={Number(transaction.amount)} absolute />
-                      </p>
-                    </Link>
-                  </SwipeableRow>
-                );
-              })}
-            </div>
-          )}
-        </InteractiveDotPanel>
       </MaskedAmountProvider>
     </AppShell>
   );

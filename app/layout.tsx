@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const inter = Inter({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-sans",
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
   display: "swap",
 });
 import IdleSessionGuard from "@/components/auth/idle-session-guard";
@@ -49,8 +51,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7faf8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0f0d" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#111412" },
   ],
 };
 
@@ -62,7 +64,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
+    <html lang="id" className={`${plusJakarta.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -79,7 +81,7 @@ export default function RootLayout({
                     document.documentElement.style.colorScheme = "light";
                   }
 
-                  var themeColor = isDark ? "#0a0f0d" : "#f7faf8";
+                  var themeColor = isDark ? "#111412" : "#f6f7f4";
                   var metas = document.querySelectorAll('meta[name="theme-color"]');
                   if (metas.length) {
                     for (var i = 0; i < metas.length; i++) {
@@ -112,7 +114,7 @@ export default function RootLayout({
           <ToastQueryListener />
         </Suspense>
         {children}
-        <Toaster position="bottom-center" offset={24} mobileOffset={{ bottom: 114, left: 16, right: 16 }} toastOptions={{ style: { background: 'var(--lk-surface)', color: 'var(--lk-text)', border: '1px solid var(--lk-border)' } }} />
+        <Toaster position="bottom-center" offset={24} mobileOffset={{ bottom: 96, left: 16, right: 16 }} toastOptions={{ style: { background: 'var(--lk-surface)', color: 'var(--lk-text)', border: '1px solid var(--lk-border)' } }} />
       </body>
     </html>
   );

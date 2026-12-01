@@ -6,6 +6,8 @@ import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
 import QuickAddTemplateCard from "@/components/quick-add/quick-add-template-card";
 import QuickAddConfirmationModal from "@/components/quick-add/quick-add-confirmation-modal";
 import QuickAddToast from "@/components/quick-add/quick-add-toast";
+import CurrencyAmount from "@/components/ui/currency-amount";
+import TemplateIcon from "@/components/quick-add/template-icon";
 import type { QuickAddTemplate } from "@/lib/transactions/quick-add";
 import { isDateValue } from "@/lib/utils/date";
 
@@ -52,8 +54,8 @@ export default function QuickAddTransaction({
     message: "Transaksi berhasil ditambahkan",
   });
 
-  const mobileTemplates = templates.slice(0, 4);
-  const desktopTemplates = templates.slice(0, 6);
+  const mobileTemplates = templates.slice(0, 6);
+  const desktopTemplates = templates.slice(0, sidebar ? 4 : 6);
   const normalizedDate = isDateValue(selectedDate) ? selectedDate : today;
 
   const openConfirmation = (template: QuickAddTemplate) => {
@@ -107,69 +109,126 @@ export default function QuickAddTransaction({
   };
 
   return (
-    <InteractiveDotPanel className="section-card">
-      <div className="flex w-full items-center justify-between gap-3 text-left">
-        <div>
-          <h2 className={sidebar ? "text-base font-semibold" : "text-xl font-semibold"}>Tambah Cepat</h2>
-          <p className={sidebar ? "text-xs mt-0.5" : "text-sm"} style={{ color: "var(--lk-text-muted)" }}>
-            {sidebar ? "Catat 1 klik dari template favorit." : "Catat transaksi dari template yang sudah kamu siapkan."}
-          </p>
+    <>
+      {/* Mobile / Tablet: Sleek horizontal quick-add chip strip matching Stitch V2 */}
+      <section className="lg:hidden space-y-2" aria-label="Tambah cepat dari template">
+        <div className="flex items-center justify-between px-0.5">
+          <h2
+            className="text-[11px] font-semibold uppercase tracking-[0.06em]"
+            style={{ color: "var(--lk-text-faint)" }}
+          >
+            Tambah cepat
+          </h2>
+          <Link
+            href="/settings/templates"
+            className="text-xs font-medium hover:underline underline-offset-4"
+            style={{ color: "var(--lk-primary-light)" }}
+          >
+            {templates.length > 0 ? "Ketuk untuk catat" : "Kelola"}
+          </Link>
         </div>
-        <Link
-          href="/settings/templates"
-          className="shrink-0 text-xs font-semibold hover:underline underline-offset-4"
-          style={{ color: "var(--lk-primary-light)" }}
-        >
-          Kelola
-        </Link>
-      </div>
-      <div className={sidebar ? "mt-3 pt-3 border-t border-[color:var(--stroke)]" : "mt-4 border-t border-[color:var(--stroke)] pt-4"}>
-        {templates.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl py-5 px-3 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px dashed var(--lk-border)" }}>
-            <div>
-              <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>Belum ada template</p>
-              <p className="mt-0.5 text-xs max-w-[220px]" style={{ color: "var(--lk-text-muted)" }}>
-                Buat template untuk catat transaksi rutin dengan satu ketuk.
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          {mobileTemplates.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              onClick={() => openConfirmation(template)}
+              className="compact-header-control inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors hover:bg-[var(--lk-surface-hover)] active:scale-[0.98]"
+              style={{
+                backgroundColor: "var(--lk-surface)",
+                borderColor: "var(--lk-border)",
+                color: "var(--lk-text)",
+              }}
+            >
+              <TemplateIcon
+                icon={template.icon}
+                color={template.color}
+                size={13}
+                className="h-5 w-5 rounded-full"
+              />
+              <span className="truncate max-w-[130px]">{template.name}</span>
+              {template.amount ? (
+                <span className="figure font-semibold" style={{ color: "var(--lk-text-muted)" }}>
+                  <CurrencyAmount amountIDR={template.amount} compact />
+                </span>
+              ) : null}
+            </button>
+          ))}
+          <Link
+            href="/settings/templates"
+            className="compact-header-control inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98]"
+            style={{
+              backgroundColor: "var(--lk-primary-dim)",
+              borderColor: "color-mix(in srgb, var(--lk-primary) 22%, transparent)",
+              color: "var(--lk-primary)",
+            }}
+          >
+            <span>{templates.length > 0 ? "+ Kelola" : "+ Buat template cepat"}</span>
+          </Link>
+        </div>
+        {feedbackMessage ? (
+          <p role="status" className="text-xs px-0.5 text-[var(--lk-text-muted)]">{feedbackMessage}</p>
+        ) : null}
+      </section>
+
+      {/* Desktop: Unified Bento Card */}
+      <InteractiveDotPanel className="hidden lg:flex lg:flex-col section-card h-full justify-between">
+        <div>
+          <div className="flex w-full items-center justify-between gap-3 text-left">
+            <div className="min-w-0">
+              <h2 className="text-base font-medium">Tambah cepat</h2>
+              <p className="text-xs mt-0.5 truncate" style={{ color: "var(--lk-text-muted)" }}>
+                {sidebar ? "Pintasan catat 1-ketuk" : "Catat transaksi dari template favorit"}
               </p>
             </div>
             <Link
               href="/settings/templates"
-              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80"
-              style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+              className="shrink-0 text-[13px] font-medium hover:underline underline-offset-4"
+              style={{ color: "var(--lk-primary-light)" }}
             >
-              + Buat Template Pertama
+              Kelola
             </Link>
           </div>
-
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3 lg:hidden">
-              {mobileTemplates.map((template) => (
-                <QuickAddTemplateCard
-                  key={template.id}
-                  template={template}
-                  variant="compact"
-                  className="min-w-0"
-                  onSelect={openConfirmation}
-                />
-              ))}
-            </div>
-            <div className={sidebar ? "hidden lg:grid lg:grid-cols-1 gap-2" : "hidden grid-cols-2 gap-2 lg:grid"}>
-              {desktopTemplates.map((template) => (
-                <QuickAddTemplateCard
-                  key={template.id}
-                  template={template}
-                  variant="default"
-                  onSelect={openConfirmation}
-                />
-              ))}
-            </div>
-          </>
-        )}
-        {feedbackMessage ? (
-          <p role="status" className="mt-2 text-sm text-[var(--lk-text-muted)]">{feedbackMessage}</p>
-        ) : null}
-      </div>
+          <div className={sidebar ? "mt-3 pt-3 border-t border-[color:var(--stroke)]" : "mt-3.5 border-t border-[color:var(--stroke)] pt-3.5"}>
+            {templates.length === 0 ? (
+              <div
+                className="flex flex-col items-center justify-center gap-2.5 rounded-xl py-6 px-4 text-center"
+                style={{ backgroundColor: "var(--lk-surface-raised)", border: "1px dashed var(--lk-border-strong)" }}
+              >
+                <div>
+                  <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>Belum ada template</p>
+                  <p className="mt-0.5 text-xs max-w-[220px]" style={{ color: "var(--lk-text-muted)" }}>
+                    Simpan transaksi rutin agar catat cukup satu ketuk
+                  </p>
+                </div>
+                <Link
+                  href="/settings/templates"
+                  className="btn-secondary inline-flex items-center gap-2 px-4 text-xs"
+                  style={{ minHeight: "36px", height: "36px" }}
+                >
+                  Buat template pertama
+                </Link>
+              </div>
+            ) : (
+              <div className={sidebar ? "grid grid-cols-2 gap-2" : "grid grid-cols-2 gap-2.5"}>
+                {desktopTemplates.map((template) => (
+                  <QuickAddTemplateCard
+                    key={template.id}
+                    template={template}
+                    variant={sidebar ? "compact" : "default"}
+                    className="min-w-0"
+                    onSelect={openConfirmation}
+                  />
+                ))}
+              </div>
+            )}
+            {feedbackMessage ? (
+              <p role="status" className="mt-2 text-sm text-[var(--lk-text-muted)]">{feedbackMessage}</p>
+            ) : null}
+          </div>
+        </div>
+      </InteractiveDotPanel>
 
       <QuickAddConfirmationModal
         isOpen={isConfirmOpen}
@@ -195,6 +254,6 @@ export default function QuickAddTransaction({
         }
         isUndoPending={isUndoPending}
       />
-    </InteractiveDotPanel>
+    </>
   );
 }

@@ -60,43 +60,26 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main
       className="flex min-h-screen min-h-svh min-h-dvh items-center justify-center p-4"
-      style={{
-        background: "radial-gradient(ellipse 80% 60% at 50% -10%, rgba(15,118,110,0.18) 0%, transparent 60%), var(--lk-bg)",
-        position: "relative",
-        overflow: "hidden",
-      }}
+      style={{ backgroundColor: "var(--lk-bg)" }}
     >
-      {/* Subtle grid pattern overlay */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: "linear-gradient(var(--lk-border) 1px, transparent 1px), linear-gradient(90deg, var(--lk-border) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-          opacity: 0.25,
-          pointerEvents: "none",
-        }}
-      />
-
-      <div className="w-full max-w-[420px]" style={{ position: "relative", zIndex: 1 }}>
+      <div className="w-full max-w-[420px]">
         {/* Logo */}
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex justify-center">
-            <BrandLogo size={58} className="rounded-2xl shadow-xl shadow-emerald-950/40" />
+            <BrandLogo size={56} />
           </div>
-          <h1 className="text-2xl font-bold" style={{ color: "var(--lk-text)", fontFamily: "var(--font-display, inherit)" }}>Finance Journal</h1>
+          <h1 className="text-2xl font-medium" style={{ color: "var(--lk-text)", fontFamily: "var(--font-display, inherit)" }}>Finance Journal</h1>
           <p className="mt-1.5 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Masuk ke akun kamu
           </p>
         </div>
 
         <div
-          className="rounded-2xl p-7 shadow-xl"
+          className="rounded-2xl p-7"
           style={{
             backgroundColor: "var(--lk-surface)",
-            border: "1px solid var(--lk-border-strong)",
-            backdropFilter: "blur(8px)",
+            border: "1px solid var(--lk-border)",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
           }}
         >
           {params?.message && (
@@ -121,8 +104,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <input type="hidden" name="next" value={nextPath} />
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text-muted)" }}>
-                Alamat Email
+              <label htmlFor="email" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Alamat email
               </label>
               <input
                 aria-label="Alamat email"
@@ -138,14 +121,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="password" className="text-xs font-semibold" style={{ color: "var(--lk-text-muted)" }}>
-                  Kata Sandi
+                <label htmlFor="password" className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                  Kata sandi
                 </label>
               </div>
               <PasswordInput />
             </div>
 
-            <SubmitButton className="btn-primary mt-1 w-full py-2.5 text-sm font-semibold rounded-xl" pendingText="Memeriksa...">
+            <SubmitButton className="btn-primary mt-1 w-full py-2.5 text-sm font-medium rounded-xl" pendingText="Memeriksa...">
               Masuk
             </SubmitButton>
           </form>
@@ -154,15 +137,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Belum punya akun?{" "}
             <Link
               href={`/signup?next=${encodeURIComponent(nextPath)}`}
-              className="font-semibold hover:underline"
+              className="font-medium hover:underline"
               style={{ color: "var(--lk-primary-light)" }}
             >
-              Daftar Sekarang
+              Daftar
             </Link>
           </p>
         </div>
 
-        <p className="mt-4 text-center text-[11px]" style={{ color: "var(--lk-text-faint)" }}>
+        <p className="mt-4 text-center text-xs figure" style={{ color: "var(--lk-text-faint)" }}>
           Finance Journal · v0.1.0
         </p>
       </div>

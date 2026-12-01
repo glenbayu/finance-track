@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Repeat } from "lucide-react";
+import { Plus, Repeat } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
 import RecurringManager, { type RecurringRow } from "@/components/recurring/recurring-manager";
 import { requireUser } from "@/lib/supabase/auth";
@@ -97,11 +97,12 @@ export default async function RecurringPage() {
       maxWidth="7xl"
       eyebrow="Jadwal & Pengingat"
       heroIcon={<Repeat size={19} strokeWidth={2.2} />}
-      title="Tagihan & Transaksi Rutin"
+      title="Tagihan dan transaksi rutin"
       description="Kelola langganan, tagihan bulanan, serta pemasukan tetap dan catat 1-klik saat jatuh tempo."
       headerActions={
-        <Link href="/transactions/new" className="btn-primary h-10 px-5">
-          + Transaksi
+        <Link href="/transactions/new" className="btn-primary h-9 rounded-xl px-4 gap-1.5 text-sm font-medium shadow-xs">
+          <Plus size={16} />
+          Catat transaksi
         </Link>
       }
     >

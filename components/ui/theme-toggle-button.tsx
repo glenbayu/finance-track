@@ -38,7 +38,7 @@ function getServerThemeSnapshot(): Theme {
 }
 
 function syncThemeColorMeta(isDark: boolean) {
-  const color = isDark ? "#0a0f0d" : "#f7faf8";
+  const color = isDark ? "#111412" : "#f6f7f4";
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   if (metas.length > 0) {
     metas.forEach((meta) => meta.setAttribute("content", color));
@@ -80,9 +80,9 @@ export default function ThemeToggleButton({
 
   const isDark = theme === "dark";
   const currentLabel = isDark ? "Gelap" : "Terang";
-  const actionLabel = isDark ? "Mode Terang" : "Mode Gelap";
+  const actionLabel = isDark ? "Mode terang" : "Mode gelap";
 
-  // ── Dual-Icon Capsule Switch (100% symmetric geometry) ──
+  // Dual-icon capsule switch (symmetric geometry)
   if (variant === "switch" || variant === "segmented") {
     return (
       <button
@@ -99,11 +99,9 @@ export default function ThemeToggleButton({
           width: "58px",
           height: "32px",
           borderRadius: "9999px",
-          border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.10)",
-          backgroundColor: isDark ? "var(--lk-surface-raised)" : "#f1f5f9",
-          boxShadow: isDark
-            ? "inset 0 1px 2px rgba(0,0,0,0.3)"
-            : "inset 0 1px 2px rgba(0,0,0,0.06)",
+          border: "1px solid var(--lk-border-strong)",
+          backgroundColor: "var(--lk-surface-raised)",
+          boxShadow: "none",
           padding: "3px",
           cursor: "pointer",
           flexShrink: 0,
@@ -112,7 +110,7 @@ export default function ThemeToggleButton({
           transition: "background-color 240ms ease, border-color 240ms ease",
         }}
       >
-        {/* Slot Left (Sun) — 26x26 */}
+        {/* Slot left (Sun), 26x26 */}
         <span
           style={{
             display: "flex",
@@ -120,17 +118,17 @@ export default function ThemeToggleButton({
             justifyContent: "center",
             width: "26px",
             height: "26px",
-            color: isDark ? "var(--lk-text-faint)" : "transparent",
+            color: isDark ? "var(--lk-text-muted)" : "transparent",
             transition: "color 180ms ease",
             pointerEvents: "none",
             flexShrink: 0,
           }}
           aria-hidden="true"
         >
-          <Sun size={14} strokeWidth={2.2} />
+          <Sun size={14} />
         </span>
 
-        {/* Slot Right (Moon) — 26x26 */}
+        {/* Slot right (Moon), 26x26 */}
         <span
           style={{
             display: "flex",
@@ -138,17 +136,17 @@ export default function ThemeToggleButton({
             justifyContent: "center",
             width: "26px",
             height: "26px",
-            color: isDark ? "transparent" : "#94a3b8",
+            color: isDark ? "transparent" : "var(--lk-text-muted)",
             transition: "color 180ms ease",
             pointerEvents: "none",
             flexShrink: 0,
           }}
           aria-hidden="true"
         >
-          <Moon size={13} strokeWidth={2.2} />
+          <Moon size={13} />
         </span>
 
-        {/* Sliding Active Colored Knob (26x26, slides 26px) */}
+        {/* Sliding active knob (26x26, slides 26px) */}
         <span
           style={{
             position: "absolute",
@@ -160,11 +158,9 @@ export default function ThemeToggleButton({
             width: "26px",
             height: "26px",
             borderRadius: "50%",
-            backgroundColor: isDark ? "var(--lk-primary)" : "#d97706",
-            color: "#ffffff",
-            boxShadow: isDark
-              ? "0 2px 6px rgba(16, 185, 129, 0.38), 0 1px 2px rgba(0,0,0,0.25)"
-              : "0 2px 6px rgba(217, 119, 6, 0.35), 0 1px 2px rgba(0,0,0,0.12)",
+            backgroundColor: "var(--lk-surface)",
+            color: "var(--lk-text)",
+            boxShadow: "0 0 0 1px var(--lk-border-strong)",
             transform: isDark ? "translateX(26px)" : "translateX(0)",
             transition: "transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms ease",
             pointerEvents: "none",
@@ -172,16 +168,16 @@ export default function ThemeToggleButton({
           aria-hidden="true"
         >
           {isDark ? (
-            <Moon size={13} strokeWidth={2.4} />
+            <Moon size={13} />
           ) : (
-            <Sun size={14} strokeWidth={2.4} />
+            <Sun size={14} />
           )}
         </span>
       </button>
     );
   }
 
-  // ── Default pill button ──
+  // Default pill button
   return (
     <button
       type="button"

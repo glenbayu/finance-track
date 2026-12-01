@@ -50,11 +50,11 @@ export default function Dialog({ isOpen, onClose, title, description, children, 
         style={{ backgroundColor: "var(--lk-border-strong)" }}
         aria-hidden="true"
       />
-      <h2 id={titleId} tabIndex={-1} className="pr-12 text-lg font-semibold">{title}</h2>
+      <h2 id={titleId} tabIndex={-1} className="pr-12 text-lg font-medium">{title}</h2>
       {description && <div id={descriptionId} className="mt-2 text-sm text-[var(--lk-text-muted)]">{description}</div>}
       <div className="mt-5 sm:mt-6">{children}</div>
       <button type="button" onClick={onClose} disabled={closeDisabled} className="dialog-close" aria-label="Tutup dialog" title="Tutup">
-        <X size={20} aria-hidden="true" />
+        <X size={16} aria-hidden="true" />
       </button>
     </dialog>, document.body,
   );

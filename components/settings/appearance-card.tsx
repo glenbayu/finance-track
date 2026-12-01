@@ -12,7 +12,7 @@ export default function AppearanceCard({ flat = false }: AppearanceCardProps) {
 
   const content = (
     <div
-      className={flat ? "" : "overflow-hidden rounded-lg shadow-sm"}
+      className={flat ? "" : "overflow-hidden rounded-lg"}
       style={
         !flat
           ? { backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }
@@ -23,16 +23,16 @@ export default function AppearanceCard({ flat = false }: AppearanceCardProps) {
       <div className="settings-preference-row flex items-center justify-between gap-4 p-4">
         <div className="min-w-0">
           <p className="text-[15px] font-medium" style={{ color: "var(--lk-text)" }}>
-            Sembunyikan Nominal
+            Sembunyikan nominal
           </p>
           <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
-            Nominal dan grafik disamarkan. Nilai dalam formulir tetap terlihat saat diedit.
+            Nominal dan grafik disamarkan. Nilai dalam formulir tetap terlihat saat diedit
           </p>
         </div>
         <button
           type="button"
           onClick={toggleHiddenByDefault}
-          className="shrink-0 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors hover:opacity-80"
+          className="shrink-0 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:opacity-80"
           style={{
             backgroundColor: isHiddenByDefault ? "var(--lk-income-dim)" : "var(--lk-surface-hover)",
             color: isHiddenByDefault ? "var(--lk-income)" : "var(--lk-text)",
@@ -52,10 +52,10 @@ export default function AppearanceCard({ flat = false }: AppearanceCardProps) {
   return (
     <section>
       <h3
-        className="mb-2 px-4 text-[13px] font-semibold tracking-wider uppercase"
+        className="mb-2 px-4 text-xs font-medium"
         style={{ color: "var(--lk-text-muted)" }}
       >
-        Privasi Saldo
+        Privasi saldo
       </h3>
       {content}
     </section>

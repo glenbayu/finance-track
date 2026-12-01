@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Target } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import MaskedCurrencyAmount from "@/components/ui/masked-currency-amount";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 import type { DashboardBudgetSummary } from "@/lib/budgets/summary";
@@ -14,18 +14,18 @@ type BudgetProgressWidgetProps = {
 
 function getBarColor(tone: "safe" | "warn" | "danger") {
   if (tone === "danger") return "var(--lk-expense)";
-  if (tone === "warn") return "#f59e0b";
-  return "var(--lk-income)";
+  if (tone === "warn") return "var(--lk-amber)";
+  return "var(--lk-primary)";
 }
 
-function getBadgeClasses(tone: "safe" | "warn" | "danger") {
+function getBadgeStyle(tone: "safe" | "warn" | "danger") {
   if (tone === "danger") {
-    return "bg-rose-500/12 text-rose-700 dark:text-rose-300";
+    return { backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" };
   }
   if (tone === "warn") {
-    return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
+    return { backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" };
   }
-  return "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+  return { backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" };
 }
 
 export default function BudgetProgressWidget({
@@ -42,66 +42,60 @@ export default function BudgetProgressWidget({
   return (
     <div className="section-card flex h-full flex-col justify-between">
       <div>
-        <div className="mb-3.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
-            >
-              <Target size={16} />
-            </span>
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-semibold" style={{ color: "var(--lk-text)" }}>
-                Progress Anggaran
-              </h2>
-              <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                Realisasi limit bulan {monthLabel}
-              </p>
-            </div>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-medium" style={{ color: "var(--lk-text)" }}>
+              Progres anggaran
+            </h2>
+            <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
+              Realisasi limit bulan {monthLabel}
+            </p>
           </div>
 
           <Link
             href={budgetHref}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline underline-offset-4"
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium hover:underline underline-offset-4"
             style={{ color: "var(--lk-primary-light)" }}
           >
             {hasBudgets ? "Kelola" : "Atur"}
-            <ChevronRight size={14} />
+            <ChevronRight size={16} />
           </Link>
         </div>
 
         {!hasBudgets ? (
           <div
             className="rounded-xl border border-dashed p-5 text-center"
-            style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-bg)" }}
+            style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-surface-raised)" }}
           >
-            <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+            <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
               Belum ada anggaran bulan ini
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs" style={{ color: "var(--lk-text-muted)" }}>
-              Pasang target pengeluaran per kategori agar pemakaian bulananmu terpantau langsung di Ringkasan.
+              Pasang target pengeluaran per kategori agar pemakaian bulananmu terpantau langsung di Ringkasan
             </p>
             <Link
               href={budgetHref}
-              className="btn-primary mt-4 inline-flex h-9 items-center px-4 text-xs font-semibold"
+              className="btn-secondary mt-4 inline-flex h-9 items-center gap-2 px-4"
               style={{ minHeight: "36px" }}
             >
-              + Atur Anggaran
+              <Plus size={16} />
+              Atur anggaran
             </Link>
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {/* Overall Progress Summary */}
             <div
-              className="rounded-xl border p-3.5"
-              style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}
+              className="rounded-xl border p-4"
+              style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium" style={{ color: "var(--lk-text-muted)" }}>
-                  Total Terpakai
+                <span style={{ color: "var(--lk-text-muted)" }}>
+                  Total terpakai
                 </span>
                 <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${getBadgeClasses(summary.overallTone)}`}
+                  className="inline-flex items-center px-2 py-0.5 text-xs font-medium figure"
+                  style={{ borderRadius: "var(--lk-radius-tag)", ...getBadgeStyle(summary.overallTone) }}
                 >
                   {Math.round(summary.overallPct)}%
                   {summary.overBudgetCount > 0 ? ` • ${summary.overBudgetCount} lewat` : ""}
@@ -109,20 +103,20 @@ export default function BudgetProgressWidget({
               </div>
 
               <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                <div className="text-base font-bold tabular-nums" style={{ color: "var(--lk-text)" }}>
+                <div className="text-base figure" style={{ color: "var(--lk-text)" }}>
                   <MaskedCurrencyAmount amountIDR={summary.totalSpent} showToggle={false} />
                 </div>
-                <div className="text-xs font-medium tabular-nums" style={{ color: "var(--lk-text-muted)" }}>
+                <div className="text-xs figure" style={{ color: "var(--lk-text-muted)" }}>
                   dari <MaskedCurrencyAmount amountIDR={summary.totalBudget} showToggle={false} />
                 </div>
               </div>
 
               <div
-                className="mt-2.5 h-2 w-full overflow-hidden rounded-full"
-                style={{ backgroundColor: "var(--lk-border)" }}
+                className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: "var(--lk-surface-hover)" }}
               >
                 <div
-                  className="h-full rounded-full transition-all duration-500"
+                  className="h-full rounded-full transition-[width] duration-200"
                   style={{
                     width: `${overallClamped}%`,
                     backgroundColor: getBarColor(summary.overallTone),
@@ -132,33 +126,33 @@ export default function BudgetProgressWidget({
             </div>
 
             {/* Top Categories Near/Over Budget */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {visibleItems.map((item) => {
-                const visuals = getCategoryVisuals(item.categoryName, "expense", 14);
+                const visuals = getCategoryVisuals(item.categoryName, "expense", 16);
                 const clamped = Math.min(100, Math.max(0, item.usedPct));
                 return (
                   <Link
                     key={item.id}
                     href={budgetHref}
-                    className="block rounded-xl p-2 -mx-2 transition-colors hover:bg-[var(--lk-surface-hover)]"
+                    className="block rounded-lg p-2 -mx-2 transition-colors hover:bg-[var(--lk-surface-hover)]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${visuals.bg}`}>
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${visuals.bg}`}>
                           {visuals.icon}
                         </div>
-                        <span className="truncate text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                        <span className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                           {item.categoryName}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                      <div className="flex items-center gap-2 shrink-0 text-xs figure">
                         <span style={{ color: "var(--lk-text-muted)" }}>
                           <MaskedCurrencyAmount amountIDR={item.spentAmount} showToggle={false} />
                           {" / "}
                           <MaskedCurrencyAmount amountIDR={item.budgetAmount} showToggle={false} />
                         </span>
                         <span
-                          className="min-w-[2.5rem] text-right font-bold"
+                          className="min-w-[2.5rem] text-right font-medium"
                           style={{ color: item.tone === "danger" ? "var(--lk-expense)" : "var(--lk-text)" }}
                         >
                           {Math.round(item.usedPct)}%
@@ -167,10 +161,10 @@ export default function BudgetProgressWidget({
                     </div>
                     <div
                       className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
-                      style={{ backgroundColor: "var(--lk-border)" }}
+                      style={{ backgroundColor: "var(--lk-surface-raised)" }}
                     >
                       <div
-                        className="h-full rounded-full transition-all duration-500"
+                        className="h-full rounded-full transition-[width] duration-200"
                         style={{
                           width: `${clamped}%`,
                           backgroundColor: getBarColor(item.tone),
@@ -186,10 +180,10 @@ export default function BudgetProgressWidget({
       </div>
 
       {hiddenCount > 0 ? (
-        <div className="mt-3 pt-2.5 border-t text-center" style={{ borderColor: "var(--lk-border)" }}>
+        <div className="mt-3 pt-2 border-t text-center" style={{ borderColor: "var(--lk-border)" }}>
           <Link
             href={budgetHref}
-            className="text-xs font-semibold hover:underline underline-offset-4"
+            className="text-xs font-medium hover:underline underline-offset-4"
             style={{ color: "var(--lk-text-muted)" }}
           >
             +{hiddenCount} kategori anggaran lainnya

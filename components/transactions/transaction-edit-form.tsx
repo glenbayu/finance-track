@@ -4,8 +4,6 @@ import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   ArrowLeftRight,
   Copy,
   Settings2,
@@ -61,51 +59,23 @@ function formatRupiahInput(value: string) {
 const TYPE_CONFIG = {
   expense: {
     label: "Pengeluaran",
-    Icon: ArrowDownLeft,
-    badge: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/40",
-    capsule: "bg-rose-600 dark:bg-rose-600 text-white shadow-sm",
-    amountColor: "text-rose-600 dark:text-rose-400",
-    placeholderColor: "placeholder:text-rose-300/40 dark:placeholder:text-rose-800/30",
-    prefix: "-",
-    submitClass: "bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-rose-600/20",
-    chipSelected:
-      "border-rose-400 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
+    dotColor: "var(--lk-expense)",
+    prefix: "\u2212",
   },
   income: {
     label: "Pemasukan",
-    Icon: ArrowUpRight,
-    badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40",
-    capsule: "bg-emerald-600 dark:bg-emerald-600 text-white shadow-sm",
-    amountColor: "text-emerald-600 dark:text-emerald-400",
-    placeholderColor: "placeholder:text-emerald-300/40 dark:placeholder:text-emerald-800/30",
+    dotColor: "var(--lk-income)",
     prefix: "+",
-    submitClass: "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-emerald-600/20",
-    chipSelected:
-      "border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
   },
   transfer: {
     label: "Transfer",
-    Icon: ArrowLeftRight,
-    badge: "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40",
-    capsule: "bg-blue-600 dark:bg-blue-600 text-white shadow-sm",
-    amountColor: "text-blue-600 dark:text-blue-400",
-    placeholderColor: "placeholder:text-blue-300/40 dark:placeholder:text-blue-800/30",
-    prefix: "⇄",
-    submitClass: "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-blue-500/20",
-    chipSelected:
-      "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950/50 dark:text-blue-300",
+    dotColor: "var(--lk-text-muted)",
+    prefix: "",
   },
   adjustment: {
     label: "Penyesuaian",
-    Icon: Settings2,
-    badge: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40",
-    capsule: "bg-amber-600 dark:bg-amber-600 text-white shadow-sm",
-    amountColor: "text-amber-600 dark:text-amber-400",
-    placeholderColor: "placeholder:text-amber-300/40 dark:placeholder:text-amber-800/30",
-    prefix: "±",
-    submitClass: "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-amber-600/20",
-    chipSelected:
-      "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
+    dotColor: "var(--lk-amber)",
+    prefix: "\u00b1",
   },
 } as const;
 
@@ -133,7 +103,7 @@ function Field({
       <div className="mb-1.5 flex h-7 items-center justify-between gap-2">
         <label
           htmlFor={htmlFor}
-          className="text-xs font-semibold leading-none"
+          className="text-xs font-medium leading-none"
           style={{ color: "var(--lk-text-muted)" }}
         >
           {label}
@@ -214,7 +184,7 @@ export default function TransactionEditForm({
   else if (needsCategory && !categoryId) missingHint = "Pilih kategori dulu";
   else if (isTransfer && !effectiveDestination) missingHint = "Pilih dompet tujuan dulu";
   const canSubmit = !missingHint;
-  const submitLabel = missingHint ?? "Simpan Perubahan";
+  const submitLabel = missingHint ?? "Simpan perubahan";
 
   const setDateOffset = (daysAgo: number) => {
     setTransactionDate(getDateDaysAgo(daysAgo));
@@ -235,7 +205,7 @@ export default function TransactionEditForm({
   };
 
   return (
-    <div className="mt-4 space-y-4 pb-20 lg:pb-0">
+    <div className="space-y-4 pb-16 lg:pb-4">
       <form action={action} className="transaction-entry space-y-4">
         <input type="hidden" name="id" value={transaction.id} />
         <input type="hidden" name="type" value={type} />
@@ -250,43 +220,37 @@ export default function TransactionEditForm({
           value={isNegativeAdjustment ? String(-Math.abs(amountValue)) : amountDigits}
         />
 
-        {/* ── CARD 1: HERO AMOUNT & TYPE SWITCHER ── */}
-        <div
-          className="rounded-2xl border p-4 sm:p-6 shadow-sm transition-all"
-          style={{
-            backgroundColor: "var(--lk-surface)",
-            borderColor: "var(--lk-border)",
-          }}
-        >
+        {/* ── CARD 1: TYPE SWITCHER & FOREST EMERALD HERO AMOUNT ── */}
+        <div className="space-y-4">
           {/* Segmented Type Switcher */}
           {!isAdjustment ? (
             <div
-              className="relative rounded-2xl p-1 border transition-colors mb-5"
+              className="relative rounded-2xl p-1 border transition-colors"
               style={{
-                backgroundColor: "var(--lk-surface-raised)",
+                backgroundColor: "var(--lk-surface)",
                 borderColor: "var(--lk-border)",
               }}
             >
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333%-2px)] rounded-xl ${cfg.capsule} transition-transform duration-200 ease-out`}
+                className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-xl bg-[var(--lk-surface-raised)] shadow-[0_0_0_1px_var(--lk-border-strong)] transition-transform duration-200 ease-out"
                 style={{
                   transform:
                     type === "expense"
                       ? "translateX(0)"
                       : type === "income"
-                        ? "translateX(calc(100% + 4px))"
-                        : "translateX(calc(200% + 8px))",
+                        ? "translateX(100%)"
+                        : "translateX(200%)",
                 }}
               />
               <div className="relative grid grid-cols-3">
                 {(
                   [
-                    { id: "expense", label: "Pengeluaran", Icon: ArrowDownLeft },
-                    { id: "income", label: "Pemasukan", Icon: ArrowUpRight },
-                    { id: "transfer", label: "Transfer", Icon: ArrowLeftRight },
+                    { id: "expense", label: "Pengeluaran" },
+                    { id: "income", label: "Pemasukan" },
+                    { id: "transfer", label: "Transfer" },
                   ] as const
-                ).map(({ id, label, Icon }) => {
+                ).map(({ id, label }) => {
                   const isSelected = type === id;
                   return (
                     <button
@@ -300,130 +264,141 @@ export default function TransactionEditForm({
                         setType(id);
                         if (!hasMatchingCat) setCategoryId("");
                       }}
-                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-colors duration-150 ${isSelected
-                          ? "text-white font-bold"
-                          : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                      className={`relative z-10 flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1 text-[13px] font-medium transition-colors duration-150 ${isSelected
+                          ? "text-[var(--lk-text)] font-semibold"
+                          : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                         }`}
                     >
-                      <Icon size={15} className="shrink-0" />
-                      <span className="truncate">{label}</span>
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full max-[399px]:hidden"
+                        style={{ backgroundColor: TYPE_CONFIG[id].dotColor }}
+                        aria-hidden="true"
+                      />
+                      <span>{label}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 px-4 py-3 mb-5">
-              <Settings2 size={18} className="text-amber-600 dark:text-amber-400" />
-              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+            <div className="flex items-center gap-3 rounded-2xl border border-[var(--lk-border-strong)] bg-[var(--lk-amber-bg)] px-4 py-3">
+              <Settings2 size={18} style={{ color: "var(--lk-amber)" }} />
+              <span className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                 Penyesuaian saldo · tipe transaksi tidak dapat diubah
               </span>
             </div>
           )}
 
-          {/* Amount Box */}
+          {/* Hero Amount Box — Forest Emerald Gradient matching Stitch V2 */}
           <div
-            className="rounded-2xl border p-4 sm:p-5 transition-all text-center"
-            style={{
-              backgroundColor: "var(--lk-surface-raised)",
-              borderColor: "var(--lk-border)",
-            }}
+            className="lk-hero-balance cursor-text"
             onClick={() => amountInputRef.current?.focus()}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Nominal Transaksi
-              </span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${cfg.badge}`}>
-                {cfg.label}
-              </span>
-            </div>
+            <div
+              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full opacity-20 blur-2xl"
+              style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
+              aria-hidden="true"
+            />
 
-            <div className="flex items-center justify-center gap-1.5 py-2 cursor-text overflow-hidden">
-              <span className={`text-base sm:text-xl font-bold ${cfg.amountColor} select-none shrink-0 self-center`}>
-                {isAdjustment ? (isNegativeAdjustment ? "-" : "+") : cfg.prefix} Rp
-              </span>
-              <input
-                id="edit-amount"
-                ref={amountInputRef}
-                type="text"
-                inputMode="numeric"
-                placeholder="0"
-                value={amountDisplay}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(/\D/g, "");
-                  setAmountDisplay(formatRupiahInput(raw));
-                }}
-                style={{
-                  width: `${Math.max(amountDisplay.length, 1) + 0.3}ch`,
-                  maxWidth: "65vw",
-                }}
-                className={`amount-hero-input min-w-0 border-none bg-transparent p-0 text-left font-extrabold tabular-nums outline-none focus:outline-none focus:ring-0 transition-colors duration-200 ${cfg.amountColor} ${cfg.placeholderColor}`}
-                required
-              />
-            </div>
-
-            {/* Quick amount steppers and reset button */}
-            <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between gap-1.5">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                {isAdjustment && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsNegativeAdjustment((current) => !current);
-                    }}
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95 transition-all"
-                    style={{ minHeight: "32px" }}
-                  >
-                    {isNegativeAdjustment ? "Ubah ke (+)" : "Ubah ke (-)"}
-                  </button>
-                )}
-                {QUICK_AMOUNTS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleAddAmount(preset.value);
-                    }}
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-95 transition-all"
-                    style={{ minHeight: "32px" }}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+                  Nominal transaksi
+                </span>
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{ backgroundColor: "rgba(255,255,255,0.12)", color: "var(--lk-hero-muted)" }}
+                >
+                  IDR · Rupiah
+                </span>
               </div>
 
-              {hasAmount && (
-                <div className="flex items-center gap-1.5 shrink-0 pl-1.5 border-l border-slate-200 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleClearAmount();
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 active:scale-95 transition-all"
-                    style={{ minHeight: "32px" }}
-                    title="Reset nominal"
-                  >
-                    <RotateCcw size={12} />
-                  </button>
+              <div className="flex items-baseline gap-2 py-2 overflow-hidden">
+                <span className="text-xl sm:text-2xl font-semibold figure select-none shrink-0" style={{ color: "var(--lk-hero-accent)" }}>
+                  {isAdjustment ? (isNegativeAdjustment ? "-" : "+") : cfg.prefix} Rp
+                </span>
+                <input
+                  id="edit-amount"
+                  ref={amountInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={amountDisplay}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/\D/g, "");
+                    setAmountDisplay(formatRupiahInput(raw));
+                  }}
+                  style={{
+                    width: `${Math.max(amountDisplay.length, 1) + 0.5}ch`,
+                    maxWidth: "65vw",
+                  }}
+                  className="amount-hero-input min-w-0 border-none bg-transparent p-0 text-left font-bold figure outline-none focus:outline-none focus:ring-0 transition-colors duration-200 text-white placeholder:text-white/40"
+                  required
+                />
+              </div>
+
+              {/* Quick amount steppers and reset button */}
+              <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 py-0.5">
+                  {isAdjustment && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsNegativeAdjustment((current) => !current);
+                      }}
+                      className="compact-header-control inline-flex shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/25 active:scale-95"
+                      style={{ minHeight: "32px" }}
+                    >
+                      {isNegativeAdjustment ? "Ubah ke (+)" : "Ubah ke (-)"}
+                    </button>
+                  )}
+                  {QUICK_AMOUNTS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAddAmount(preset.value);
+                      }}
+                      className="compact-header-control inline-flex shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20 active:scale-95"
+                      style={{ minHeight: "32px" }}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
-              )}
+
+                {hasAmount && (
+                  <div className="flex items-center shrink-0 pl-2 border-l border-white/15">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleClearAmount();
+                      }}
+                      className="compact-header-control shrink-0 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+                      style={{ minHeight: "32px" }}
+                      title="Reset nominal"
+                    >
+                      <RotateCcw size={12} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
         {/* ── CARD 2: DETAIL TRANSAKSI ── */}
         <div
-          className="rounded-2xl border p-4 sm:p-6 shadow-sm space-y-4"
+          className="rounded-2xl border p-4 sm:p-6 space-y-4 shadow-xs"
           style={{
             backgroundColor: "var(--lk-surface)",
             borderColor: "var(--lk-border)",
           }}
         >
-          <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+          <h3 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
             Detail Transaksi
           </h3>
 
@@ -438,13 +413,13 @@ export default function TransactionEditForm({
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-[var(--lk-text-muted)] flex items-center gap-1.5">
                     <ArrowLeftRight size={13} />
-                    <span>Arah Pemindahan Saldo</span>
+                    <span>Arah pemindahan saldo</span>
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                  <Field label="Dari Dompet (Sumber)" htmlFor="edit-wallet">
+                  <Field label="Dari dompet (sumber)" htmlFor="edit-wallet">
                     <FilterSelect
                       id="edit-wallet"
                       variant="field"
@@ -455,7 +430,7 @@ export default function TransactionEditForm({
                       onChange={setWalletId}
                     />
                   </Field>
-                  <Field label="Ke Dompet (Tujuan)" htmlFor="edit-destination">
+                  <Field label="Ke dompet (tujuan)" htmlFor="edit-destination">
                     <FilterSelect
                       id="edit-destination"
                       variant="field"
@@ -470,27 +445,27 @@ export default function TransactionEditForm({
               </div>
 
               <Field
-                label="Tanggal Transaksi"
+                label="Tanggal transaksi"
                 htmlFor="edit-transfer-date"
                 hint={
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setDateOffset(0)}
-                      className={`text-[11px] px-1 py-0.5 transition-colors ${isToday
-                          ? "font-bold text-teal-600 dark:text-teal-400"
-                          : "font-medium text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                      className={`text-xs px-1 py-0.5 transition-colors ${isToday
+                          ? "font-medium text-[var(--lk-primary)]"
+                          : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                         }`}
                     >
                       Hari ini
                     </button>
-                    <span className="text-slate-300 dark:text-slate-700 text-xs">·</span>
+                    <span className="text-[var(--lk-text-faint)] text-xs">·</span>
                     <button
                       type="button"
                       onClick={() => setDateOffset(1)}
-                      className={`text-[11px] px-1 py-0.5 transition-colors ${isYesterday
-                          ? "font-bold text-teal-600 dark:text-teal-400"
-                          : "font-medium text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                      className={`text-xs px-1 py-0.5 transition-colors ${isYesterday
+                          ? "font-medium text-[var(--lk-primary)]"
+                          : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                         }`}
                     >
                       Kemarin
@@ -511,27 +486,27 @@ export default function TransactionEditForm({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
               <Field
-                label="Tanggal Transaksi"
+                label="Tanggal transaksi"
                 htmlFor="edit-date"
                 hint={
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setDateOffset(0)}
-                      className={`text-[11px] leading-none px-1 py-0.5 transition-colors ${isToday
-                          ? "font-bold text-teal-600 dark:text-teal-400"
-                          : "font-medium text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                      className={`text-xs leading-none px-1 py-0.5 transition-colors ${isToday
+                          ? "font-medium text-[var(--lk-primary)]"
+                          : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                         }`}
                     >
                       Hari ini
                     </button>
-                    <span className="text-slate-300 dark:text-slate-700 text-xs">·</span>
+                    <span className="text-[var(--lk-text-faint)] text-xs">·</span>
                     <button
                       type="button"
                       onClick={() => setDateOffset(1)}
-                      className={`text-[11px] leading-none px-1 py-0.5 transition-colors ${isYesterday
-                          ? "font-bold text-teal-600 dark:text-teal-400"
-                          : "font-medium text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                      className={`text-xs leading-none px-1 py-0.5 transition-colors ${isYesterday
+                          ? "font-medium text-[var(--lk-primary)]"
+                          : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                         }`}
                     >
                       Kemarin
@@ -583,7 +558,7 @@ export default function TransactionEditForm({
               {/* Quick Category Chips */}
               {filteredCategories.length > 0 && (
                 <div className="pt-1">
-                  <p className="text-[11px] font-semibold mb-1.5" style={{ color: "var(--lk-text-faint)" }}>
+                  <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-faint)" }}>
                     Pilihan cepat:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -595,9 +570,9 @@ export default function TransactionEditForm({
                           key={c.id}
                           type="button"
                           onClick={() => setCategoryId(c.id)}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 border ${isSelected
-                              ? `${cfg.chipSelected} shadow-xs font-bold ring-2 ring-current/20`
-                              : "border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700/80"
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors border ${isSelected
+                              ? "border-[var(--lk-border-strong)] bg-[var(--lk-primary-dim)] text-[var(--lk-primary-light)]"
+                              : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text)] hover:border-[var(--lk-border-strong)] hover:bg-[var(--lk-surface-hover)]"
                             }`}
                           style={{ minHeight: "34px" }}
                         >
@@ -613,13 +588,13 @@ export default function TransactionEditForm({
           )}
 
           {/* Catatan */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60">
+          <div className="pt-2 border-t border-[var(--lk-border)]">
             <Field
               label="Catatan (Opsional)"
               htmlFor="edit-note"
               hint={
                 <span
-                  className={`text-[11px] font-semibold tabular-nums transition-colors ${noteText.length >= NOTE_MAX_LENGTH * 0.9 ? "text-rose-500" : "text-slate-400"
+                  className={`text-xs figure transition-colors ${noteText.length >= NOTE_MAX_LENGTH * 0.9 ? "text-[var(--lk-expense)]" : "text-[var(--lk-text-faint)]"
                     }`}
                 >
                   {noteText.length}/{NOTE_MAX_LENGTH}
@@ -644,15 +619,15 @@ export default function TransactionEditForm({
         <div className="space-y-2.5 pt-2">
           {/* Primary Submit Button */}
           <SubmitButton
-            className={`w-full rounded-2xl py-3.5 px-4 text-sm sm:text-base font-bold shadow-md transition-all duration-200 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.99] disabled:pointer-events-none disabled:bg-[color:var(--lk-surface-raised)] disabled:text-[color:var(--lk-text-faint)] disabled:shadow-none ${cfg.submitClass}`}
+            className="w-full rounded-xl py-3 px-4 text-sm font-medium bg-[var(--lk-primary)] text-[var(--lk-primary-ink)] transition-colors duration-150 hover:bg-[var(--lk-primary-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lk-focus)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:bg-[color:var(--lk-surface-raised)] disabled:text-[color:var(--lk-text-faint)]"
             disabled={!canSubmit}
             pendingText="Menyimpan perubahan..."
           >
             {canSubmit ? (
               <span className="flex items-center justify-center gap-2">
-                <span>Simpan Perubahan</span>
-                <span className="font-mono text-xs sm:text-sm opacity-90 font-medium">
-                  ({cfg.prefix}Rp {amountDisplay})
+                <span>Simpan perubahan</span>
+                <span className="figure text-xs sm:text-sm opacity-90 font-medium">
+                  ({isAdjustment ? (isNegativeAdjustment ? "-" : "+") : cfg.prefix}Rp {amountDisplay})
                 </span>
               </span>
             ) : (
@@ -663,7 +638,7 @@ export default function TransactionEditForm({
           {/* Secondary Actions Grid (Batal, Duplikat, Hapus) */}
           <div className={`grid ${transaction.type === "income" || transaction.type === "expense" ? "grid-cols-3" : "grid-cols-2"} gap-2`}>
             <TransactionReturnLink
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
               style={{
                 borderColor: "var(--lk-border)",
                 color: "var(--lk-text-muted)",
@@ -676,7 +651,7 @@ export default function TransactionEditForm({
             {(transaction.type === "income" || transaction.type === "expense") && (
               <Link
                 href={`/transactions/new?duplicateId=${encodeURIComponent(transaction.id)}`}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-colors shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
                 style={{
                   borderColor: "var(--lk-border)",
                   background: "var(--lk-surface)",
@@ -692,7 +667,7 @@ export default function TransactionEditForm({
               id={transaction.id}
               action={deleteAction}
               redirectOnSuccess
-              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 text-xs sm:text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100/70 dark:border-rose-950/40 dark:bg-rose-950/20 dark:text-rose-400 dark:hover:bg-rose-900/20"
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--lk-border)] bg-[var(--lk-surface)] text-xs sm:text-sm font-medium text-[var(--lk-expense)] transition-colors hover:bg-[var(--lk-expense-bg)]"
               label="Hapus"
             />
           </div>

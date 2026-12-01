@@ -21,8 +21,8 @@ function UserAvatar({ name, email }: { name: string; email: string }) {
     : email.slice(0, 2).toUpperCase();
   return (
     <div
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white select-none"
-      style={{ backgroundColor: "var(--lk-primary)" }}
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none"
+      style={{ backgroundColor: "var(--lk-primary)", color: "var(--lk-primary-ink)" }}
     >
       {initials}
     </div>
@@ -41,18 +41,17 @@ async function UserProfileSection() {
   return (
     <Link
       href="/settings"
-      title={`${displayName} — Profil & Pengaturan`}
+      title={`${displayName} — Profil & pengaturan`}
       aria-label={`Profil ${displayName}, buka pengaturan`}
-      className="mx-1 mb-1 flex items-center justify-center lg:justify-start rounded-xl p-2 lg:p-3 transition-colors hover:bg-[var(--lk-surface-hover)]"
-      style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
+      className="flex items-center justify-center lg:justify-start rounded-xl lg:border lg:border-[var(--lk-border)] lg:bg-[var(--lk-surface-raised)] p-1.5 lg:px-3 lg:py-2.5 transition-colors hover:bg-[var(--lk-surface-hover)]"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <UserAvatar name={displayName} email={email} />
         <div className="sidebar-nav-label min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>
+          <p className="truncate text-[13px] font-medium leading-tight" style={{ color: "var(--lk-text)" }}>
             {displayName}
           </p>
-          <p className="truncate text-[10px]" style={{ color: "var(--lk-text-muted)" }}>
+          <p className="truncate text-[11px] leading-tight mt-0.5" style={{ color: "var(--lk-text-faint)" }}>
             {email}
           </p>
         </div>
@@ -63,46 +62,59 @@ async function UserProfileSection() {
 
 export default function DesktopSidebar() {
   return (
-    <aside className="hidden md:flex md:flex-col app-sidebar glass-panel shadow-sm transition-all duration-300">
-      {/* Logo */}
-      <div className="px-3 py-4 lg:px-4 lg:pt-5 lg:pb-3.5" style={{ borderBottom: "1px solid var(--lk-border)" }}>
-        <Link href="/" className="flex items-center justify-center lg:justify-start gap-2.5" title="Finance Journal">
-          <BrandLogo size={32} className="rounded-xl shadow-md shadow-emerald-950/20 shrink-0" />
-          <div className="sidebar-nav-label">
-            <p style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--lk-text-muted)", lineHeight: 1 }}>
-              Finance
-            </p>
-            <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--lk-text)", lineHeight: 1.2, marginTop: "2px" }}>
-              Journal
-            </p>
+    <aside className="hidden md:flex md:flex-col app-sidebar glass-panel">
+      {/* Brand Header Row — matches top bar height (--lk-header-h = 72px) */}
+      <div
+        className="box-border flex h-[var(--lk-header-h)] items-center justify-center lg:justify-start px-3 lg:px-5"
+        style={{ borderBottom: "1px solid var(--lk-border)" }}
+      >
+        <Link
+          href="/"
+          className="flex items-center justify-center lg:justify-start gap-3 min-w-0"
+          title="Finance Journal"
+        >
+          <BrandLogo size={34} className="shrink-0 shadow-xs" />
+          <div className="sidebar-nav-label min-w-0">
+            <span
+              className="block truncate whitespace-nowrap leading-tight tracking-tight"
+              style={{ fontSize: "15px", fontWeight: 700, color: "var(--lk-text)" }}
+            >
+              Finance Journal
+            </span>
+            <span
+              className="block truncate whitespace-nowrap text-[11px] font-medium leading-tight mt-0.5"
+              style={{ color: "var(--lk-text-faint)" }}
+            >
+              Personal Ledger
+            </span>
           </div>
         </Link>
       </div>
 
       {/* Main Nav */}
-      <nav aria-label="Navigasi utama" className="px-1.5 py-2.5 lg:px-2.5 flex-1">
-        <Suspense fallback={<div className="h-40 animate-pulse bg-slate-200 dark:bg-slate-800 rounded-md m-2" />}>
+      <nav aria-label="Navigasi utama" className="px-3 py-3 flex-1 overflow-y-auto">
+        <Suspense fallback={<div className="h-44 animate-pulse rounded-md m-1" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
           <DesktopSidebarLinks section="main" />
         </Suspense>
       </nav>
 
       {/* Bottom area */}
-      <div className="px-1.5 pb-2.5 pt-2 lg:px-2.5 flex flex-col gap-0.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
-        <Suspense fallback={<div className="h-10 animate-pulse bg-slate-200 dark:bg-slate-800 rounded-md mx-3" />}>
+      <div className="px-3 pb-3 pt-2 flex flex-col gap-0.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
+        <Suspense fallback={<div className="h-10 animate-pulse rounded-md mx-3" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
           <DesktopSidebarLinks section="bottom" />
         </Suspense>
         <ThemeToggleButton className="app-shell-nav-link" showLabel variant="pill" />
         <LogoutButton className="app-shell-nav-link" labelClassName="sidebar-nav-label" />
 
-        {/* User Profile Card */}
-        <div className="mt-2" style={{ borderTop: "1px solid var(--lk-border)", paddingTop: "0.5rem" }}>
+        {/* User Profile */}
+        <div className="mt-2 pt-2" style={{ borderTop: "1px solid var(--lk-border)" }}>
           <Suspense
             fallback={
-              <div className="mx-1 mb-1 flex items-center justify-center lg:justify-start gap-2.5 rounded-xl p-2 lg:p-3" style={{ backgroundColor: "var(--lk-bg)" }}>
-                <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-slate-200 dark:bg-slate-700" />
+              <div className="flex h-12 items-center justify-center lg:justify-start gap-2.5 rounded-lg px-2.5">
+                <div className="h-8 w-8 shrink-0 animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />
                 <div className="sidebar-nav-label flex-1 space-y-1.5">
-                  <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-                  <div className="h-2 w-1/2 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="h-3 w-3/4 animate-pulse rounded" style={{ backgroundColor: "var(--lk-surface-raised)" }} />
+                  <div className="h-2 w-1/2 animate-pulse rounded" style={{ backgroundColor: "var(--lk-surface-raised)" }} />
                 </div>
               </div>
             }

@@ -46,8 +46,8 @@ export default function LogoutButton({
           )
         }
       >
-        <span className="inline-flex items-center justify-center gap-2 text-rose-500 dark:text-rose-400 font-semibold">
-          <LogOut size={16} strokeWidth={2} className="flex-shrink-0" />
+        <span className="inline-flex items-center justify-center gap-2 font-medium text-[var(--lk-text-muted)] hover:text-[var(--lk-expense)] transition-colors">
+          <LogOut size={16} className="flex-shrink-0" />
           {iconOnly ? <span className="sr-only">Keluar</span> : <span className={labelClassName}>Keluar</span>}
         </span>
       </SubmitButton>

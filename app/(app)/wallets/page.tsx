@@ -19,7 +19,7 @@ import {
 } from "@/app/(app)/wallets/receivable-actions";
 import MonthFilter from "@/components/ui/month-filter";
 import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue, pad2 } from "@/lib/utils/date";
-import { Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 
 export type WalletsPageProps = {
   searchParams?: Promise<{
@@ -173,15 +173,22 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
       month={selectedMonth}
       maxWidth="7xl"
       eyebrow="Saldo & Rekening"
-      heroIcon={<Wallet size={19} strokeWidth={2.2} />}
-      title="Dompet & Rekening"
-      description="Kelola daftar rekening, dompet fisik, dan saldo tertahan Anda."
+      heroIcon={<Wallet size={19}  />}
+      title="Dompet dan rekening"
+      description="Kelola daftar rekening, dompet fisik, dan saldo tertahan Anda"
       headerActionsClassName="md:flex-nowrap"
       headerActions={
         <>
-          <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[170px]" />
-          <Link href="/transactions/new" className="btn-primary h-10 px-5">
-            + Transaksi
+          <MonthFilter
+            selectedMonth={selectedMonth}
+            compact
+            showCalendarIcon
+            className="min-w-[170px]"
+            buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+          />
+          <Link href="/transactions/new" className="btn-primary h-9 rounded-xl px-4 gap-1.5 shadow-xs text-sm font-medium">
+            <Plus size={16} />
+            Catat transaksi
           </Link>
         </>
       }

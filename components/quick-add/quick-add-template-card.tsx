@@ -37,8 +37,8 @@ export default function QuickAddTemplateCard({
     });
   };
 
-  const cardClassName = `soft-inset relative min-w-0 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] hover:shadow-md ${
-    isPending ? "scale-[0.98] ring-2 ring-emerald-500/20" : "hover:brightness-[0.99]"
+  const cardClassName = `soft-inset relative min-w-0 overflow-hidden transition-colors duration-150 hover:bg-[var(--lk-surface-hover)] active:scale-[0.98] ${
+    isPending ? "ring-1 ring-[var(--lk-primary)]" : ""
   } ${
     isCompact ? "h-[84px] p-3" : "p-3.5"
   } ${className}`.trim();
@@ -52,30 +52,30 @@ export default function QuickAddTemplateCard({
         className={isCompact ? "h-8 w-8 rounded-lg" : ""}
       />
       <div className="min-w-0 w-full">
-        <p className={`truncate font-semibold text-slate-900 dark:text-slate-100 ${isCompact ? "text-[13px]" : "text-sm"}`}>
+        <p className={`truncate font-medium ${isCompact ? "text-[13px]" : "text-sm"}`} style={{ color: "var(--lk-text)" }}>
           {template.name}
         </p>
         {isCompact ? (
           <>
-            <p className="mt-0.5 hidden truncate text-[11px] text-slate-500 dark:text-slate-400 sm:block">
+            <p className="mt-0.5 hidden truncate text-xs sm:block" style={{ color: "var(--lk-text-faint)" }}>
               {template.category_name ?? "Tanpa kategori"}
             </p>
-            <p className="mt-0.5 hidden truncate text-[10px] text-slate-500 dark:text-slate-400 sm:block">
+            <p className="mt-0.5 hidden truncate text-xs sm:block" style={{ color: "var(--lk-text-faint)" }}>
               {formatTemplateTypeLabel(template.type)}
             </p>
           </>
         ) : (
-          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-            {template.category_name ?? "Tanpa kategori"} - {formatTemplateTypeLabel(template.type)}
+          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--lk-text-faint)" }}>
+            {template.category_name ?? "Tanpa kategori"} · {formatTemplateTypeLabel(template.type)}
           </p>
         )}
         {!isCompact && template.note ? (
-          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 truncate text-xs" style={{ color: "var(--lk-text-faint)" }}>
             {template.note}
           </p>
         ) : null}
         {template.amount ? (
-          <p className={`mt-1 block max-w-full truncate font-semibold leading-tight text-slate-700 dark:text-slate-200 ${isCompact ? "text-[13px]" : "text-sm"}`}>
+          <p className={`mt-1 block max-w-full truncate leading-tight ${isCompact ? "text-[13px]" : "text-sm"}`} style={{ color: "var(--lk-text)" }}>
             <CurrencyAmount amountIDR={template.amount} compact={isCompact} />
           </p>
         ) : null}
@@ -93,8 +93,8 @@ export default function QuickAddTemplateCard({
     >
       {content}
       {isPending && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/10 backdrop-blur-[1px] dark:bg-black/10">
-          <LoadingSpinner size={isCompact ? "sm" : "md"} className="text-emerald-600 dark:text-emerald-400" />
+        <div className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+          <LoadingSpinner size={isCompact ? "sm" : "md"} className="text-[var(--lk-primary)]" />
         </div>
       )}
     </button>

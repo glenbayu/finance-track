@@ -7,12 +7,15 @@ import { isSystemRolloverCategory } from "@/lib/budgets/filter";
 
 const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-function sanitizeMonth(value: FormDataEntryValue | null) {
-  const month = String(value || "");
-  if (!MONTH_REGEX.test(month)) {
-    throw new Error("Format bulan tidak valid. Gunakan YYYY-MM.");
-  }
-  return month;
+export type BudgetActionResult = {
+  ok: boolean;
+  error?: string;
+  copiedCount?: number;
+};
+
+function parseValidMonth(value: FormDataEntryValue | null): string | null {
+  const month = String(value || "").trim();
+  return MONTH_REGEX.test(month) ? month : null;
 }
 
 function revalidateBudgetPaths() {
@@ -22,15 +25,16 @@ function revalidateBudgetPaths() {
   revalidatePath("/transactions");
 }
 
-export async function upsertBudget(formData: FormData) {
+export async function upsertBudgetAction(formData: FormData): Promise<BudgetActionResult> {
   const { supabase, user } = await requireUser();
   const categoryId = String(formData.get("category_id") || "").trim();
-  const month = sanitizeMonth(formData.get("month"));
-  const amount = Number(formData.get("amount"));
+  const month = parseValidMonth(formData.get("month"));
+  const amount = Number(String(formData.get("amount") || "").replace(/\D/g, ""));
 
-  if (!categoryId) throw new Error("Kategori wajib dipilih.");
+  if (!categoryId) return { ok: false, error: "Kategori wajib dipilih." };
+  if (!month) return { ok: false, error: "Format bulan tidak valid." };
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error("Nominal budget harus lebih dari 0.");
+    return { ok: false, error: "Nominal anggaran harus lebih dari Rp 0." };
   }
 
   const { data: category, error: categoryError } = await supabase
@@ -42,7 +46,7 @@ export async function upsertBudget(formData: FormData) {
     .single();
 
   if (categoryError || !category || category.type !== "expense") {
-    throw new Error("Kategori budget tidak valid.");
+    return { ok: false, error: "Kategori anggaran tidak valid." };
   }
 
   const { error } = await supabase.from("budgets").upsert(
@@ -55,16 +59,20 @@ export async function upsertBudget(formData: FormData) {
     { onConflict: "user_id,category_id,month", ignoreDuplicates: false },
   );
 
-  if (error) throw new Error("Budget gagal disimpan.");
+  if (error) return { ok: false, error: "Anggaran gagal disimpan." };
   revalidateBudgetPaths();
+  return { ok: true };
 }
 
-export async function copyPreviousMonthBudgets(formData: FormData) {
+export async function copyPreviousMonthBudgetsAction(
+  formData: FormData,
+): Promise<BudgetActionResult> {
   const { supabase, user } = await requireUser();
-  const targetMonth = sanitizeMonth(formData.get("month"));
+  const targetMonth = parseValidMonth(formData.get("month"));
+  if (!targetMonth) return { ok: false, error: "Format bulan tidak valid." };
   const previousMonth = getPreviousMonth(targetMonth);
 
-  const [prevBudgetsRes, activeCategoriesRes] = await Promise.all([
+  const [prevBudgetsRes, activeCategoriesRes, existingTargetRes] = await Promise.all([
     supabase
       .from("budgets")
       .select("category_id, amount")
@@ -76,19 +84,31 @@ export async function copyPreviousMonthBudgets(formData: FormData) {
       .or(`user_id.eq.${user.id},user_id.is.null`)
       .eq("type", "expense")
       .is("archived_at", null),
+    supabase
+      .from("budgets")
+      .select("category_id")
+      .eq("user_id", user.id)
+      .eq("month", targetMonth),
   ]);
 
-  if (prevBudgetsRes.error) throw new Error("Gagal membaca anggaran bulan lalu.");
-  if (activeCategoriesRes.error) throw new Error("Gagal membaca kategori aktif.");
+  if (prevBudgetsRes.error) return { ok: false, error: "Gagal membaca anggaran bulan lalu." };
+  if (activeCategoriesRes.error) return { ok: false, error: "Gagal membaca kategori aktif." };
+  if (existingTargetRes.error) return { ok: false, error: "Gagal memeriksa anggaran bulan ini." };
 
   const validCategoryIds = new Set(
     (activeCategoriesRes.data ?? [])
       .filter((c) => !isSystemRolloverCategory(c.name))
       .map((c) => c.id),
   );
+  const existingCategoryIds = new Set((existingTargetRes.data ?? []).map((b) => b.category_id));
 
   const rowsToInsert = (prevBudgetsRes.data ?? [])
-    .filter((b) => validCategoryIds.has(b.category_id) && Number(b.amount) > 0)
+    .filter(
+      (b) =>
+        validCategoryIds.has(b.category_id) &&
+        !existingCategoryIds.has(b.category_id) &&
+        Number(b.amount) > 0,
+    )
     .map((b) => ({
       user_id: user.id,
       category_id: b.category_id,
@@ -97,7 +117,7 @@ export async function copyPreviousMonthBudgets(formData: FormData) {
     }));
 
   if (!rowsToInsert.length) {
-    return;
+    return { ok: true, copiedCount: 0 };
   }
 
   const { error } = await supabase
@@ -107,15 +127,16 @@ export async function copyPreviousMonthBudgets(formData: FormData) {
       ignoreDuplicates: true,
     });
 
-  if (error) throw new Error("Gagal menyalin anggaran dari bulan lalu.");
+  if (error) return { ok: false, error: "Gagal menyalin anggaran dari bulan lalu." };
   revalidateBudgetPaths();
+  return { ok: true, copiedCount: rowsToInsert.length };
 }
 
-export async function deleteBudget(formData: FormData) {
+export async function deleteBudgetAction(formData: FormData): Promise<BudgetActionResult> {
   const { supabase, user } = await requireUser();
   const budgetId = String(formData.get("budget_id") || "").trim();
 
-  if (!budgetId) throw new Error("Budget tidak valid.");
+  if (!budgetId) return { ok: false, error: "Anggaran tidak valid." };
 
   const { data: budget, error: readError } = await supabase
     .from("budgets")
@@ -124,7 +145,7 @@ export async function deleteBudget(formData: FormData) {
     .eq("user_id", user.id)
     .single();
 
-  if (readError || !budget) throw new Error("Budget tidak ditemukan.");
+  if (readError || !budget) return { ok: false, error: "Anggaran tidak ditemukan." };
 
   const { error } = await supabase
     .from("budgets")
@@ -132,6 +153,7 @@ export async function deleteBudget(formData: FormData) {
     .eq("id", budgetId)
     .eq("user_id", user.id);
 
-  if (error) throw new Error("Budget gagal dihapus.");
+  if (error) return { ok: false, error: "Anggaran gagal dihapus." };
   revalidateBudgetPaths();
+  return { ok: true };
 }

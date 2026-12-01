@@ -9,7 +9,10 @@ import { triggerRouteProgressStart } from "@/components/ui/route-progress";
 type MonthFilterProps = {
   selectedMonth: string;
   className?: string;
+  buttonClassName?: string;
   compact?: boolean;
+  shortLabel?: boolean;
+  showCalendarIcon?: boolean;
 };
 
 function isMonthValue(value: string) {
@@ -47,7 +50,10 @@ function toMonthParts(value: string) {
 export default function MonthFilter({
   selectedMonth,
   className = "",
+  buttonClassName = "",
   compact = false,
+  shortLabel = false,
+  showCalendarIcon = false,
 }: MonthFilterProps) {
   const inputId = useId();
   const router = useRouter();
@@ -170,8 +176,15 @@ export default function MonthFilter({
   }
 
   const useDropdownPicker = isCoarsePointer || !supportsMonthInput;
-  const compactLabel = formatMonthLabel(displayMonth);
+  const shortMonthName = monthOptions[displayMonthNum - 1]?.label;
+  const compactLabel =
+    shortLabel && shortMonthName
+      ? `${shortMonthName} ${displayYear}`
+      : formatMonthLabel(displayMonth);
   const useCompactNativePicker = compact && supportsMonthInput;
+  const resolvedCompactButtonClass =
+    buttonClassName ||
+    "btn-secondary h-9 w-full min-w-0 justify-between gap-1 rounded-lg px-3 text-xs font-medium transition-colors duration-150";
 
   function openCompactNativePicker() {
     const input = compactInputRef.current;
@@ -194,13 +207,16 @@ export default function MonthFilter({
             type="button"
             onClick={openCompactNativePicker}
             disabled={isPending}
-            className={`btn-secondary h-9 w-full min-w-0 justify-between gap-1 rounded-full px-3 text-xs font-semibold transition-all duration-150 ${isPending ? "opacity-75 cursor-wait" : ""}`}
+            className={`${resolvedCompactButtonClass} ${isPending ? "opacity-75 cursor-wait" : ""}`}
           >
-            <span className="truncate text-left">{compactLabel}</span>
+            <span className="inline-flex items-center gap-1.5 min-w-0 truncate text-left">
+              {showCalendarIcon ? <CalendarDays size={15} className="shrink-0 text-[var(--lk-primary)]" /> : null}
+              <span className="truncate">{compactLabel}</span>
+            </span>
             {isPending ? (
-              <LoaderCircle size={14} className="shrink-0 animate-spin text-teal-600 dark:text-teal-400" />
+              <LoaderCircle size={14} className="shrink-0 animate-spin text-[var(--lk-primary)]" />
             ) : (
-              <ChevronDown size={14} className="shrink-0 text-slate-500 dark:text-slate-400" />
+              <ChevronDown size={14} className="shrink-0 text-[var(--lk-text-muted)]" />
             )}
           </button>
 
@@ -232,15 +248,18 @@ export default function MonthFilter({
             aria-expanded={isCompactOpen}
             onClick={() => setIsCompactOpen((current) => !current)}
             disabled={isPending}
-            className={`btn-secondary h-9 w-full min-w-0 justify-between gap-1 rounded-full px-3 text-xs font-semibold transition-all duration-150 ${isPending ? "opacity-75 cursor-wait" : ""}`}
+            className={`${resolvedCompactButtonClass} ${isPending ? "opacity-75 cursor-wait" : ""}`}
           >
-            <span className="truncate text-left">{compactLabel}</span>
+            <span className="inline-flex items-center gap-1.5 min-w-0 truncate text-left">
+              {showCalendarIcon ? <CalendarDays size={15} className="shrink-0 text-[var(--lk-primary)]" /> : null}
+              <span className="truncate">{compactLabel}</span>
+            </span>
             {isPending ? (
-              <LoaderCircle size={14} className="shrink-0 animate-spin text-teal-600 dark:text-teal-400" />
+              <LoaderCircle size={14} className="shrink-0 animate-spin text-[var(--lk-primary)]" />
             ) : (
               <ChevronDown
                 size={14}
-                className={`shrink-0 text-slate-500 transition-transform dark:text-slate-400 ${
+                className={`shrink-0 text-[var(--lk-text-muted)] transition-transform ${
                   isCompactOpen ? "rotate-180" : ""
                 }`}
               />
@@ -248,7 +267,7 @@ export default function MonthFilter({
           </button>
 
           {isCompactOpen ? (
-            <div className="absolute left-0 right-0 top-full z-[90] mt-2 rounded-[22px] border border-[color:var(--stroke)] bg-[color:var(--surface)]/98 p-3 shadow-[0_24px_44px_-26px_rgba(39,31,17,0.34)] backdrop-blur-sm dark:shadow-[0_28px_52px_-28px_rgba(2,6,23,0.95)]">
+            <div className="absolute right-0 top-full z-[90] mt-2 min-w-[220px] rounded-xl border border-[color:var(--lk-border-strong)] bg-[color:var(--lk-surface)] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
               <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] gap-2">
                 <label htmlFor={`${inputId}-compact-month`} className="sr-only">
                   Pilih bulan
@@ -258,7 +277,7 @@ export default function MonthFilter({
                   value={displayMonthNum}
                   aria-label="Pilih bulan"
                   onChange={(event) => updateFromFallback(displayYear, Number(event.currentTarget.value))}
-                  className="input-base select-base h-10 rounded-2xl py-2 text-sm"
+                  className="input-base select-base h-10 rounded-lg py-2 text-sm"
                 >
                   {monthOptions.map((monthOption) => (
                     <option key={monthOption.value} value={monthOption.value}>
@@ -275,7 +294,7 @@ export default function MonthFilter({
                   value={displayYear}
                   aria-label="Pilih tahun"
                   onChange={(event) => updateFromFallback(Number(event.currentTarget.value), displayMonthNum)}
-                  className="input-base select-base h-10 rounded-2xl py-2 text-sm"
+                  className="input-base select-base h-10 rounded-lg py-2 text-sm"
                 >
                   {yearOptions.map((yearOption) => (
                     <option key={yearOption} value={yearOption}>
@@ -330,7 +349,7 @@ export default function MonthFilter({
           </label>
           <CalendarDays
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lk-text-muted)]"
           />
           <input
             id={inputId}
@@ -353,8 +372,8 @@ export default function MonthFilter({
           size={15}
           className={
             useDropdownPicker
-              ? "absolute right-3 top-3 animate-spin text-teal-600 dark:text-teal-400"
-              : "absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-teal-600 dark:text-teal-400"
+              ? "absolute right-3 top-3 animate-spin text-[var(--lk-primary)]"
+              : "absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--lk-primary)]"
           }
         />
       ) : null}

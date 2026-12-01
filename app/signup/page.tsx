@@ -67,16 +67,16 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         {/* Logo */}
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex justify-center">
-            <BrandLogo size={52} className="rounded-2xl shadow-lg shadow-emerald-950/40" />
+            <BrandLogo size={52} />
           </div>
-          <h1 className="text-xl font-bold" style={{ color: "var(--lk-text)" }}>Daftar Akun Baru</h1>
+          <h1 className="text-2xl font-medium" style={{ color: "var(--lk-text)" }}>Daftar akun baru</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Buat akun untuk mencatat keuanganmu
           </p>
         </div>
 
         <div
-          className="rounded-lg p-6"
+          className="rounded-2xl p-6"
           style={{
             backgroundColor: "var(--lk-surface)",
             border: "1px solid var(--lk-border-strong)",
@@ -84,7 +84,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         >
           {params?.error && (
             <div
-              className="mb-5 rounded-md px-4 py-3 text-sm"
+              className="mb-5 rounded-lg px-4 py-3 text-sm"
               style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)", border: "1px solid rgba(255,180,171,0.2)" }}
             >
               {params.error}
@@ -93,8 +93,8 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
 
           <form action={signup} className="space-y-4">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text-muted)" }}>
-                Alamat Email
+              <label htmlFor="email" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Alamat email
               </label>
               <input aria-label="Alamat email"
                 type="email"
@@ -108,8 +108,8 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text-muted)" }}>
-                Kata Sandi
+              <label htmlFor="password" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Kata sandi
               </label>
               <input aria-label="Kata sandi"
                 type="password"
@@ -123,7 +123,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
               />
             </div>
 
-            <SubmitButton className="btn-primary mt-2 w-full py-2.5 text-sm font-semibold rounded-md" pendingText="Membuat Akun...">
+            <SubmitButton className="btn-primary mt-2 w-full py-2.5 text-sm font-medium rounded-lg" pendingText="Membuat Akun...">
               Buat Akun
             </SubmitButton>
           </form>
@@ -132,10 +132,10 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
             Sudah punya akun?{" "}
             <Link
               href="/login"
-              className="font-semibold hover:underline"
+              className="font-medium hover:underline"
               style={{ color: "var(--lk-primary-light)" }}
             >
-              Login Sekarang
+              Masuk
             </Link>
           </p>
         </div>

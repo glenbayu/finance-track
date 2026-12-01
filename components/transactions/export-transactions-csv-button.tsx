@@ -9,13 +9,15 @@ type ExportTransactionsCsvButtonProps = {
   filename: string;
   className?: string;
   compact?: boolean;
+  iconOnly?: boolean;
 };
 
 export default function ExportTransactionsCsvButton({
   rows,
   filename,
-  className = "btn-secondary h-10 px-3.5 text-xs font-semibold gap-1.5",
+  className = "btn-secondary h-10 px-4 text-xs font-medium gap-2",
   compact = false,
+  iconOnly = false,
 }: ExportTransactionsCsvButtonProps) {
   const handleExport = () => {
     if (!rows.length) {
@@ -43,10 +45,11 @@ export default function ExportTransactionsCsvButton({
       onClick={handleExport}
       disabled={rows.length === 0}
       className={className}
-      title={rows.length > 0 ? `Ekspor ${rows.length} transaksi ke CSV` : "Belum ada transaksi untuk diekspor"}
+      aria-label={iconOnly ? "Ekspor CSV" : undefined}
+      title={iconOnly ? "Ekspor CSV" : rows.length > 0 ? `Ekspor ${rows.length} transaksi ke CSV` : "Belum ada transaksi untuk diekspor"}
     >
-      <Download size={14} className="shrink-0" aria-hidden="true" />
-      <span>{compact ? "CSV" : "Export CSV"}</span>
+      <Download size={iconOnly ? 16 : 14} className="shrink-0" aria-hidden="true" />
+      {iconOnly ? null : <span>{compact ? "CSV" : "Ekspor CSV"}</span>}
     </button>
   );
 }

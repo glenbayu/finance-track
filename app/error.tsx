@@ -16,12 +16,12 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
     <main className="page-shell journal-auth">
       <div className="page-container max-w-xl">
         <section className="hero-panel">
-          <p className="text-xs font-semibold uppercase tracking-[0.17em] text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-medium" style={{ color: "var(--lk-text-faint)" }}>
             Finance Journal
           </p>
-          <h1 className="mt-2 text-2xl font-bold">Terjadi error</h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-300">
-            Aksi kamu gagal diproses. Coba ulangi, atau refresh halaman.
+          <h1 className="mt-2 text-2xl font-medium">Terjadi error</h1>
+          <p className="mt-2" style={{ color: "var(--lk-text-muted)" }}>
+            Aksi kamu gagal diproses. Coba ulangi, atau refresh halaman
           </p>
 
           <div role="alert" className="mt-5 ui-alert ui-alert--error">

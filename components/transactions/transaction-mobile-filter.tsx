@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Wallet } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import CurrencyAmount from "@/components/ui/currency-amount";
-import FilterSelect from "./filter-select";
+import Dialog from "@/components/ui/dialog";
 import { getCurrentMonth, pad2 } from "@/lib/utils/date";
 
 type TxType = "income" | "expense" | "transfer" | "adjustment";
@@ -34,6 +34,8 @@ type TransactionMobileFilterProps = {
   selectedCategoryId: string;
   selectedWalletId: string;
   selectedSort: SortMode;
+  searchSlot?: ReactNode;
+  csvSlot?: ReactNode;
   className?: string;
 };
 
@@ -158,13 +160,13 @@ function MonthPickerSheet({
         <div className="mx-auto mt-2.5 h-1 w-9 rounded-full" style={{ background: "var(--lk-border)" }} />
 
         <div className="flex items-center justify-between pb-3 pt-3">
-          <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+          <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
             Pilih bulan
           </p>
           <button
             type="button"
             onClick={() => onSelect(todayYear, todayMonth)}
-            className="rounded-full px-3 text-xs font-semibold"
+            className="rounded-md px-3 text-xs font-medium"
             style={{
               height: "2rem",
               minHeight: "2rem",
@@ -181,7 +183,7 @@ function MonthPickerSheet({
           <IconButton label="Tahun sebelumnya" onClick={() => setPickerYear((y) => y - 1)}>
             <ChevronLeft size={18} />
           </IconButton>
-          <p className="text-base font-bold tabular-nums" style={{ color: "var(--lk-text)" }}>
+          <p className="text-base figure" style={{ color: "var(--lk-text)" }}>
             {pickerYear}
           </p>
           <IconButton label="Tahun berikutnya" onClick={() => setPickerYear((y) => y + 1)}>
@@ -199,13 +201,13 @@ function MonthPickerSheet({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelect(pickerYear, idx + 1)}
-                className="rounded-xl border text-sm font-semibold"
+                className="rounded-lg border text-sm font-medium"
                 style={{
                   height: "2.75rem",
                   minHeight: "2.75rem",
-                  borderColor: isSelected ? "var(--lk-text)" : "var(--lk-border)",
-                  background: isSelected ? "var(--lk-text)" : "var(--lk-surface-raised)",
-                  color: isSelected ? "var(--lk-bg)" : "var(--lk-text)",
+                  borderColor: isSelected ? "var(--lk-border-strong)" : "var(--lk-border)",
+                  background: isSelected ? "var(--lk-surface)" : "var(--lk-surface-raised)",
+                  color: "var(--lk-text)",
                   WebkitTapHighlightColor: "transparent",
                 }}
               >
@@ -230,6 +232,8 @@ export default function TransactionMobileFilter({
   selectedCategoryId,
   selectedWalletId,
   selectedSort,
+  searchSlot,
+  csvSlot,
   className = "",
 }: TransactionMobileFilterProps) {
   const router = useRouter();
@@ -237,8 +241,11 @@ export default function TransactionMobileFilter({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const chipsRef = useRef<HTMLDivElement | null>(null);
-  const activeChipRef = useRef<HTMLButtonElement | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [stagedType, setStagedType] = useState<TypeFilter>(selectedType);
+  const [stagedCategory, setStagedCategory] = useState(selectedCategoryId);
+  const [stagedWallet, setStagedWallet] = useState(selectedWalletId);
+  const [stagedSort, setStagedSort] = useState<SortMode>(selectedSort);
 
   const [yearStr, monthStr] = selectedMonth.split("-");
   const currentYear = parseInt(yearStr, 10);
@@ -270,48 +277,82 @@ export default function TransactionMobileFilter({
 
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
-  const handleTypeChange = (next: TypeFilter) => {
-    // Pertahankan kategori kalau masih cocok dengan tipe yang baru
-    const keepCategory =
-      next === "all" ||
-      categories.some((c) => c.id === selectedCategoryId && c.type === next);
+  const openSheet = () => {
+    setStagedType(selectedType);
+    setStagedCategory(selectedCategoryId);
+    setStagedWallet(selectedWalletId);
+    setStagedSort(selectedSort);
+    setSheetOpen(true);
+  };
+
+  const resetStaged = () => {
+    setStagedType("all");
+    setStagedCategory("");
+    setStagedWallet("");
+    setStagedSort("date_desc");
+  };
+
+  const applyFilters = () => {
+    setSheetOpen(false);
     updateParams({
-      type: next === "all" ? "" : next,
-      category: keepCategory ? selectedCategoryId : "",
+      type: stagedType === "all" ? "" : stagedType,
+      category: stagedCategory,
+      wallet: stagedWallet,
+      sort: stagedSort === "date_desc" ? "" : stagedSort,
     });
   };
+
+  const activeFilterCount =
+    (selectedType !== "all" ? 1 : 0) +
+    (selectedCategoryId ? 1 : 0) +
+    (selectedWalletId ? 1 : 0) +
+    (selectedSort !== "date_desc" ? 1 : 0);
 
   const categoryOptions = useMemo(
     () => [
       { value: "", label: "Semua kategori" },
       ...categories
-        .filter((c) => selectedType === "all" || c.type === selectedType)
+        .filter((c) => stagedType === "all" || c.type === stagedType)
         .map((c) => ({ value: c.id, label: c.name })),
     ],
-    [categories, selectedType],
+    [categories, stagedType],
   );
 
   const walletOptions = useMemo(
     () => [
-      { value: "", label: "Dompet" },
+      { value: "", label: "Semua dompet" },
       ...wallets.map((w) => ({ value: w.id, label: w.name })),
     ],
     [wallets],
   );
 
-  // Geser chip tipe yang aktif ke tengah supaya selalu kelihatan
-  useEffect(() => {
-    const container = chipsRef.current;
-    const button = activeChipRef.current;
-    if (!container || !button) return;
-    container.scrollTo({
-      left: Math.max(0, button.offsetLeft - (container.clientWidth - button.clientWidth) / 2),
-      behavior: "smooth",
-    });
-  }, [selectedType]);
-
   return (
     <div className={`space-y-3 md:hidden overflow-x-hidden ${className}`}>
+      {/* Row 1: search + filter + CSV */}
+      <div className="flex items-center gap-2">
+        {searchSlot}
+        <button
+          type="button"
+          onClick={openSheet}
+          aria-label="Filter transaksi"
+          className="btn-secondary relative h-10 shrink-0 items-center justify-center gap-2 px-3 text-sm font-medium inline-flex max-[359px]:w-10 max-[359px]:px-0"
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          <span className="max-[359px]:hidden">Filter</span>
+          {activeFilterCount > 0 ? (
+            <span
+              className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-medium max-[359px]:absolute max-[359px]:-right-1 max-[359px]:-top-1"
+              style={{ background: "var(--lk-primary)", color: "var(--lk-primary-ink)" }}
+            >
+              {activeFilterCount}
+            </span>
+          ) : null}
+        </button>
+        {csvSlot}
+      </div>
+
+      {/* Row 2 card: month navigator + summary */}
+      <div className="rounded-xl border p-3 min-[400px]:p-4" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
       {/* Month navigator */}
       <div className={`flex items-center gap-2 ${isPending ? "opacity-70" : ""}`}>
         <IconButton label="Bulan sebelumnya" onClick={() => shiftMonth(-1)} disabled={isPending}>
@@ -323,7 +364,7 @@ export default function TransactionMobileFilter({
           aria-haspopup="dialog"
           aria-label="Pilih bulan dan tahun"
           onClick={() => setPickerOpen(true)}
-          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold"
+          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium"
           style={{
             height: "2.5rem",
             minHeight: "2.5rem",
@@ -342,101 +383,30 @@ export default function TransactionMobileFilter({
         </IconButton>
       </div>
 
-      {/* Summary Card */}
-      <div
-        className={`relative flex items-center rounded-xl divide-x p-0 overflow-hidden transition-opacity duration-200 ${isPending ? "opacity-60" : ""}`}
-        style={{
-          backgroundColor: "var(--lk-surface-raised)",
-          borderColor: "var(--lk-border)",
-        }}
-      >
-        {/* Loading shimmer overlay */}
-        {isPending && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/40 dark:bg-black/30 backdrop-blur-[1px]">
-            <svg className="animate-spin h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-          </div>
-        )}
-        <div className="flex-1 text-center py-3 px-2 min-w-0" style={{ borderColor: "var(--lk-border)" }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">Pemasukan</p>
-          <p className="mt-1 text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 tracking-tight truncate tabular-nums">
-            +<CurrencyAmount amountIDR={totalIncome} absolute />
-          </p>
+      {/* Summary: dl rows, never truncates */}
+      <dl className="mt-3 divide-y border-t" style={{ borderColor: "var(--lk-border)" }}>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <dt className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</dt>
+          <dd className="text-sm figure" style={{ color: totalIncome > 0 ? "var(--lk-income)" : "var(--lk-text)" }}>
+            {totalIncome > 0 ? "+" : ""}<CurrencyAmount amountIDR={totalIncome} absolute />
+          </dd>
         </div>
-        <div className="flex-1 text-center py-3 px-2 min-w-0" style={{ borderColor: "var(--lk-border)" }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">Pengeluaran</p>
-          <p className="mt-1 text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 tracking-tight truncate tabular-nums">
-            -<CurrencyAmount amountIDR={totalExpense} absolute />
-          </p>
+        <div className="flex items-center justify-between gap-3 py-2" style={{ borderColor: "var(--lk-border)" }}>
+          <dt className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran</dt>
+          <dd className="text-sm figure" style={{ color: "var(--lk-text)" }}>
+            {totalExpense > 0 ? "\u2212" : ""}<CurrencyAmount amountIDR={totalExpense} absolute />
+          </dd>
         </div>
-      </div>
-
-      {/* Filters */}
-      <div className={`space-y-2 transition-opacity duration-150 ${isPending ? "opacity-50 pointer-events-none" : ""}`}>
-        {/* Jenis transaksi: chip horizontal */}
-        <div
-          ref={chipsRef}
-          role="group"
-          aria-label="Jenis transaksi"
-          className="no-scrollbar relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 scroll-smooth"
-        >
-          {typeChips.map((chip) => {
-            const isActive = chip.value === selectedType;
-            return (
-              <button
-                key={chip.value}
-                ref={isActive ? activeChipRef : null}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => handleTypeChange(chip.value)}
-                className="inline-flex shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-all active:scale-95"
-                style={{
-                  height: "2.125rem",
-                  minHeight: "2.125rem",
-                  borderColor: isActive ? "var(--lk-primary)" : "var(--lk-border)",
-                  background: isActive ? "var(--lk-primary)" : "var(--lk-surface-raised)",
-                  color: isActive ? "#ffffff" : "var(--lk-text-muted)",
-                  WebkitTapHighlightColor: "transparent",
-                }}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
+        <div className="flex items-center justify-between gap-3 py-2" style={{ borderColor: "var(--lk-border)" }}>
+          <dt className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Selisih bulan ini</dt>
+          <dd
+            className="text-sm figure"
+            style={{ color: totalIncome - totalExpense >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}
+          >
+            <CurrencyAmount amountIDR={totalIncome - totalExpense} />
+          </dd>
         </div>
-
-        {/* Kategori, dompet & urutan */}
-        <div className="grid grid-cols-2 gap-2">
-          <FilterSelect
-            label="Kategori"
-            value={selectedCategoryId}
-            options={categoryOptions}
-            searchable
-            active={Boolean(selectedCategoryId)}
-            onChange={(val) => updateParams({ category: val })}
-            className="w-full"
-          />
-          <FilterSelect
-            label="Dompet"
-            value={selectedWalletId}
-            options={walletOptions}
-            icon={<Wallet size={12} />}
-            active={Boolean(selectedWalletId)}
-            onChange={(val) => updateParams({ wallet: val })}
-            className="w-full"
-          />
-          <FilterSelect
-            label="Urutkan"
-            value={selectedSort}
-            options={sortOptions}
-            icon={<ArrowUpDown size={12} />}
-            active={selectedSort !== "date_desc"}
-            onChange={(val) => updateParams({ sort: val === "date_desc" ? "" : val })}
-            className="col-span-2 w-full"
-          />
-        </div>
+      </dl>
       </div>
 
       {pickerOpen && (
@@ -450,6 +420,117 @@ export default function TransactionMobileFilter({
           }}
         />
       )}
+
+      <Dialog isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title="Filter transaksi">
+        <div className="space-y-4">
+          <div>
+            <p className="text-[13px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+              Jenis
+            </p>
+            <div className="mt-2 grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
+              {typeChips.map((chip) => {
+                const isSelected = stagedType === chip.value;
+                return (
+                  <button
+                    key={chip.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setStagedType(chip.value)}
+                    className="flex h-10 items-center justify-center rounded-lg border text-sm"
+                    style={{
+                      borderColor: isSelected
+                        ? "color-mix(in srgb, var(--lk-primary) 40%, transparent)"
+                        : "var(--lk-border-strong)",
+                      background: isSelected ? "var(--lk-primary-dim)" : "var(--lk-surface)",
+                      color: isSelected ? "var(--lk-primary-light)" : "var(--lk-text-muted)",
+                      fontWeight: isSelected ? 500 : 400,
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="filter-kategori" className="mb-1.5 block text-[13px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Kategori
+              </label>
+              <select
+                id="filter-kategori"
+                className="input-base select-base h-10 w-full"
+                value={stagedCategory}
+                onChange={(e) => setStagedCategory(e.target.value)}
+              >
+                {categoryOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="filter-dompet" className="mb-1.5 block text-[13px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Dompet
+              </label>
+              <select
+                id="filter-dompet"
+                className="input-base select-base h-10 w-full"
+                value={stagedWallet}
+                onChange={(e) => setStagedWallet(e.target.value)}
+              >
+                {walletOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="filter-urutkan" className="mb-1.5 block text-[13px] font-medium" style={{ color: "var(--lk-text-muted)" }}>
+                Urutkan
+              </label>
+              <select
+                id="filter-urutkan"
+                className="input-base select-base h-10 w-full"
+                value={stagedSort}
+                onChange={(e) => setStagedSort(e.target.value as SortMode)}
+              >
+                {sortOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Sticky footer */}
+        <div
+          className="sticky flex gap-3 border-t pt-4"
+          style={{
+            bottom: "calc(-1 * var(--lk-space-lg))",
+            marginTop: "1.25rem",
+            marginInline: "calc(-1 * var(--lk-space-lg))",
+            marginBottom: "calc(-1 * var(--lk-space-lg))",
+            padding: "1rem var(--lk-space-lg) max(1rem, env(safe-area-inset-bottom))",
+            background: "var(--lk-surface)",
+            borderColor: "var(--lk-border)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={resetStaged}
+            className="btn-secondary h-10 shrink-0 px-4 text-sm font-medium"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={applyFilters}
+            className="btn-primary h-10 flex-1 text-sm font-medium"
+          >
+            Terapkan
+          </button>
+        </div>
+      </Dialog>
     </div>
   );
 }

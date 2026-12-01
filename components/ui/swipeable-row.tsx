@@ -15,7 +15,7 @@ type SwipeableRowProps = {
 export default function SwipeableRow({
   children,
   actions,
-  actionWidth = 140,
+  actionWidth = 144,
   className = "rounded-xl",
   showRevealButton = false,
 }: SwipeableRowProps) {
@@ -266,8 +266,7 @@ export default function SwipeableRow({
             }}
             aria-label={isSwiped ? "Tutup opsi transaksi" : "Buka opsi transaksi"}
             aria-expanded={isSwiped}
-            className="flex shrink-0 items-center justify-center px-2.5 text-slate-400 hover:text-slate-600 active:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:active:bg-slate-800/70 transition-colors"
-            style={{ minWidth: "38px" }}
+            className="flex w-8 shrink-0 items-center justify-center text-[var(--lk-text-faint)] hover:text-[var(--lk-text)] active:bg-[var(--lk-surface-hover)] transition-colors"
           >
             <MoreVertical size={16} aria-hidden="true" />
           </button>

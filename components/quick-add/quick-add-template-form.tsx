@@ -82,7 +82,7 @@ export default function QuickAddTemplateForm({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <label className="mb-2 block text-sm font-semibold">Nama Template</label>
+          <label className="mb-2 block text-sm font-medium">Nama template</label>
           <input aria-label="Nama template"
             name="name"
             defaultValue={initialValue?.name ?? ""}
@@ -94,7 +94,7 @@ export default function QuickAddTemplateForm({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold">Tipe</label>
+          <label className="mb-2 block text-sm font-medium">Tipe</label>
           <FormSelect
             name="type"
             value={type}
@@ -116,7 +116,7 @@ export default function QuickAddTemplateForm({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <label className="mb-2 block text-sm font-semibold">Kategori (opsional)</label>
+          <label className="mb-2 block text-sm font-medium">Kategori (opsional)</label>
           <FormSelect
             name="category_id"
             value={categoryId}
@@ -132,7 +132,7 @@ export default function QuickAddTemplateForm({
           />
         </div>
         <div>
-          <label className="mb-2 block text-sm font-semibold">Nominal Default (opsional)</label>
+          <label className="mb-2 block text-sm font-medium">Nominal bawaan (opsional)</label>
           <input aria-label="Nominal dalam Rupiah"
             type="text"
             inputMode="numeric"
@@ -145,7 +145,7 @@ export default function QuickAddTemplateForm({
             className="input-base"
           />
           <input type="hidden" name="amount" value={amountDisplay.replace(/\D/g, "")} />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--lk-text-muted)]">
             Nominal template disimpan dalam Rupiah dan hanya digunakan untuk mengisi form transaksi.
           </p>
         </div>
@@ -153,7 +153,7 @@ export default function QuickAddTemplateForm({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <label className="mb-2 block text-sm font-semibold">Ikon</label>
+          <label className="mb-2 block text-sm font-medium">Ikon</label>
           <FormSelect
             name="icon"
             value={icon}
@@ -166,7 +166,7 @@ export default function QuickAddTemplateForm({
           />
         </div>
         <div>
-          <label className="mb-2 block text-sm font-semibold">Warna</label>
+          <label className="mb-2 block text-sm font-medium">Warna</label>
           <FormSelect
             name="color"
             value={color}
@@ -184,23 +184,23 @@ export default function QuickAddTemplateForm({
         <div className="flex items-center gap-2">
           <TemplateIcon icon={icon} color={color} />
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Pratinjau ikon</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Dipakai di dashboard dan shortcut.</p>
+            <p className="text-sm font-medium text-[var(--lk-text)]">Pratinjau ikon</p>
+            <p className="text-xs text-[var(--lk-text-muted)]">Dipakai di dashboard dan shortcut</p>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-[var(--lk-text)]">
           <input
             type="checkbox"
             name="is_active"
             defaultChecked={initialValue?.is_active ?? true}
-            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            className="h-4 w-4 rounded border-[var(--lk-border-strong)] accent-[var(--lk-primary)]"
           />
           Aktif
         </label>
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-semibold">Catatan Default (opsional)</label>
+        <label className="mb-2 block text-sm font-medium">Catatan bawaan (opsional)</label>
         <textarea aria-label="Catatan"
           name="note"
           defaultValue={initialValue?.note ?? ""}

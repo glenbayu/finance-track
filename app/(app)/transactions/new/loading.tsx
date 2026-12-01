@@ -4,8 +4,8 @@ export default function Loading() {
   return (
     <AppShell
       activeNav="add"
-      title="Tambah Transaksi"
-      description="Catat pemasukan atau pengeluaran baru."
+      title="Tambah transaksi"
+      description="Catat pemasukan atau pengeluaran baru"
     >
       <div className="flex w-full flex-col gap-6 rounded-lg p-6 shadow-sm" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
         

@@ -11,6 +11,7 @@ type DeleteTransactionButtonProps = {
   action: (formData: FormData) => void | Promise<void>;
   className?: string;
   label?: string;
+  iconSize?: number;
   redirectOnSuccess?: boolean;
 };
 
@@ -29,6 +30,7 @@ export default function DeleteTransactionButton({
   action,
   className,
   label,
+  iconSize = 16,
   redirectOnSuccess = false,
 }: DeleteTransactionButtonProps) {
   const router = useRouter();
@@ -92,7 +94,7 @@ export default function DeleteTransactionButton({
         onClick={openModal}
         disabled={isPending}
       >
-        <Trash2 size={14} className={label ? "mr-1.5 inline-block" : ""} />
+        <Trash2 size={iconSize} className={label ? "mr-1.5 inline-block" : ""} />
         {label}
       </button>
 
@@ -103,7 +105,7 @@ export default function DeleteTransactionButton({
         title="Hapus transaksi?"
         description="Tindakan ini tidak bisa dibatalkan."
         icon={
-          <div className="inline-flex rounded-full bg-red-100 p-2 text-red-600 dark:bg-red-950/60 dark:text-red-300">
+          <div className="inline-flex rounded-full bg-[var(--lk-expense-bg)] p-2 text-[var(--lk-expense)]">
             <AlertTriangle size={18} />
           </div>
         }
@@ -111,7 +113,7 @@ export default function DeleteTransactionButton({
         {errorMsg ? (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+            className="mb-4 rounded-lg border px-3 py-2 text-xs font-medium" style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" }}
           >
             {errorMsg}
           </div>
@@ -132,7 +134,7 @@ export default function DeleteTransactionButton({
             <button
               type="submit"
               aria-busy={isPending}
-              className="inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-400 sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-lg bg-[var(--lk-expense)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               disabled={isPending}
             >
               {isPending ? (

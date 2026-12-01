@@ -154,27 +154,27 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
     return (
       <details
         key={category.id}
-        className="group overflow-hidden rounded-2xl border shadow-xs transition-all hover:bg-[var(--lk-surface-hover)]/60"
+        className="group overflow-hidden rounded-2xl border transition-colors hover:bg-[var(--lk-surface-hover)] shadow-2xs"
         style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
       >
-        <summary className="flex cursor-pointer items-center justify-between gap-4 p-3.5 outline-none list-none [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer items-center justify-between gap-4 p-4 outline-none list-none [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
               {visuals.icon}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>
+              <p className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                 {category.name}
               </p>
               <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                {isOwned ? usageSummaryText(usage) : "Kategori Sistem"}
+                {isOwned ? usageSummaryText(usage) : "Kategori sistem"}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {archived && category.archived_at ? (
-              <span className="chip-neutral text-[10px] font-bold uppercase">
-                ARSIP
+              <span className="chip-neutral">
+                Arsip
               </span>
             ) : null}
             <div className="transition-transform group-open:rotate-90" style={{ color: "var(--lk-text-faint)" }}>
@@ -185,7 +185,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
 
         {/* Content Details */}
         <div
-          className="mx-3.5 mb-3.5 mt-1 space-y-4 rounded-xl border-t px-3.5 pb-3.5 pt-3"
+          className="mx-4 mb-4 mt-1 space-y-4 rounded-lg border-t px-4 pb-4 pt-3"
           style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-bg)" }}
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -196,11 +196,11 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
           </div>
 
           {isOwned ? (
-            <p className="text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--lk-text-muted)]">
               Terpakai di: {usage.transactions} Transaksi &bull; {usage.budgets} Anggaran &bull; {usage.templates} Template
             </p>
           ) : (
-            <p className="text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--lk-text-muted)]">
               Kategori bawaan sistem bersifat statis dan tidak bisa diubah atau dihapus.
             </p>
           )}
@@ -210,14 +210,14 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
               {archived ? (
                 <form action={unarchiveCategory} className="flex-1">
                   <input type="hidden" name="id" value={category.id} />
-                  <SubmitButton className="btn-secondary h-9 w-full text-[13px]" pendingText="Proses...">
-                    Batal Arsip
+                  <SubmitButton className="btn-secondary h-9 w-full text-xs" pendingText="Proses...">
+                    Batal arsip
                   </SubmitButton>
                 </form>
               ) : (
                 <form action={archiveCategory} className="flex-1">
                   <input type="hidden" name="id" value={category.id} />
-                  <SubmitButton className="btn-secondary h-9 w-full text-[13px]" pendingText="Proses...">
+                  <SubmitButton className="btn-secondary h-9 w-full text-xs" pendingText="Proses...">
                     Arsipkan
                   </SubmitButton>
                 </form>
@@ -228,7 +228,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 <ConfirmSubmitButton
                   title="Hapus kategori?"
                   description={`Kategori ${category.name} akan dihapus permanen. Arsipkan jika hanya ingin menyembunyikannya.`}
-                  className="btn-secondary h-9 w-full text-[13px] text-rose-600 dark:text-rose-400"
+                  className="btn-secondary h-9 w-full text-xs" style={{ color: "var(--lk-expense)" }}
                 >
                   Hapus
                 </ConfirmSubmitButton>
@@ -242,9 +242,9 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 className="group/edit mb-2 rounded-lg border p-3"
                 style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>
-                  <span>Edit Kategori</span>
-                  <ChevronRight size={14} className="text-slate-400 transition-transform group-open/edit:rotate-90" />
+                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-xs font-medium" style={{ color: "var(--lk-text)" }}>
+                  <span>Edit kategori</span>
+                  <ChevronRight size={14} className="text-[var(--lk-text-faint)] transition-transform group-open/edit:rotate-90" />
                 </summary>
                 <form action={editCategory} className="mt-3 space-y-3">
                   <input type="hidden" name="id" value={category.id} />
@@ -273,8 +273,8 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                       required
                     />
                   </div>
-                  <SubmitButton className="btn-primary h-8 px-3 text-[12px]" pendingText="Menyimpan...">
-                    Simpan Perubahan
+                  <SubmitButton className="btn-primary h-8 px-3 text-xs" pendingText="Menyimpan...">
+                    Simpan perubahan
                   </SubmitButton>
                 </form>
               </details>
@@ -283,9 +283,9 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 className="group/merge rounded-lg border p-3"
                 style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>
+                <summary className="flex cursor-pointer list-none items-center justify-between outline-none [&::-webkit-details-marker]:hidden text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   <span>Gabungkan (Merge) Kategori</span>
-                  <ChevronRight size={14} className="text-slate-400 transition-transform group-open/merge:rotate-90" />
+                  <ChevronRight size={14} className="text-[var(--lk-text-faint)] transition-transform group-open/merge:rotate-90" />
                 </summary>
                 <form action={mergeCategory} className="mt-3 space-y-3">
                   <input type="hidden" name="source_id" value={category.id} />
@@ -304,15 +304,15 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                       required
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--lk-text-muted)]">
                     Data yang memakai kategori ini akan dipindahkan ke kategori tujuan di atas.
                   </p>
                   <SubmitButton
-                    className="btn-primary h-8 px-3 text-[12px]"
+                    className="btn-primary h-8 px-3 text-xs"
                     pendingText="Merge..."
                     disabled={mergeTargets.length === 0}
                   >
-                    Merge Sekarang
+                    Merge sekarang
                   </SubmitButton>
                 </form>
               </details>
@@ -328,26 +328,76 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
       className="bg-[var(--lk-bg)]"
       activeNav="categories"
       maxWidth="7xl"
-      eyebrow="Organisasi Data"
-      heroIcon={<Tags size={19} strokeWidth={2.2} />}
-      title="Kategori Transaksi"
-      description="Kelola kategori pemasukan dan pengeluaran dengan rapi."
+      eyebrow="Organisasi data"
+      heroIcon={<Tags size={19}  />}
+      title="Kategori transaksi"
+      description="Kelola kategori pemasukan dan pengeluaran dengan rapi"
       headerActions={<CreateCategoryModal createAction={createCategory} />}
       mobileActions={
         <CreateCategoryModal
           createAction={createCategory}
-          className="btn-primary w-full h-10 justify-center gap-1.5 text-sm font-semibold"
+          className="btn-primary w-full h-10 justify-center gap-2 text-sm font-medium"
         />
       }
     >
       <section className="space-y-6">
+        {/* Top Summary Bento Row — matches Stitch Forest Ledger V2 */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <article className="lk-hero-balance flex flex-col justify-between !p-5">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+              Kategori aktif
+            </span>
+            <p className="mt-2 text-2xl font-bold figure text-white">
+              {activeCategories.length}{" "}
+              <span className="text-sm font-normal" style={{ color: "var(--lk-hero-muted)" }}>
+                pos
+              </span>
+            </p>
+            <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: "var(--lk-hero-accent)" }}>
+              <span>{activeByType.expense.length} Pengeluaran</span>
+              <span>&middot;</span>
+              <span>{activeByType.income.length} Pemasukan</span>
+            </div>
+          </article>
+
+          <article className="stat-card flex flex-col justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Kategori kustom aktif
+            </span>
+            <p className="mt-2 text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
+              {activeCategories.filter((c) => c.user_id === user.id).length}{" "}
+              <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>
+                buatanmu
+              </span>
+            </p>
+            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+              Dapat diedit, digabung, atau diarsipkan
+            </p>
+          </article>
+
+          <article className="stat-card flex flex-col justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Diarsipkan
+            </span>
+            <p className="mt-2 text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
+              {archivedCategories.length}{" "}
+              <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>
+                kategori
+              </span>
+            </p>
+            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+              Riwayat transaksi lama tetap terjaga
+            </p>
+          </article>
+        </div>
+
         {/* Top bar: Summary + 4-tab switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold" style={{ color: "var(--lk-text)" }}>
+            <h2 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
               {activeTab === "archived"
-                ? `Arsip Kategori (${archivedCategories.length})`
-                : `Kategori Aktif (${activeCategories.length})`}
+                ? `Arsip kategori (${archivedCategories.length})`
+                : `Kategori aktif (${activeCategories.length})`}
             </h2>
             <p className="mt-0.5 text-xs" style={{ color: "var(--lk-text-muted)" }}>
               Klik kartu kategori untuk melihat detail pemakaian, mengedit, menggabungkan, atau mengarsipkan.
@@ -365,9 +415,9 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 key={tab.key}
                 href={`/categories?tab=${tab.key}`}
                 scroll={false}
-                className={`flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-center text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-center text-xs font-medium transition-colors whitespace-nowrap ${
                   activeTab === tab.key
-                    ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-xs"
+                    ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-[0_0_0_1px_var(--lk-border-strong)]"
                     : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
                 }`}
               >
@@ -380,13 +430,13 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
         {activeTab === "archived" ? (
           !archivedCategories.length ? (
             <div
-              className="flex flex-col items-center rounded-2xl border p-10 text-center"
+              className="flex flex-col items-center rounded-xl border p-10 text-center"
               style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
             >
-              <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+              <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
                 <Archive size={22} />
               </span>
-              <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+              <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                 Tidak ada kategori yang diarsipkan
               </p>
               <p className="mt-1 text-xs max-w-sm" style={{ color: "var(--lk-text-muted)" }}>
@@ -399,14 +449,14 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
             </div>
           )
         ) : !activeCategories.length ? (
-          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <div className="flex flex-col items-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-surface)] p-8 text-center">
+            <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
               <FolderSearch size={24} />
             </span>
-            <p className="text-sm font-medium text-slate-900 dark:text-white">Belum ada kategori aktif.</p>
+            <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>Belum ada kategori aktif</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <CreateCategoryModal createAction={createCategory} />
-              <Link href="/" className="btn-secondary px-4 py-2 text-sm font-semibold">
+              <Link href="/" className="btn-secondary px-4 py-2 text-sm font-medium">
                 Kembali ke Dashboard
               </Link>
             </div>
@@ -415,7 +465,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
           <div className="space-y-6">
             {(activeTab === "all" || activeTab === "income") && activeByType.income.length > 0 && (
               <div>
-                <h3 className="mb-2.5 px-1 text-xs font-bold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+                <h3 className="mb-2 px-1 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
                   Pemasukan ({activeByType.income.length})
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
@@ -426,7 +476,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
 
             {(activeTab === "all" || activeTab === "expense") && activeByType.expense.length > 0 && (
               <div>
-                <h3 className="mb-2.5 px-1 text-xs font-bold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+                <h3 className="mb-2 px-1 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
                   Pengeluaran ({activeByType.expense.length})
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">

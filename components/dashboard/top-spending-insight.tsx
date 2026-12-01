@@ -41,14 +41,14 @@ function formatChangeText(currentAmount: number, previousAmount: number, changeP
   if (previousAmount <= 0 && currentAmount > 0) {
     return {
       text: "Baru bulan ini",
-      className: "text-slate-500 dark:text-slate-400",
+      color: "var(--lk-text-faint)",
     };
   }
 
   if (previousAmount <= 0) {
     return {
       text: "0% vs bulan lalu",
-      className: "text-slate-500 dark:text-slate-400",
+      color: "var(--lk-text-faint)",
     };
   }
 
@@ -56,14 +56,14 @@ function formatChangeText(currentAmount: number, previousAmount: number, changeP
   if (rounded === 0) {
     return {
       text: "0% vs bulan lalu",
-      className: "text-slate-500 dark:text-slate-400",
+      color: "var(--lk-text-faint)",
     };
   }
 
   const sign = rounded > 0 ? "+" : "";
   return {
     text: `${sign}${rounded}% vs bulan lalu`,
-    className: rounded > 0 ? "text-rose-600 dark:text-[#f87171]" : "text-emerald-600 dark:text-[#34d399]",
+    color: rounded > 0 ? "var(--lk-expense)" : "var(--lk-income)",
   };
 }
 
@@ -81,23 +81,23 @@ export default function TopSpendingInsight({
   const isHidden = masked?.isHidden ?? false;
   const { formatFromIDR } = useDisplayCurrency();
   const panelClassName = data.length
-    ? "section-card flex min-h-[30rem] flex-col md:min-h-[34rem] lg:min-h-0"
-    : "section-card";
+    ? "section-card h-full flex min-h-[30rem] flex-col md:min-h-[34rem] lg:min-h-0"
+    : "section-card h-full";
 
   return (
     <InteractiveDotPanel className={panelClassName}>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold">Top Kategori Pengeluaran Bulan Ini</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h2 className="text-base font-medium">Kategori pengeluaran teratas</h2>
+          <p className="text-xs mt-1" style={{ color: "var(--lk-text-muted)" }}>
             Akumulasi pengeluaran per kategori di bulan yang sedang dipilih
           </p>
         </div>
       </div>
 
       {!data.length ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Belum ada kategori pengeluaran di bulan ini.
+        <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>
+          Belum ada kategori pengeluaran di bulan ini
         </p>
       ) : (
         <div className="scroll-optimized min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-18rem)]">
@@ -105,15 +105,18 @@ export default function TopSpendingInsight({
             <details key={`${item.category_name}-${index}`} className="soft-inset group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold text-red-600 dark:bg-rose-500/10 dark:text-[#f87171]">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-medium"
+                    style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)" }}
+                  >
                     {index + 1}
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-sm text-slate-900 dark:text-slate-100">
+                    <span className="block truncate font-medium text-sm" style={{ color: "var(--lk-text)" }}>
                       {item.category_name}
                     </span>
-                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                    <span className="block truncate text-xs" style={{ color: "var(--lk-text-faint)" }}>
                       {item.transaction_count} transaksi
                     </span>
                   </span>
@@ -121,11 +124,11 @@ export default function TopSpendingInsight({
 
                 <span className="flex shrink-0 items-center gap-1.5 text-right">
                   <span className="flex flex-col items-end leading-tight">
-                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-red-600 dark:text-[#f87171]">
+                    <span className="whitespace-nowrap text-sm figure" style={{ color: "var(--lk-expense)" }}>
                       {isHidden ? "***" : formatFromIDR(item.amount)}
                     </span>
                     {isHidden ? (
-                      <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span className="whitespace-nowrap text-xs" style={{ color: "var(--lk-text-faint)" }}>
                         Kontribusi{" "}
                         {formatContribution(totalExpense > 0 ? (item.amount / totalExpense) * 100 : 0)}
                       </span>
@@ -138,46 +141,52 @@ export default function TopSpendingInsight({
                     )}
                   </span>
                   <ChevronDown
-                    size={15}
-                    className="shrink-0 text-slate-400 transition group-open:rotate-180"
+                    size={16}
+                    className="shrink-0 transition-transform group-open:rotate-180"
+                    style={{ color: "var(--lk-text-faint)" }}
                   />
                 </span>
               </summary>
 
               <div className="mt-3">
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div
+                  className="h-1 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: "var(--lk-surface-raised)" }}
+                >
                   <div
-                    className="h-full rounded-full bg-rose-500 transition-all duration-300"
+                    className="h-full rounded-full transition-[width] duration-200"
                     style={{
                       width: `${Math.min(100, Math.max(0, (item.amount / Math.max(totalExpense, 1)) * 100))}%`,
+                      backgroundColor: index === 0 ? "var(--lk-primary)" : "var(--lk-text-faint)",
                     }}
                   />
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs" style={{ color: "var(--lk-text-faint)" }}>
                   Kontribusi kategori ini:{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="font-medium" style={{ color: "var(--lk-text)" }}>
                     {formatContribution(totalExpense > 0 ? (item.amount / totalExpense) * 100 : 0)}
                   </span>
                 </p>
               </div>
 
-              <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+              <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--lk-border)" }}>
                 <div className="scroll-optimized min-h-0 max-h-72 space-y-2 overflow-y-auto pr-1 md:max-h-80 lg:max-h-[22rem]">
                   {item.transactions.map((transaction) => (
                     <div
                       key={transaction.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-white/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-900/50"
+                      className="flex items-start justify-between gap-3 rounded-lg px-3 py-2"
+                      style={{ border: "1px solid var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm text-slate-700 dark:text-slate-200">
+                        <p className="truncate text-sm" style={{ color: "var(--lk-text)" }}>
                           {transaction.note || "Tanpa catatan"}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs" style={{ color: "var(--lk-text-faint)" }}>
                           {formatDate(transaction.transaction_date)}
                         </p>
                       </div>
 
-                      <p className="shrink-0 text-sm font-semibold text-rose-600 dark:text-[#f87171]">
+                      <p className="shrink-0 text-sm figure" style={{ color: "var(--lk-expense)" }}>
                         {isHidden ? "***" : formatFromIDR(transaction.amount)}
                       </p>
                     </div>
@@ -203,7 +212,7 @@ function ChangeBadge({ amount, previousAmount, changePct }: {
     changePct,
   );
   return (
-    <span className={`text-xs font-semibold ${change.className}`}>
+    <span className="text-xs font-medium" style={{ color: change.color }}>
       {change.text}
     </span>
   );

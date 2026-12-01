@@ -20,7 +20,7 @@ export default async function ProtectedAppLayout({ children }: { children: React
           paddingLeft: 0,
         }}
       >
-        <div className="md:pl-[88px] lg:pl-[256px] min-h-full">
+        <div className="md:pl-16 lg:pl-[256px] min-h-full">
           {children}
         </div>
       </main>

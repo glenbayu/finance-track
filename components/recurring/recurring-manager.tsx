@@ -4,8 +4,6 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   CalendarClock,
   CheckCircle2,
   Database,
@@ -95,7 +93,7 @@ function renderDueBadge(nextDueDate: string, today: string) {
   if (status === "overdue") {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
         style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}
       >
         <CalendarClock size={10} />
@@ -106,7 +104,7 @@ function renderDueBadge(nextDueDate: string, today: string) {
   if (status === "due_today") {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
         style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }}
       >
         <CalendarClock size={10} />
@@ -117,7 +115,7 @@ function renderDueBadge(nextDueDate: string, today: string) {
   if (status === "due_soon") {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
         style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }}
       >
         <CalendarClock size={10} />
@@ -127,7 +125,7 @@ function renderDueBadge(nextDueDate: string, today: string) {
   }
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
       style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
     >
       <CalendarClock size={10} />
@@ -351,7 +349,7 @@ export default function RecurringManager({
       <div className="space-y-5">
         {migrationRequired ? (
           <div
-            className="flex items-start gap-3 rounded-2xl p-4 sm:p-5 text-sm"
+            className="flex items-start gap-3 rounded-xl p-4 sm:p-5 text-sm"
             style={{
               backgroundColor: "var(--lk-amber-bg)",
               border: "1px solid color-mix(in srgb, var(--lk-amber) 35%, transparent)",
@@ -360,10 +358,10 @@ export default function RecurringManager({
           >
             <Database size={18} className="mt-0.5 shrink-0" style={{ color: "var(--lk-amber)" }} />
             <div className="min-w-0 space-y-1">
-              <p className="font-semibold">Migrasi SQL belum dijalankan di Supabase</p>
+              <p className="font-medium">Migrasi SQL belum dijalankan di Supabase</p>
               <p className="text-xs leading-relaxed" style={{ color: "var(--lk-text-muted)" }}>
                 Jalankan file{" "}
-                <code className="rounded px-1.5 py-0.5 font-mono text-[11px]" style={{ backgroundColor: "var(--lk-surface)" }}>
+                <code className="rounded px-1.5 py-0.5 font-mono text-xs" style={{ backgroundColor: "var(--lk-surface)" }}>
                   supabase/migrations/20261127000400_receivables_and_recurring.sql
                 </code>{" "}
                 di Supabase SQL Editor agar fitur Tagihan &amp; Transaksi Rutin siap digunakan.
@@ -372,72 +370,59 @@ export default function RecurringManager({
           </div>
         ) : null}
 
-        {/* KPI Summary Cards */}
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div
-            className="rounded-2xl p-4 sm:p-5 shadow-xs"
-            style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
-          >
+        {/* KPI Summary Cards — Forest Ledger V2 Hero Bento */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
+          <div className="lk-hero-balance lg:col-span-5 flex flex-col justify-between !p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
-                Tagihan Tetap / Bulan
+              <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+                Total komitmen / bulan
               </span>
-              <span className="rounded-lg p-1.5" style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}>
-                <ArrowDownLeft size={14} />
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                style={{
+                  backgroundColor: dueSoonCount > 0 ? "rgba(252, 211, 77, 0.20)" : "rgba(142, 248, 190, 0.16)",
+                  color: dueSoonCount > 0 ? "#fde68a" : "var(--lk-hero-accent)",
+                }}
+              >
+                {dueSoonCount > 0 ? `${dueSoonCount} jatuh tempo` : "Terpantau"}
               </span>
             </div>
-            <div className="mt-2 text-2xl font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-expense)" }}>
+            <div className="mt-2.5 text-2xl sm:text-3xl font-bold figure text-white whitespace-nowrap">
               <CurrencyAmount amountIDR={summary.monthlyExpense} />
             </div>
-            <p className="mt-1 text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
-              Estimasi komitmen pengeluaran rutin aktif
+            <p className="mt-1.5 text-xs" style={{ color: "var(--lk-hero-muted)" }}>
+              Estimasi tagihan rutin aktif bulanan
             </p>
           </div>
 
-          <div
-            className="rounded-2xl p-4 sm:p-5 shadow-xs"
-            style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
-                Pemasukan Rutin / Bulan
-              </span>
-              <span className="rounded-lg p-1.5" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
-                <ArrowUpRight size={14} />
-              </span>
+          <div className="stat-card lg:col-span-4 flex flex-col justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Pemasukan rutin / bulan
+            </span>
+            <div className="mt-2 text-2xl font-bold figure whitespace-nowrap" style={{ color: "var(--lk-income)" }}>
+              +<CurrencyAmount amountIDR={summary.monthlyIncome} />
             </div>
-            <div className="mt-2 text-2xl font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-income)" }}>
-              <CurrencyAmount amountIDR={summary.monthlyIncome} />
-            </div>
-            <p className="mt-1 text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
               Gaji, uang saku, atau pemasukan terjadwal
             </p>
           </div>
 
-          <div
-            className="rounded-2xl p-4 sm:p-5 shadow-xs"
-            style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>
-                Jadwal Aktif
-              </span>
-              <span className="rounded-lg p-1.5" style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}>
-                <Repeat size={14} />
-              </span>
-            </div>
+          <div className="stat-card lg:col-span-3 flex flex-col justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Jadwal aktif
+            </span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-text)" }}>
+              <span className="text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
                 {summary.activeCount}
               </span>
               <span className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
                 jadwal berjalan
               </span>
             </div>
-            <p className="mt-1 text-[11px]" style={{ color: dueSoonCount > 0 ? "var(--lk-amber)" : "var(--lk-text-muted)" }}>
+            <p className="mt-1 text-xs font-medium" style={{ color: dueSoonCount > 0 ? "var(--lk-amber)" : "var(--lk-income)" }}>
               {dueSoonCount > 0
-                ? `${dueSoonCount} jadwal jatuh tempo dalam <= 3 hari`
-                : "Semua jadwal masih aman"}
+                ? `${dueSoonCount} jadwal jatuh tempo <= 3 hari`
+                : "Semua jadwal aman"}
             </p>
           </div>
         </div>
@@ -447,29 +432,30 @@ export default function RecurringManager({
           className="rounded-2xl p-4 sm:p-5 shadow-xs"
           style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b pb-3.5" style={{ borderColor: "var(--lk-border)" }}>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b pb-4" style={{ borderColor: "var(--lk-border)" }}>
+            <div
+              className="inline-flex rounded-lg p-1 border self-start"
+              style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}
+            >
               <button
                 type="button"
                 onClick={() => setFilterTab("active")}
-                className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   filterTab === "active"
-                    ? { backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }
-                    : { backgroundColor: "transparent", color: "var(--lk-text-muted)" }
-                }
+                    ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-[0_0_0_1px_var(--lk-border-strong)]"
+                    : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
+                }`}
               >
                 Aktif ({activeItems.length})
               </button>
               <button
                 type="button"
                 onClick={() => setFilterTab("paused")}
-                className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   filterTab === "paused"
-                    ? { backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }
-                    : { backgroundColor: "transparent", color: "var(--lk-text-muted)" }
-                }
+                    ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-[0_0_0_1px_var(--lk-border-strong)]"
+                    : "text-[var(--lk-text-muted)] hover:text-[var(--lk-text)]"
+                }`}
               >
                 Dijeda ({pausedItems.length})
               </button>
@@ -479,10 +465,10 @@ export default function RecurringManager({
               type="button"
               onClick={openCreateModal}
               disabled={migrationRequired}
-              className="btn-primary inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold disabled:opacity-50"
+              className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-medium disabled:opacity-50"
             >
               <Plus size={15} />
-              Tambah Jadwal Rutin
+              Tambah jadwal rutin
             </button>
           </div>
 
@@ -493,7 +479,7 @@ export default function RecurringManager({
                 style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-bg)" }}
               >
                 <Repeat size={30} className="mx-auto mb-2.5 opacity-30" style={{ color: "var(--lk-text-muted)" }} />
-                <p className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+                <p className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                   {filterTab === "active" ? "Belum ada jadwal transaksi rutin" : "Tidak ada jadwal yang dijeda"}
                 </p>
                 <p className="mx-auto mt-1 max-w-md text-xs" style={{ color: "var(--lk-text-muted)" }}>
@@ -505,11 +491,11 @@ export default function RecurringManager({
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="btn-primary mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                    className="btn-secondary mt-4 inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-medium"
                     style={{ minHeight: "36px" }}
                   >
                     <Plus size={14} />
-                    Buat Jadwal Pertama
+                    Buat jadwal pertama
                   </button>
                 ) : null}
               </div>
@@ -539,18 +525,18 @@ export default function RecurringManager({
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <h3 className="truncate text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+                            <h3 className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                               {item.name}
                             </h3>
                             <span
-                              className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                              className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium"
                               style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
                             >
                               {item.frequency === "weekly" ? "Mingguan" : "Bulanan"}
                             </span>
                             {item.is_active ? renderDueBadge(item.next_due_date, today) : (
                               <span
-                                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium"
                                 style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-faint)" }}
                               >
                                 Dijeda
@@ -572,7 +558,7 @@ export default function RecurringManager({
                           </div>
 
                           {item.last_applied_at ? (
-                            <p className="text-[11px]" style={{ color: "var(--lk-text-faint)" }}>
+                            <p className="text-xs" style={{ color: "var(--lk-text-faint)" }}>
                               Terakhir dicatat: {formatDate(item.last_applied_at)}
                             </p>
                           ) : null}
@@ -582,7 +568,7 @@ export default function RecurringManager({
                       {/* Right amount + actions */}
                       <div className="flex flex-wrap items-center justify-between gap-2.5 md:justify-end shrink-0">
                         <div
-                          className="text-base font-bold tabular-nums"
+                          className="text-base figure"
                           style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-expense)" }}
                         >
                           <CurrencyAmount
@@ -598,7 +584,7 @@ export default function RecurringManager({
                                 type="button"
                                 disabled={isRowBusy}
                                 onClick={() => handleApplyNow(item)}
-                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
                                 style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
                               >
                                 {isApplying ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
@@ -609,7 +595,7 @@ export default function RecurringManager({
                                 disabled={isRowBusy}
                                 onClick={() => handleSkipCycle(item)}
                                 title="Lewati periode ini tanpa mencatat transaksi"
-                                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors hover:opacity-80 disabled:opacity-50"
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:opacity-80 disabled:opacity-50"
                                 style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                               >
                                 {isSkipping ? <Loader2 size={13} className="animate-spin" /> : <SkipForward size={13} />}
@@ -624,7 +610,7 @@ export default function RecurringManager({
                             onClick={() => handleToggleActive(item)}
                             aria-label={item.is_active ? `Jeda ${item.name}` : `Aktifkan ${item.name}`}
                             title={item.is_active ? "Jeda sementara" : "Aktifkan kembali"}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                           >
                             {isToggling ? (
@@ -642,7 +628,7 @@ export default function RecurringManager({
                             onClick={() => openEditModal(item)}
                             aria-label={`Edit ${item.name}`}
                             title="Edit jadwal"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                           >
                             <Edit2 size={14} />
@@ -654,7 +640,7 @@ export default function RecurringManager({
                             onClick={() => setItemToDelete(item)}
                             aria-label={`Hapus ${item.name}`}
                             title="Hapus jadwal"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}
                           >
                             <Trash2 size={14} />
@@ -677,7 +663,7 @@ export default function RecurringManager({
           if (!isSaving) setIsModalOpen(false);
         }}
         closeDisabled={isSaving}
-        title={editingItem ? "Edit Jadwal Rutin" : "Tambah Jadwal Rutin"}
+        title={editingItem ? "Edit jadwal rutin" : "Tambah jadwal rutin"}
         description="Atur jadwal pengeluaran atau pemasukan berulang untuk pengingat otomatis di Ringkasan."
       >
         {wallets.length === 0 ? (
@@ -685,8 +671,8 @@ export default function RecurringManager({
             <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>
               Kamu perlu membuat minimal satu dompet terlebih dahulu sebelum menambah jadwal transaksi rutin.
             </p>
-            <Link href="/wallets" className="btn-primary inline-flex w-full justify-center">
-              Buka Halaman Dompet
+            <Link href="/wallets" className="btn-secondary inline-flex w-full justify-center">
+              Buka halaman dompet
             </Link>
           </div>
         ) : (
@@ -707,16 +693,16 @@ export default function RecurringManager({
 
             {/* Type Toggle */}
             <div
-              className="grid grid-cols-2 gap-1.5 rounded-xl p-1"
+              className="grid grid-cols-2 gap-1 rounded-lg p-1"
               style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
             >
               <button
                 type="button"
                 onClick={() => handleTypeChange("expense")}
-                className="rounded-lg py-2 text-xs font-semibold transition-colors"
+                className="rounded-md py-2 text-xs font-medium transition-colors"
                 style={
                   txType === "expense"
-                    ? { backgroundColor: "var(--lk-expense)", color: "#fff" }
+                    ? { backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", boxShadow: "0 0 0 1px var(--lk-border-strong)" }
                     : { color: "var(--lk-text-muted)" }
                 }
               >
@@ -725,10 +711,10 @@ export default function RecurringManager({
               <button
                 type="button"
                 onClick={() => handleTypeChange("income")}
-                className="rounded-lg py-2 text-xs font-semibold transition-colors"
+                className="rounded-md py-2 text-xs font-medium transition-colors"
                 style={
                   txType === "income"
-                    ? { backgroundColor: "var(--lk-income)", color: "#fff" }
+                    ? { backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", boxShadow: "0 0 0 1px var(--lk-border-strong)" }
                     : { color: "var(--lk-text-muted)" }
                 }
               >
@@ -737,7 +723,7 @@ export default function RecurringManager({
             </div>
 
             <div>
-              <label htmlFor="recurring-name" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+              <label htmlFor="recurring-name" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                 Nama Jadwal
               </label>
               <input
@@ -754,11 +740,11 @@ export default function RecurringManager({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="recurring-amount" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label htmlFor="recurring-amount" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Nominal (Rp)
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold" style={{ color: "var(--lk-text-muted)" }}>
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
                     Rp
                   </span>
                   <input
@@ -768,14 +754,14 @@ export default function RecurringManager({
                     value={amountDisplay}
                     onChange={(e) => setAmountDisplay(formatRupiahDigits(e.target.value))}
                     placeholder="150.000"
-                    className="input-base pl-9 font-bold tabular-nums"
+                    className="input-base pl-9 figure"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Frekuensi
                 </label>
                 <FormSelect
@@ -793,7 +779,7 @@ export default function RecurringManager({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="recurring-next-due" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label htmlFor="recurring-next-due" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Jatuh Tempo Berikutnya
                 </label>
                 <DateInput
@@ -807,7 +793,7 @@ export default function RecurringManager({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Dompet
                 </label>
                 <FormSelect
@@ -823,7 +809,7 @@ export default function RecurringManager({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Kategori (Opsional)
                 </label>
                 <FormSelect
@@ -838,7 +824,7 @@ export default function RecurringManager({
               </div>
 
               <div>
-                <label htmlFor="recurring-note" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                <label htmlFor="recurring-note" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                   Catatan Transaksi (Opsional)
                 </label>
                 <input
@@ -846,7 +832,7 @@ export default function RecurringManager({
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Default memakai nama jadwal"
+                  placeholder="Default: nama jadwal"
                   className="input-base"
                   maxLength={140}
                 />
@@ -868,7 +854,7 @@ export default function RecurringManager({
                 className="btn-primary inline-flex flex-1 items-center justify-center gap-2"
               >
                 {isSaving ? <Loader2 size={15} className="animate-spin" /> : null}
-                {isSaving ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Simpan Jadwal"}
+                {isSaving ? "Menyimpan..." : editingItem ? "Simpan perubahan" : "Simpan jadwal"}
               </button>
             </div>
           </form>
@@ -882,7 +868,7 @@ export default function RecurringManager({
           if (!isDeleting) setItemToDelete(null);
         }}
         closeDisabled={isDeleting}
-        title="Hapus Jadwal Rutin"
+        title="Hapus jadwal rutin"
         description={`Hapus jadwal "${itemToDelete?.name ?? ""}"?`}
         icon={
           <div
@@ -909,7 +895,7 @@ export default function RecurringManager({
             type="button"
             onClick={handleDeleteConfirm}
             disabled={isDeleting}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85 disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
             style={{ backgroundColor: "var(--lk-expense)" }}
           >
             {isDeleting ? <Loader2 size={15} className="animate-spin" /> : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Table2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -44,14 +44,8 @@ function compactCurrency(value: number) {
 
 function shortMonthLabel(label: string) {
   const parts = label.trim().split(/\s+/);
-  if (parts.length < 2) return label;
-
   const monthRaw = parts[0] ?? "";
-  const yearRaw = parts[parts.length - 1] ?? "";
-  const month = monthRaw.length > 3 ? monthRaw.slice(0, 3) : monthRaw;
-  const year2 = yearRaw.length >= 2 ? yearRaw.slice(-2) : yearRaw;
-
-  return `${month} ${year2}`;
+  return monthRaw.length > 3 ? monthRaw.slice(0, 3) : monthRaw;
 }
 
 function compactValue(value: number, currencySymbol: string) {
@@ -105,8 +99,6 @@ function CustomTooltip({
   const chartHeight = Number(viewBox?.height ?? 280);
   const pointX = Number(coordinate?.x ?? chartWidth / 2);
   const pointY = Number(coordinate?.y ?? chartHeight / 2);
-  const isAndroid = typeof navigator !== "undefined" && /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-
   const tooltipWidth = Math.min(220, Math.max(188, chartWidth - 16));
   const tooltipHeight = Math.min(104, Math.max(82, 46 + payload.length * 24));
   const gap = 12;
@@ -144,29 +136,27 @@ function CustomTooltip({
         top,
         width: tooltipWidth,
         minHeight: tooltipHeight,
-        borderRadius: 12,
+        borderRadius: 8,
+        borderColor: "var(--lk-border-strong)",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
       }}
-      className={`pointer-events-none absolute z-30 p-3 shadow-md border border-slate-200/50 ${
-        isAndroid
-          ? "bg-white dark:bg-[#0a0c10]"
-          : "bg-white/75 backdrop-blur-md dark:border-white/5 dark:bg-[#0a0c10]/75"
-      }`}
+      className="pointer-events-none absolute z-30 border bg-[var(--lk-surface)] p-3"
     >
-      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        Bulan: {shortMonthLabel(String(label ?? ""))}
+      <p className="mb-2 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
+        Bulan: {String(label ?? "")}
       </p>
 
       <div className="space-y-1.5">
         {(payload as TrendTooltipEntry[]).map((entry) => (
           <div key={String(entry.dataKey ?? entry.name)} className="flex items-center justify-between gap-3">
-            <span className="inline-flex min-w-0 items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <span className="inline-flex min-w-0 items-center gap-2 text-sm" style={{ color: "var(--lk-text)" }}>
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: entry.color ?? "#10b981" }}
+                style={{ backgroundColor: entry.color ?? "var(--lk-primary)" }}
               />
               <span className="truncate">{entry.name}</span>
             </span>
-            <span className="shrink-0 text-sm font-bold font-mono text-slate-900 dark:text-slate-100">
+            <span className="shrink-0 text-sm figure" style={{ color: "var(--lk-text)" }}>
               {compactValue(Number(entry.value ?? 0), currencySymbol)}
             </span>
           </div>
@@ -210,8 +200,8 @@ export default function ReportsCharts({
       <article className="section-card min-w-0 max-w-full overflow-hidden lg:col-span-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">Trend Pemasukan vs Pengeluaran</h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <h2 className="text-base font-medium">Tren pemasukan vs pengeluaran</h2>
+            <p className="mt-0.5 text-sm" style={{ color: "var(--lk-text-muted)" }}>
               Pergerakan bulanan berdasarkan data transaksi tersimpan.
             </p>
           </div>
@@ -238,7 +228,7 @@ export default function ReportsCharts({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className={styles.seriesLegend} aria-label="Seri grafik">
             {(["income", "expense"] as const).map((key) => {
-              const color = key === "income" ? "var(--lk-income)" : "var(--lk-expense)";
+              const color = key === "income" ? "var(--lk-income)" : "var(--lk-text-muted)";
               return (
                 <button
                   key={key}
@@ -259,10 +249,14 @@ export default function ReportsCharts({
             type="button"
             onClick={() => setShowDataTable((prev) => !prev)}
             aria-expanded={showDataTable}
-            className="btn-secondary h-9 px-3 text-xs font-semibold gap-1.5 shrink-0"
-            style={{ minHeight: "36px" }}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 text-[13px] font-medium"
+            style={{ color: "var(--lk-text-muted)" }}
           >
-            <Table2 size={14} aria-hidden="true" />
+            <ChevronRight
+              size={16}
+              aria-hidden="true"
+              style={{ color: "var(--lk-text-faint)", transform: showDataTable ? "rotate(90deg)" : "none", transition: "transform 150ms ease" }}
+            />
             <span>{showDataTable ? "Sembunyikan tabel" : "Lihat tabel data"}</span>
           </button>
         </div>
@@ -294,7 +288,7 @@ export default function ReportsCharts({
         ) : null}
 
         {!trendData.length ? (
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Belum ada data trend.</p>
+          <p className="mt-4 text-sm" style={{ color: "var(--lk-text-muted)" }}>Belum ada data tren</p>
         ) : (
           <ChartBox className="relative mt-4 h-[250px] w-full min-w-0 overflow-visible">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200} initialDimension={{ width: 640, height: 250 }}>
@@ -308,27 +302,28 @@ export default function ReportsCharts({
                   left: 6,
                   bottom: 5,
                 }}>
-                <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="var(--lk-border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="month"
                   tickFormatter={shortMonthLabel}
                   tickLine={false}
                   axisLine={false}
                   fontSize={12}
-                  tick={{ fill: "var(--foreground)" }}
-                  minTickGap={12}
+                  tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
+                  minTickGap={8}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   tickFormatter={compactCurrency}
                   tickLine={false}
                   axisLine={false}
                   fontSize={12}
-                  tick={{ fill: "var(--foreground)" }}
+                  tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
                 />
                 <Tooltip
                   content={<CustomTooltip currencySymbol={currencySymbol} />}
                   wrapperStyle={{ pointerEvents: "none", zIndex: 30 }}
-                  cursor={{ stroke: "var(--stroke)", strokeDasharray: "4 4" }}
+                  cursor={{ stroke: "var(--lk-border-strong)", strokeDasharray: "4 4" }}
                 />
                 {visibleLines.income ? (
                   <Line
@@ -336,10 +331,10 @@ export default function ReportsCharts({
                     type="monotone"
                     dataKey="income"
                     name="Pemasukan"
-                    stroke="#10b981"
+                    stroke="var(--lk-income)"
                     strokeWidth={2.6}
                     dot={false}
-                    activeDot={{ r: 6, strokeWidth: 2, stroke: "var(--surface)" }}
+                    activeDot={{ r: 6, strokeWidth: 2, stroke: "var(--lk-surface)" }}
                     animationDuration={650}
                     animationBegin={0}
                     animationEasing="ease-out"
@@ -352,10 +347,10 @@ export default function ReportsCharts({
                     type="monotone"
                     dataKey="expense"
                     name="Pengeluaran"
-                    stroke="#ef4444"
+                    stroke="var(--lk-text-muted)"
                     strokeWidth={2.6}
                     dot={false}
-                    activeDot={{ r: 6, strokeWidth: 2, stroke: "var(--surface)" }}
+                    activeDot={{ r: 6, strokeWidth: 2, stroke: "var(--lk-surface)" }}
                     animationDuration={650}
                     animationBegin={0}
                     animationEasing="ease-out"
@@ -371,13 +366,13 @@ export default function ReportsCharts({
 
 
       <article className="section-card min-w-0 max-w-full overflow-hidden lg:col-span-7">
-        <h2 className="text-lg font-semibold">Tren Arus Kas</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="text-base font-medium">Tren arus kas</h2>
+        <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
           Nilai positif berarti pemasukan lebih besar dari pengeluaran.
         </p>
 
         {!convertedTrendData.length ? (
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Belum ada data arus kas.</p>
+          <p className="mt-4 text-sm" style={{ color: "var(--lk-text-muted)" }}>Belum ada data arus kas</p>
         ) : (
           <ChartBox className="mt-4 h-[240px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200} initialDimension={{ width: 520, height: 240 }}>
@@ -391,15 +386,16 @@ export default function ReportsCharts({
                   bottom: 5,
                 }}
               >
-                <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="var(--lk-border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="month"
                   tickFormatter={shortMonthLabel}
                   tickLine={false}
                   axisLine={false}
                   fontSize={12}
-                  tick={{ fill: "var(--foreground)" }}
-                  minTickGap={12}
+                  tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
+                  minTickGap={8}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   width={54}
@@ -407,20 +403,20 @@ export default function ReportsCharts({
                   tickLine={false}
                   axisLine={false}
                   fontSize={12}
-                  tick={{ fill: "var(--foreground)" }}
+                  tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
                 />
                 <Tooltip
                   formatter={(value) => formatCurrency(Number(value ?? 0), effectiveCurrency)}
                   contentStyle={{
-                    borderRadius: "12px",
-                    border: "1px solid var(--stroke)",
-                    backgroundColor: "var(--surface)",
-                    color: "var(--foreground)",
+                    borderRadius: "8px",
+                    border: "1px solid var(--lk-border-strong)",
+                    backgroundColor: "var(--lk-surface)",
+                    color: "var(--lk-text)",
                   }}
                 />
-                <Bar dataKey="cashflow" radius={[8, 8, 0, 0]} isAnimationActive={!reducedMotion} animationDuration={650}>
+                <Bar dataKey="cashflow" maxBarSize={40} radius={[4, 4, 0, 0]} isAnimationActive={!reducedMotion} animationDuration={650}>
                   {convertedTrendData.map((item) => (
-                    <Cell key={item.month} fill={item.cashflow >= 0 ? "#10b981" : "#ef4444"} />
+                    <Cell key={item.month} fill={item.cashflow < 0 ? "var(--lk-expense)" : item === convertedTrendData[convertedTrendData.length - 1] ? "var(--lk-primary)" : "var(--lk-border-strong)"} />
                   ))}
                 </Bar>
               </BarChart>
@@ -430,13 +426,13 @@ export default function ReportsCharts({
       </article>
 
       <article className="section-card min-w-0 max-w-full overflow-hidden lg:col-span-5">
-        <h2 className="text-lg font-semibold">Estimasi per Kategori</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="text-base font-medium">Estimasi per kategori</h2>
+        <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
           Estimasi pengeluaran per kategori bulan berikutnya.
         </p>
 
         {!forecastBars.length ? (
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-4 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Estimasi kategori belum tersedia.
           </p>
         ) : (
@@ -447,17 +443,16 @@ export default function ReportsCharts({
                 return (
                   <div key={item.name} className="soft-inset w-full min-w-0 overflow-hidden">
                     <div className="flex w-full min-w-0 items-center justify-between gap-2">
-                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                      <p className="min-w-0 flex-1 truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                         {item.name}
                       </p>
-                      <p className="shrink-0 text-xs font-semibold tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-200">
+                      <p className="shrink-0 text-xs figure whitespace-nowrap" style={{ color: "var(--lk-text)" }}>
                         {compactValue(item.value, currencySymbol)}
                       </p>
                     </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/85 dark:bg-slate-700/85">
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
                       <div
-                        className="h-full rounded-full bg-teal-500"
-                        style={{ width: `${ratio}%` }}
+                        className="h-full rounded-full" style={{ backgroundColor: "var(--lk-primary)", width: `${ratio}%` }}
                       />
                     </div>
                   </div>
@@ -473,28 +468,32 @@ export default function ReportsCharts({
                   accessibilityLayer
                   margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
                 >
-                  <CartesianGrid stroke="var(--stroke)" strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tickFormatter={compactCurrency} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "var(--foreground)" }} />
+                  <CartesianGrid stroke="var(--lk-border)" strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tickFormatter={compactCurrency} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }} />
                   <YAxis
                     type="category"
                     dataKey="name"
                     width={126}
                     tickLine={false}
                     axisLine={false}
-                    fontSize={11}
-                    tick={{ fill: "var(--foreground)" }}
+                    fontSize={12}
+                    tick={{ fill: "var(--lk-text-faint)", fontFamily: "var(--font-sans)" }}
                     tickFormatter={(val: string) => (val.length > 16 ? `${val.slice(0, 15)}…` : val)}
                   />
                   <Tooltip
                     formatter={(value) => formatCurrency(Number(value ?? 0), effectiveCurrency)}
                     contentStyle={{
-                      borderRadius: "12px",
-                      border: "1px solid var(--stroke)",
-                      backgroundColor: "var(--surface)",
-                      color: "var(--foreground)",
+                      borderRadius: "8px",
+                      border: "1px solid var(--lk-border-strong)",
+                      backgroundColor: "var(--lk-surface)",
+                      color: "var(--lk-text)",
                     }}
                   />
-                  <Bar dataKey="value" radius={[0, 8, 8, 0]} fill="#0ea5a5" isAnimationActive={!reducedMotion} animationDuration={650} />
+                  <Bar dataKey="value" maxBarSize={28} radius={[0, 4, 4, 0]} isAnimationActive={!reducedMotion} animationDuration={650}>
+                    {forecastBars.map((item, index) => (
+                      <Cell key={item.name} fill={index === 0 ? "var(--lk-primary)" : "var(--lk-border-strong)"} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </ChartBox>

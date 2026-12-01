@@ -77,7 +77,7 @@ export default function TransactionsFilterControls({
 
   const walletSelectOptions = useMemo(
     () => [
-      { value: "", label: "Dompet" },
+      { value: "", label: "Semua dompet" },
       ...wallets.map((wallet) => ({ value: wallet.id, label: wallet.name })),
     ],
     [wallets],
@@ -117,7 +117,7 @@ export default function TransactionsFilterControls({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div
-        className={`grid min-w-0 flex-1 grid-cols-2 xl:grid-cols-4 gap-2 transition-opacity duration-150 ${
+        className={`grid min-w-0 flex-1 grid-cols-2 md:grid-cols-4 gap-2 transition-opacity duration-150 ${
           isPending ? "pointer-events-none opacity-50" : ""
         }`}
       >
@@ -175,7 +175,7 @@ export default function TransactionsFilterControls({
       </div>
 
       {isPending ? (
-        <LoaderCircle size={16} className="shrink-0 animate-spin text-slate-400" aria-hidden="true" />
+        <LoaderCircle size={16} className="shrink-0 animate-spin text-[var(--lk-text-faint)]" aria-hidden="true" />
       ) : null}
 
       {hasActiveFilters ? (

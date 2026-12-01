@@ -20,15 +20,15 @@ type MonthlyHistoryProps = {
 export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryProps) {
   return (
     <div className="section-card">
-      <div className="mb-3.5 flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Riwayat Bulanan</h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">6 bulan terakhir</span>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-base font-medium">Riwayat bulanan</h2>
+        <span className="text-xs" style={{ color: "var(--lk-text-faint)" }}>6 bulan terakhir</span>
       </div>
 
       {!data.length ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada riwayat transaksi.</p>
+        <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Belum ada riwayat transaksi</p>
       ) : (
-        <div className="scroll-optimized min-h-0 max-h-[460px] space-y-2.5 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-14rem)]">
+        <div className="scroll-optimized min-h-0 max-h-[460px] divide-y overflow-y-auto lg:max-h-[calc(100dvh-14rem)] px-1" style={{ borderColor: "var(--lk-border)" }}>
           {data.map((item) => {
             const isSelected = selectedMonth === item.month;
             return (
@@ -36,14 +36,11 @@ export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryPr
                 key={item.month}
                 href={`/?month=${encodeURIComponent(item.month)}`}
                 aria-current={isSelected ? "date" : undefined}
-                className={`soft-inset block transition-all hover:border-[var(--lk-primary)] hover:bg-[var(--lk-surface-hover)] ${
-                  isSelected ? "ring-1 ring-[var(--lk-primary)]" : ""
-                }`}
+                className="block py-3 px-2.5 -mx-1 rounded-xl transition-colors hover:bg-[var(--lk-surface-hover)]"
                 style={
                   isSelected
                     ? {
-                        borderColor: "var(--lk-primary)",
-                        backgroundColor: "color-mix(in srgb, var(--lk-primary-dim) 45%, var(--lk-surface-raised))",
+                        backgroundColor: "var(--lk-primary-dim)",
                       }
                     : undefined
                 }
@@ -52,13 +49,16 @@ export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryPr
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-semibold text-[13px] leading-snug text-slate-900 dark:text-slate-100">
+                        <p
+                          className="font-semibold text-sm leading-snug"
+                          style={{ color: isSelected ? "var(--lk-primary)" : "var(--lk-text)" }}
+                        >
                           {formatMonthLabel(item.month)}
                         </p>
                         {isSelected ? (
                           <span
-                            className="inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
-                            style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+                            className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{ backgroundColor: "var(--lk-primary)", color: "var(--lk-primary-ink)" }}
                           >
                             Aktif
                           </span>
@@ -66,8 +66,9 @@ export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryPr
                       </div>
                     </div>
                     <ChevronRight
-                      size={14}
-                      className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500"
+                      size={16}
+                      className="mt-0.5 shrink-0"
+                      style={{ color: "var(--lk-text-faint)" }}
                       aria-hidden="true"
                     />
                   </div>
@@ -75,15 +76,15 @@ export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryPr
                   {/* Stacked key-value rows: zero horizontal collision at narrow sidebar widths */}
                   <div className="space-y-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Masuk</span>
-                      <span className="font-semibold tabular-nums text-emerald-600 dark:text-[#34d399]">
+                      <span style={{ color: "var(--lk-text-faint)" }}>Masuk</span>
+                      <span className="figure" style={{ color: "var(--lk-income)" }}>
                         <MaskedCurrencyAmount amountIDR={item.income} showToggle={false} />
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Keluar</span>
-                      <span className="font-semibold tabular-nums text-rose-600 dark:text-[#f87171]">
+                      <span style={{ color: "var(--lk-text-faint)" }}>Keluar</span>
+                      <span className="figure" style={{ color: "var(--lk-text)" }}>
                         <MaskedCurrencyAmount amountIDR={item.expense} showToggle={false} />
                       </span>
                     </div>
@@ -92,11 +93,10 @@ export default function MonthlyHistory({ data, selectedMonth }: MonthlyHistoryPr
                       className="flex items-center justify-between gap-2 border-t pt-1.5 mt-1"
                       style={{ borderColor: "var(--lk-border)" }}
                     >
-                      <span className="text-slate-500 dark:text-slate-400">Selisih</span>
+                      <span style={{ color: "var(--lk-text-faint)" }}>Selisih</span>
                       <span
-                        className={`font-semibold tabular-nums ${
-                          item.balance >= 0 ? "text-emerald-600 dark:text-[#34d399]" : "text-rose-600 dark:text-[#f87171]"
-                        }`}
+                        className="figure"
+                        style={{ color: item.balance >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}
                       >
                         <MaskedCurrencyAmount amountIDR={item.balance} showToggle={false} />
                       </span>

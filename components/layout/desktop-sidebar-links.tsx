@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   desktopNavBottomItems,
-  desktopNavMainItems,
+  desktopNavManageItems,
+  desktopNavPrimaryItems,
   getActiveNavFromPathname,
   withMonth,
 } from "@/components/layout/app-nav";
@@ -19,29 +20,64 @@ export default function DesktopSidebarLinks({ section }: DesktopSidebarLinksProp
   const month = searchParams.get("month")?.trim() || undefined;
   const activeNav = getActiveNavFromPathname(pathname);
   const highlightedNav = activeNav === "add" ? "transactions" : activeNav;
-  const items = section === "main" ? desktopNavMainItems : desktopNavBottomItems;
+
+  const renderLink = (item: (typeof desktopNavPrimaryItems)[number], passMonth: boolean) => {
+    const Icon = item.icon;
+    const isActive = item.key === highlightedNav;
+    const href = passMonth ? withMonth(item.path, month) : item.path;
+
+    return (
+      <Link
+        key={item.key}
+        href={href}
+        title={item.label}
+        aria-label={item.label}
+        aria-current={isActive ? "page" : undefined}
+        className={`app-shell-nav-link ${isActive ? "is-active" : ""}`}
+      >
+        <Icon size={16} className="shrink-0" />
+        <span className="sidebar-nav-label flex-1 truncate">{item.label}</span>
+        {isActive ? (
+          <span
+            className="sidebar-nav-label h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: "var(--lk-primary)" }}
+            aria-hidden="true"
+          />
+        ) : null}
+      </Link>
+    );
+  };
+
+  if (section === "bottom") {
+    return <>{desktopNavBottomItems.map((item) => renderLink(item, false))}</>;
+  }
 
   return (
-    <>
-      {items.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.key === highlightedNav;
-        const href = section === "main" ? withMonth(item.path, month) : item.path;
+    <div className="space-y-4">
+      <div>
+        <p
+          className="sidebar-nav-label px-3 pb-1 text-[10.5px] font-medium uppercase tracking-[0.06em]"
+          style={{ color: "var(--lk-text-faint)" }}
+        >
+          Menu utama
+        </p>
+        <div>{desktopNavPrimaryItems.map((item) => renderLink(item, true))}</div>
+      </div>
 
-        return (
-          <Link
-            key={item.key}
-            href={href}
-            title={item.label}
-            aria-label={item.label}
-            aria-current={isActive ? "page" : undefined}
-            className={`app-shell-nav-link ${isActive ? "is-active" : ""}`}
-          >
-            <Icon size={17} className="shrink-0" />
-            <span className="sidebar-nav-label">{item.label}</span>
-          </Link>
-        );
-      })}
-    </>
+      <div>
+        <div
+          className="hidden md:block lg:hidden mx-auto my-2 h-px w-6"
+          style={{ backgroundColor: "var(--lk-border)" }}
+          aria-hidden="true"
+        />
+        <p
+          className="sidebar-nav-label px-3 pb-1 text-[10.5px] font-medium uppercase tracking-[0.06em]"
+          style={{ color: "var(--lk-text-faint)" }}
+        >
+          Pengelolaan
+        </p>
+        <div>{desktopNavManageItems.map((item) => renderLink(item, true))}</div>
+      </div>
+    </div>
   );
 }

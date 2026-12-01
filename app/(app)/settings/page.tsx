@@ -12,7 +12,7 @@ import {
   Repeat,
   Settings,
   ShieldCheck,
-  Sparkles,
+  Zap,
   Tags,
   Wallet,
 } from "lucide-react";
@@ -35,31 +35,31 @@ export default async function SettingsPage() {
   const quickShortcuts = [
     {
       href: "/settings/templates",
-      label: "Quick Add Templates",
+      label: "Template tambah cepat",
       desc: "Atur template transaksi cepat favoritmu",
-      icon: Sparkles,
-      badgeBg: "bg-purple-500/12 text-purple-600 dark:text-purple-400",
+      icon: Zap,
+      badgeBg: "bg-[var(--lk-primary-dim)] text-[var(--lk-primary)]",
     },
     {
       href: "/recurring",
-      label: "Tagihan & Transaksi Rutin",
+      label: "Tagihan dan transaksi rutin",
       desc: "Atur langganan bulanan & pengingat jatuh tempo",
       icon: Repeat,
-      badgeBg: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+      badgeBg: "bg-[var(--lk-primary-dim)] text-[var(--lk-primary)]",
     },
     {
       href: "/wallets",
-      label: "Dompet & Rekening",
+      label: "Dompet dan rekening",
       desc: "Kelola dompet, rollover, dan biaya admin",
       icon: Wallet,
-      badgeBg: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+      badgeBg: "bg-[var(--lk-primary-dim)] text-[var(--lk-primary)]",
     },
     {
       href: "/categories",
-      label: "Kategori Transaksi",
+      label: "Kategori transaksi",
       desc: "Sesuaikan label pemasukan dan pengeluaran",
       icon: Tags,
-      badgeBg: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+      badgeBg: "bg-[var(--lk-primary-dim)] text-[var(--lk-primary)]",
     },
   ];
 
@@ -69,8 +69,8 @@ export default async function SettingsPage() {
       activeNav="settings"
       maxWidth="5xl"
       eyebrow="Profil & Preferensi"
-      heroIcon={<Settings size={19} strokeWidth={2.2} />}
-      title="Profil & Pengaturan"
+      heroIcon={<Settings size={19}  />}
+      title="Profil dan pengaturan"
       description="Kelola profil akun, privasi saldo, mata uang, template cepat, dan sinkronisasi data."
     >
       <div className="space-y-5 pb-6">
@@ -78,10 +78,10 @@ export default async function SettingsPage() {
         <div className="md:hidden">
           <Link
             href="/more"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-raised)] hover:text-[var(--lk-text)]"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-raised)] hover:text-[var(--lk-text)]"
           >
             <ChevronLeft size={16} />
-            <span>Kembali ke Akun Saya</span>
+            <span>Kembali ke akun saya</span>
           </Link>
         </div>
 
@@ -90,28 +90,25 @@ export default async function SettingsPage() {
           <div className="space-y-5 lg:col-span-5">
             <section>
               <p
-                className="mb-1.5 pl-1 text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
               >
-                Profil Akun
+                Profil akun
               </p>
-              <div
-                className="rounded-2xl border p-4 sm:p-5"
-                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
-              >
+              <div className="lk-hero-balance !p-4 sm:!p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full text-lg font-extrabold text-white shadow-sm"
-                      style={{ background: "linear-gradient(135deg, #0f7652, #10b981)" }}
+                      className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full border border-white/25 text-lg font-bold text-white"
+                      style={{ background: "rgba(255, 255, 255, 0.16)" }}
                     >
                       {initial}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="truncate text-base font-bold" style={{ color: "var(--lk-text)" }}>
+                      <h2 className="truncate text-base font-semibold text-white">
                         {fullName}
                       </h2>
-                      <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                      <p className="truncate text-xs" style={{ color: "var(--lk-hero-muted)" }}>
                         {email}
                       </p>
                     </div>
@@ -121,24 +118,24 @@ export default async function SettingsPage() {
                     email={user.email || ""}
                     emailVerified={Boolean(user.email_confirmed_at)}
                     joinedAt={user.created_at}
+                    className="compact-header-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 bg-white/12 text-xs font-medium text-white hover:bg-white/20 transition-colors shrink-0"
                   />
                 </div>
 
                 <div
-                  className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3.5"
-                  style={{ borderColor: "var(--lk-border)" }}
+                  className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3.5"
                 >
                   <span
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                    style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    style={{ backgroundColor: "rgba(142, 248, 190, 0.16)", color: "var(--lk-hero-accent)" }}
                   >
-                    <ShieldCheck size={12} />
-                    {user.email_confirmed_at ? "Email Terverifikasi" : "Akun Aktif"}
+                    <ShieldCheck size={13} />
+                    {user.email_confirmed_at ? "Email terverifikasi" : "Akun aktif"}
                   </span>
                   {joinedDate ? (
                     <span
                       className="inline-flex items-center gap-1 text-xs font-medium"
-                      style={{ color: "var(--lk-text-muted)" }}
+                      style={{ color: "var(--lk-hero-muted)" }}
                     >
                       <Calendar size={12} />
                       Bergabung {joinedDate}
@@ -150,13 +147,13 @@ export default async function SettingsPage() {
 
             <section>
               <p
-                className="mb-1.5 pl-1 text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
               >
-                Pintasan Pengelolaan
+                Pintasan pengelolaan
               </p>
               <div
-                className="overflow-hidden rounded-2xl border divide-y"
+                className="overflow-hidden rounded-xl border divide-y"
                 style={{
                   borderColor: "var(--lk-border)",
                   backgroundColor: "var(--lk-surface)",
@@ -168,21 +165,21 @@ export default async function SettingsPage() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="more-menu-row flex items-center gap-3.5 px-4 py-3.5 transition-colors"
+                      className="more-menu-row flex items-center gap-3 px-4 py-3 transition-colors"
                       style={{ borderColor: "var(--lk-border)" }}
                     >
                       <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.badgeBg}`}>
-                        <Icon size={17} strokeWidth={2.2} />
+                        <Icon size={17}  />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+                        <p className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                           {item.label}
                         </p>
                         <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>
                           {item.desc}
                         </p>
                       </div>
-                      <ChevronRight size={16} className="shrink-0 text-slate-400 dark:text-slate-500" />
+                      <ChevronRight size={16} className="shrink-0 text-[var(--lk-text-faint)]" />
                     </Link>
                   );
                 })}
@@ -194,13 +191,13 @@ export default async function SettingsPage() {
           <div className="space-y-5 lg:col-span-7">
             <section>
               <p
-                className="mb-1.5 pl-1 text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
               >
                 Privasi
               </p>
               <div
-                className="overflow-hidden rounded-2xl border"
+                className="overflow-hidden rounded-xl border"
                 style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
               >
                 <AppearanceCard flat />
@@ -209,13 +206,13 @@ export default async function SettingsPage() {
 
             <section className="relative z-10">
               <p
-                className="mb-1.5 pl-1 text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
               >
-                Mata Uang &amp; Konversi
+                Mata uang &amp; konversi
               </p>
               <div
-                className="overflow-visible rounded-2xl border"
+                className="overflow-visible rounded-xl border"
                 style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
               >
                 <PreferencesCard flat />
@@ -224,13 +221,13 @@ export default async function SettingsPage() {
 
             <section>
               <p
-                className="mb-1.5 pl-1 text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
               >
-                Data &amp; Sinkronisasi
+                Data &amp; sinkronisasi
               </p>
               <div
-                className="overflow-hidden rounded-2xl border"
+                className="overflow-hidden rounded-xl border"
                 style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
               >
                 <RecalculateRolloverCard flat />

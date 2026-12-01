@@ -1,10 +1,11 @@
 import Link from "next/link";
 import {
+  ChevronRight,
   HandCoins,
   Landmark,
   PlusCircle,
   ReceiptText,
-  Sparkles,
+  Zap,
   Wallet,
 } from "lucide-react";
 import TransactionForm from "@/components/transactions/transaction-form";
@@ -29,12 +30,12 @@ type NewTransactionPageProps = {
 
 function renderWalletTypeIcon(type: string) {
   if (type === "bank") {
-    return <Landmark size={15} className="text-blue-600 dark:text-blue-400" />;
+    return <Landmark size={15} className="text-[var(--lk-text-muted)]" />;
   }
   if (type === "receivable") {
-    return <HandCoins size={15} className="text-amber-600 dark:text-amber-400" />;
+    return <HandCoins size={15} className="text-[var(--lk-text-muted)]" />;
   }
-  return <Wallet size={15} className="text-emerald-600 dark:text-emerald-400" />;
+  return <Wallet size={15} className="text-[var(--lk-text-muted)]" />;
 }
 
 export default async function NewTransactionPage({ searchParams }: NewTransactionPageProps) {
@@ -146,17 +147,17 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
       <AppShell
         activeNav="add"
         maxWidth="3xl"
-        heroIcon={<PlusCircle size={19} strokeWidth={2.2} />}
-        title="Tambah Transaksi"
-        description="Pilih jenis transaksi untuk mulai mencatat keuanganmu."
+        heroIcon={<PlusCircle size={19}  />}
+        title="Tambah transaksi"
+        description="Pilih jenis transaksi untuk mulai mencatat keuanganmu"
       >
-        <div className="rounded-2xl border p-6 text-center" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
-          <h2 className="text-base font-bold" style={{ color: "var(--lk-text)" }}>Belum Ada Dompet Aktif</h2>
+        <div className="rounded-xl border p-6 text-center" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
+          <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Belum ada dompet aktif</h2>
           <p className="mt-2 text-sm" style={{ color: "var(--lk-text-muted)" }}>
-            Kamu perlu membuat minimal satu dompet (seperti Kas Tunai atau Rekening Bank) sebelum mencatat transaksi.
+            Kamu perlu membuat minimal satu dompet (seperti Kas tunai atau rekening bank) sebelum mencatat transaksi.
           </p>
           <Link href="/wallets" className="btn-primary mt-5 inline-flex">
-            + Buat Dompet Sekarang
+            Buat dompet
           </Link>
         </div>
       </AppShell>
@@ -205,7 +206,7 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
       type: "transfer",
       walletId: sourceIdParam || undefined,
     };
-    infoMessage = "Mode transfer. Masukkan nominal dan pilih dompet tujuan.";
+    infoMessage = "Mode transfer — masukkan nominal dan pilih dompet tujuan";
   } else if (duplicateId) {
     const { data: sourceTransaction, error: sourceError } = duplicateSourceResult;
     if (!sourceError && sourceTransaction) {
@@ -255,18 +256,18 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
   return (
     <AppShell
       className="journal-entry"
-      maxWidth="5xl"
+      maxWidth="6xl"
       activeNav="add"
-      eyebrow="Catat Transaksi"
-      heroIcon={<PlusCircle size={19} strokeWidth={2.2} />}
-      title="Tambah Transaksi"
+      eyebrow="Catat transaksi"
+      heroIcon={<PlusCircle size={19}  />}
+      title="Tambah transaksi"
       description="Catat pemasukan, pengeluaran, atau transfer antar dompet dengan cepat."
       layoutStyle="default"
       backPath="/"
       headerActions={
-        <Link href="/transactions" className="btn-secondary h-10 px-4 gap-2 text-sm font-semibold">
+        <Link href="/transactions" className="btn-secondary h-9 rounded-xl px-4 gap-2 text-sm font-medium">
           <ReceiptText size={15} />
-          <span>Daftar Transaksi</span>
+          <span>Daftar transaksi</span>
         </Link>
       }
     >
@@ -289,28 +290,26 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
         <aside className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-4 min-w-0">
           {/* Card 1: Live Wallet Balances */}
           <div className="section-card space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
-                  Saldo Dompet Saat Ini
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
-                  Total saldo:{" "}
-                  <span className="font-semibold tabular-nums" style={{ color: totalBalance < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+            <div className="lk-hero-balance !p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+                    Total saldo dompet
+                  </h2>
+                  <p className="mt-1 text-xl font-bold figure text-white">
                     <CurrencyAmount amountIDR={totalBalance} />
-                  </span>
-                </p>
+                  </p>
+                </div>
+                <Link
+                  href="/wallets"
+                  className="rounded-full border border-white/20 bg-white/12 px-3 py-1 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+                >
+                  Kelola
+                </Link>
               </div>
-              <Link
-                href="/wallets"
-                className="text-xs font-semibold hover:underline underline-offset-4"
-                style={{ color: "var(--lk-primary-light)" }}
-              >
-                Kelola
-              </Link>
             </div>
 
-            <div className="divide-y rounded-xl border overflow-hidden" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-bg)" }}>
+            <div className="divide-y" style={{ borderColor: "var(--lk-border)" }}>
               {walletsWithBalance.map((wallet) => (
                 <div
                   key={wallet.id}
@@ -324,12 +323,12 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
                     >
                       {renderWalletTypeIcon(wallet.type)}
                     </div>
-                    <span className="truncate text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                    <span className="truncate text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                       {wallet.name}
                     </span>
                   </div>
                   <span
-                    className="shrink-0 text-xs font-bold tabular-nums"
+                    className="shrink-0 text-xs figure"
                     style={{ color: wallet.balance < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}
                   >
                     <CurrencyAmount amountIDR={wallet.balance} />
@@ -343,14 +342,14 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
           <div className="section-card space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles size={15} style={{ color: "var(--lk-primary-light)" }} />
-                <h2 className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
-                  Template Cepat
+                <Zap size={15} style={{ color: "var(--lk-primary-light)" }} />
+                <h2 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                  Template tambah cepat
                 </h2>
               </div>
               <Link
                 href="/settings/templates"
-                className="text-xs font-semibold hover:underline underline-offset-4"
+                className="text-xs font-medium hover:underline underline-offset-4"
                 style={{ color: "var(--lk-primary-light)" }}
               >
                 Kelola
@@ -373,10 +372,10 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
                 </p>
                 <Link
                   href="/settings/templates"
-                  className="btn-secondary mt-3 h-8 px-3 text-xs font-semibold inline-flex"
+                  className="btn-secondary mt-3 h-8 px-3 text-xs font-medium inline-flex"
                   style={{ minHeight: "34px" }}
                 >
-                  + Buat Template Cepat
+                  Buat template cepat
                 </Link>
               </div>
             )}
@@ -384,20 +383,20 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
 
           {/* Card 3: Compact Tips */}
           <div className="section-card space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
-              Panduan Singkat
+            <h2 className="text-xs font-medium" style={{ color: "var(--lk-text-faint)" }}>
+              Panduan singkat
             </h2>
             <ul className="space-y-2 text-xs" style={{ color: "var(--lk-text-muted)" }}>
               <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--lk-expense)" }} />
                 <span><strong style={{ color: "var(--lk-text)" }}>Pengeluaran</strong> mengurangi saldo dompet sumber.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--lk-income)" }} />
                 <span><strong style={{ color: "var(--lk-text)" }}>Pemasukan</strong> menambah saldo dompet sumber.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--lk-text-muted)" }} />
                 <span><strong style={{ color: "var(--lk-text)" }}>Transfer</strong> memindahkan saldo antar dompet tanpa memengaruhi laporan belanja.</span>
               </li>
             </ul>
@@ -409,11 +408,10 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
       {activeTemplates.length > 0 && (
         <details className="section-card mt-4 group lg:hidden">
           <summary className="flex cursor-pointer items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden">
-            <span className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
-              Template Cepat ({activeTemplates.length})
+            <span className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+              Template tambah cepat ({activeTemplates.length})
             </span>
-            <span className="text-xs text-slate-400 group-open:hidden">Tampilkan ▸</span>
-            <span className="text-xs text-slate-400 hidden group-open:inline">Sembunyikan ▾</span>
+            <ChevronRight size={16} className="text-[var(--lk-text-faint)] transition-transform duration-150 group-open:rotate-90" />
           </summary>
           <div className="mt-3">
             <div className="grid gap-2 sm:grid-cols-2">
@@ -424,10 +422,10 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
             <div className="mt-2.5">
               <Link
                 href="/settings/templates"
-                className="text-xs font-semibold underline underline-offset-4"
+                className="text-xs font-medium underline underline-offset-4"
                 style={{ color: "var(--lk-primary-light)" }}
               >
-                Kelola Template
+                Kelola template
               </Link>
             </div>
           </div>

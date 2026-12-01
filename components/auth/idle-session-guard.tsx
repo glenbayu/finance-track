@@ -42,7 +42,7 @@ export default function IdleSessionGuard() {
       }
 
       const params = new URLSearchParams();
-      params.set("error", "Session Expired");
+      params.set("error", "Sesi berakhir");
 
       if (window.location.pathname !== "/login" && window.location.pathname !== "/signup") {
         params.set("next", `${window.location.pathname}${window.location.search}`);

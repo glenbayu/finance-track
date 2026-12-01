@@ -35,7 +35,7 @@ export default function CurrencyAmount({
     const symbol = getCurrencySymbol(effectiveCurrency);
 
     return (
-      <span className={className} title={fullText}>
+      <span className={`figure ${className}`.trim()} title={fullText}>
         {sign}
         {symbol}
         {compactNumber}
@@ -44,7 +44,7 @@ export default function CurrencyAmount({
   }
 
   return (
-    <span className={className}>
+    <span className={`figure ${className}`.trim()}>
       {sign}
       {fullText}
     </span>

@@ -6,20 +6,20 @@ export default function ReportsLoading() {
     <AppShell
       className="journal-dashboard"
       activeNav="reports"
-      eyebrow="Insight Keuangan"
-      heroIcon={<BarChart3 size={19} strokeWidth={2.2} />}
+      eyebrow="Insight keuangan"
+      heroIcon={<BarChart3 size={19}  />}
       title="Laporan & Analisis"
       description="Lihat rekap bulanan, tren pengeluaran, dan estimasi bulan berikutnya berdasarkan data transaksi kamu."
       headerActionsClassName="lg:flex-nowrap"
       headerActions={
-        <div className="h-10 w-[170px] rounded-full animate-shimmer" />
+        <div className="h-10 w-[170px] rounded-lg animate-shimmer" />
       }
       mobileActions={
-        <div className="h-10 w-full rounded-full animate-shimmer" />
+        <div className="h-10 w-full rounded-lg animate-shimmer" />
       }
     >
       {/* Top 4 Summary Cards */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-900 grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800/60">
+      <section className="overflow-hidden rounded-xl border border-[var(--lk-border)] bg-[var(--lk-surface)] grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--lk-border)]">
         {[1, 2, 3, 4].map((i) => (
           <article key={i} className="p-5 space-y-2">
             <div className="h-3.5 w-28 rounded animate-shimmer" />
@@ -36,7 +36,7 @@ export default function ReportsLoading() {
         </div>
 
         {/* 3 Metric Tiles */}
-        <div className="overflow-hidden rounded-lg shadow-sm grid md:grid-cols-2 xl:grid-cols-3 border border-slate-200 dark:border-slate-800/60 bg-white dark:bg-slate-900 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800/60">
+        <div className="overflow-hidden rounded-lg grid md:grid-cols-2 xl:grid-cols-3 border border-[var(--lk-border)] bg-[var(--lk-surface)] divide-y md:divide-y-0 md:divide-x divide-[var(--lk-border)]">
           {[1, 2, 3].map((i) => (
             <article key={i} className="p-4 space-y-2">
               <div className="h-3 w-40 rounded animate-shimmer" />
@@ -69,11 +69,11 @@ export default function ReportsLoading() {
           <div className="h-3.5 w-72 rounded animate-shimmer" />
         </div>
         <div className="grid md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800/40 space-y-2">
+          <div className="p-4 rounded-xl border border-[var(--lk-border)] space-y-2">
             <div className="h-3 w-32 rounded animate-shimmer" />
             <div className="h-7 w-40 rounded-lg animate-shimmer" />
           </div>
-          <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800/40 space-y-2 md:col-span-2">
+          <div className="p-4 rounded-xl border border-[var(--lk-border)] space-y-2 md:col-span-2">
             <div className="h-3 w-40 rounded animate-shimmer" />
             <div className="h-4 w-full rounded animate-shimmer" />
             <div className="h-4 w-3/4 rounded animate-shimmer" />

@@ -48,10 +48,10 @@ export default function DueRecurringStrip({
       const result = await applyAction(fd);
       setBusyKey(null);
       if (!result.ok) {
-        toast.error(result.error ?? "Gagal mencatat transaksi rutin.");
+        toast.error(result.error ?? "Gagal mencatat transaksi rutin");
         return;
       }
-      toast.success(`"${item.name}" berhasil dicatat ke transaksi.`);
+      toast.success(`"${item.name}" berhasil dicatat ke transaksi`);
     });
   };
 
@@ -64,23 +64,23 @@ export default function DueRecurringStrip({
       const result = await skipAction(fd);
       setBusyKey(null);
       if (!result.ok) {
-        toast.error(result.error ?? "Gagal melewati jadwal.");
+        toast.error(result.error ?? "Gagal melewati jadwal");
         return;
       }
       toast.success(
         result.nextDueDate
-          ? `"${item.name}" dilewati hingga ${formatDate(result.nextDueDate)}.`
-          : `"${item.name}" dimajukan ke periode berikutnya.`,
+          ? `"${item.name}" dilewati hingga ${formatDate(result.nextDueDate)}`
+          : `"${item.name}" dimajukan ke periode berikutnya`,
       );
     });
   };
 
   return (
     <section
-      className="mb-4 rounded-2xl p-3.5 sm:p-4 shadow-xs"
+      className="mb-4 rounded-2xl p-4"
       style={{
         backgroundColor: "var(--lk-surface)",
-        border: "1px solid color-mix(in srgb, var(--lk-amber) 35%, var(--lk-border))",
+        border: "1px solid var(--lk-border)",
       }}
       aria-label="Pengingat tagihan dan transaksi rutin jatuh tempo"
     >
@@ -93,12 +93,12 @@ export default function DueRecurringStrip({
             <BellRing size={14} />
           </span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <h2 className="truncate text-sm font-bold" style={{ color: "var(--lk-text)" }}>
-              Pengingat Tagihan &amp; Rutin
+            <h2 className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+              Pengingat tagihan &amp; rutin
             </h2>
             <span
-              className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold"
-              style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }}
+              className="inline-flex shrink-0 items-center px-2 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)", borderRadius: "var(--lk-radius-tag)" }}
             >
               {items.length} jatuh tempo
             </span>
@@ -107,17 +107,17 @@ export default function DueRecurringStrip({
 
         <Link
           href="/recurring"
-          className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold hover:underline underline-offset-4"
+          className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-medium hover:underline underline-offset-4"
           style={{ color: "var(--lk-primary-light)" }}
         >
           Kelola
-          <ChevronRight size={14} />
+          <ChevronRight size={16} />
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {items.map((item) => {
-          const visuals = getCategoryVisuals(item.categoryName || item.name, item.type, 14);
+          const visuals = getCategoryVisuals(item.categoryName || item.name, item.type, 16);
           const status = getDueStatus(item.next_due_date, today, 3);
           const diff = getDaysUntilDue(item.next_due_date, today);
           const isApplying = busyKey === `apply:${item.id}`;
@@ -134,7 +134,7 @@ export default function DueRecurringStrip({
           return (
             <div
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg px-3 py-2.5"
               style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -143,28 +143,27 @@ export default function DueRecurringStrip({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold" style={{ color: "var(--lk-text)" }}>
+                    <span className="truncate text-xs font-medium" style={{ color: "var(--lk-text)" }}>
                       {item.name}
                     </span>
                     <span
-                      className="inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+                      className="inline-flex shrink-0 items-center px-1.5 py-0.5 text-xs font-medium"
                       style={
                         status === "overdue"
-                          ? { backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }
-                          : { backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }
+                          ? { backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)", borderRadius: "var(--lk-radius-tag)" }
+                          : { backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)", borderRadius: "var(--lk-radius-tag)" }
                       }
                     >
                       {dueText}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] tabular-nums" style={{ color: "var(--lk-text-muted)" }}>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs figure" style={{ color: "var(--lk-text-muted)" }}>
                     <span className="truncate">{item.walletName}</span>
                     <span>&bull;</span>
                     <span
-                      className="font-semibold"
                       style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-expense)" }}
                     >
-                      {item.type === "income" ? "+" : "-"}
+                      {item.type === "income" ? "+" : "−"}
                       <MaskedCurrencyAmount amountIDR={item.amount} showToggle={false} />
                     </span>
                   </div>
@@ -176,10 +175,10 @@ export default function DueRecurringStrip({
                   type="button"
                   disabled={isBusy}
                   onClick={() => handleApply(item)}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors hover:opacity-90 disabled:opacity-50"
                   style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
                 >
-                  {isApplying ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+                  {isApplying ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   Catat
                 </button>
                 <button
@@ -188,10 +187,10 @@ export default function DueRecurringStrip({
                   onClick={() => handleSkip(item)}
                   aria-label={`Lewati ${item.name}`}
                   title="Lewati periode ini"
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors hover:bg-[var(--lk-surface-hover)] disabled:opacity-50"
                   style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                 >
-                  {isSkipping ? <Loader2 size={12} className="animate-spin" /> : <SkipForward size={12} />}
+                  {isSkipping ? <Loader2 size={14} className="animate-spin" /> : <SkipForward size={14} />}
                   Lewati
                 </button>
               </div>

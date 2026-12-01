@@ -30,21 +30,21 @@ type WalletManagerProps = {
 };
 
 const WALLET_TYPES = [
-  { value: "cash", label: "Cash / Tunai" },
-  { value: "bank", label: "Bank & E-Wallet" },
-  { value: "receivable", label: "Saldo Tertahan / Piutang" },
+  { value: "cash", label: "Tunai" },
+  { value: "bank", label: "Bank dan e-wallet" },
+  { value: "receivable", label: "Saldo tertahan / piutang" },
 ];
 
 function getWalletIcon(type: string) {
   switch (type) {
     case "cash":
-      return <Wallet size={20} className="text-emerald-600 dark:text-emerald-400" />;
+      return <Wallet size={20} className="text-[var(--lk-text-muted)]" />;
     case "bank":
-      return <Landmark size={20} className="text-blue-600 dark:text-blue-400" />;
+      return <Landmark size={20} className="text-[var(--lk-text-muted)]" />;
     case "receivable":
-      return <HandCoins size={20} className="text-amber-600 dark:text-amber-400" />;
+      return <HandCoins size={20} className="text-[var(--lk-text-muted)]" />;
     default:
-      return <Wallet size={20} className="text-slate-600 dark:text-slate-400" />;
+      return <Wallet size={20} className="text-[var(--lk-text-muted)]" />;
   }
 }
 
@@ -176,32 +176,32 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
     if (list.length === 0) return null;
     return (
       <div className="mb-6">
-        <h3 className="mb-2.5 px-1 text-[13px] font-bold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+        <h3 className="mb-2 px-1 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
           {title} ({list.length})
         </h3>
-        <div className="overflow-hidden rounded-xl shadow-xs divide-y" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)", borderColor: "var(--lk-border)" }}>
+        <div className="overflow-hidden rounded-2xl border divide-y shadow-xs" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
           {list.map((wallet) => (
             <details key={wallet.id} className="group hover-bg-surface-hover" style={{ borderColor: "var(--lk-border)" }}>
               <summary className="flex cursor-pointer items-center justify-between gap-4 p-4 outline-none list-none [&::-webkit-details-marker]:hidden">
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-xs" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary)" }}>
                     {getWalletIcon(wallet.type)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>{wallet.name}</p>
+                      <p className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>{wallet.name}</p>
                       {wallet.is_rollover_enabled ? (
                         <span
-                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                          style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
+                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                          style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
                         >
-                          Auto-Rollover
+                          Rollover aktif
                         </span>
                       ) : null}
                       {wallet.is_rollover_enabled && Number(wallet.admin_fee_amount) > 0 ? (
                         <span
-                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                          style={{ backgroundColor: "var(--lk-amber-bg)", color: "var(--lk-amber)" }}
+                          className="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium"
+                          style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}
                         >
                           Admin Rp {new Intl.NumberFormat("id-ID").format(Number(wallet.admin_fee_amount))}/bln
                         </span>
@@ -215,10 +215,10 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
-                  <div className="text-[15px] sm:text-base font-bold" style={{ color: wallet.balance < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+                  <div className="text-sm sm:text-base figure" style={{ color: wallet.balance < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
                     <CurrencyAmount amountIDR={wallet.balance} />
                   </div>
-                  <div className="transition-transform group-open:rotate-90 text-slate-400">
+                  <div className="transition-transform group-open:rotate-90 text-[var(--lk-text-faint)]">
                     <ChevronRight size={18} />
                   </div>
                 </div>
@@ -227,15 +227,15 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
               <div className="mx-4 mb-4 mt-1 flex flex-wrap gap-2 rounded-xl px-4 pb-4 pt-3.5" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
                 <Link 
                   href={`/transactions/new?type=transfer&source_id=${wallet.id}`}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors hover:opacity-85"
-                  style={{ backgroundColor: "var(--lk-income-dim)", color: "var(--lk-income)" }}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:opacity-85"
+                  style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", border: "1px solid var(--lk-border)" }}
                 >
                   <ArrowRightLeft size={14} /> Pindah Saldo
                 </Link>
                 <button
                   type="button"
                   onClick={() => openAdjustModal(wallet)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors hover:opacity-85"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:opacity-85"
                   style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", border: "1px solid var(--lk-border)" }}
                 >
                   <SlidersHorizontal size={14} /> Koreksi Saldo
@@ -244,7 +244,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   <button
                     type="button"
                     onClick={() => openEditModal(wallet)}
-                    className="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-semibold transition-colors hover:opacity-85"
+                    className="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:opacity-85"
                     style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", border: "1px solid var(--lk-border)" }}
                   >
                     <Edit2 size={15} /> Edit
@@ -252,7 +252,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   <button
                     type="button"
                     onClick={() => setWalletToDelete(wallet)}
-                    className="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-semibold transition-colors hover:opacity-85"
+                    className="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:opacity-85"
                     style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}
                   >
                     <Trash2 size={15} /> Hapus
@@ -269,117 +269,158 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
   return (
     <>
       <div className="wallet-layout grid gap-6 lg:grid-cols-12 items-start">
-        {/* Kolom Kiri: Ringkasan Saldo & Tambah Dompet */}
+        {/* Kolom Kiri: Deep Forest Emerald Hero Saldo & Tambah Dompet */}
         <div className="min-w-0 lg:col-span-4 space-y-4">
-          <div className="rounded-2xl p-5 shadow-xs" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Saldo Seluruh Dompet</span>
-            <div className="mt-2 text-2xl font-bold tracking-tight tabular-nums" style={{ color: totalBalance >= 0 ? "var(--lk-text)" : "var(--lk-expense)" }}>
-              <CurrencyAmount amountIDR={totalBalance} />
-            </div>
-            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
-              {wallets.length} dompet &amp; rekening terhubung
-            </p>
-
-            {/* Asset Allocation Bar */}
-            {wallets.length > 0 && (
-              <div className="mt-4 pt-3.5 border-t space-y-2.5" style={{ borderColor: "var(--lk-border)" }}>
-                <div className="flex items-center justify-between text-[11px] font-semibold" style={{ color: "var(--lk-text-muted)" }}>
-                  <span>Alokasi Saldo Positif</span>
-                </div>
-                <div className="flex h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
-                  {allocationSummary.cashPct > 0 && (
-                    <div
-                      className="h-full bg-emerald-500 transition-all"
-                      style={{ width: `${allocationSummary.cashPct}%` }}
-                      title={`Cash: ${Math.round(allocationSummary.cashPct)}%`}
-                    />
-                  )}
-                  {allocationSummary.bankPct > 0 && (
-                    <div
-                      className="h-full bg-blue-500 transition-all"
-                      style={{ width: `${allocationSummary.bankPct}%` }}
-                      title={`Bank/E-Wallet: ${Math.round(allocationSummary.bankPct)}%`}
-                    />
-                  )}
-                  {allocationSummary.receivablePct > 0 && (
-                    <div
-                      className="h-full bg-amber-500 transition-all"
-                      style={{ width: `${allocationSummary.receivablePct}%` }}
-                      title={`Tertahan: ${Math.round(allocationSummary.receivablePct)}%`}
-                    />
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                      Cash
-                    </span>
-                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.cash < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <CurrencyAmount amountIDR={allocationSummary.totals.cash} compact />
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
-                      <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
-                      Bank
-                    </span>
-                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.bank < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <CurrencyAmount amountIDR={allocationSummary.totals.bank} compact />
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1" style={{ color: "var(--lk-text-muted)" }}>
-                      <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-                      Tertahan
-                    </span>
-                    <p className="font-semibold truncate tabular-nums" style={{ color: allocationSummary.totals.receivable < 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                      <CurrencyAmount amountIDR={allocationSummary.totals.receivable} compact />
-                    </p>
-                  </div>
-                </div>
+          <div className="lk-hero-balance flex flex-col justify-between">
+            <div
+              className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-20 blur-2xl"
+              style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
+              aria-hidden="true"
+            />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+                  Total saldo aktif
+                </p>
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    backgroundColor: totalBalance >= 0 ? "rgba(142, 248, 190, 0.16)" : "rgba(239, 91, 97, 0.22)",
+                    color: totalBalance >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+                  }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: totalBalance >= 0 ? "var(--lk-hero-accent)" : "#f87171" }}
+                  />
+                  {totalBalance >= 0 ? "Positif" : "Defisit"}
+                </span>
               </div>
-            )}
 
-            <button onClick={openCreateModal} className="btn-primary mt-4 flex w-full justify-center items-center gap-2 py-2.5 rounded-xl text-sm font-semibold shadow-sm">
-              <Plus size={16} /> Tambah Dompet
-            </button>
+              <div className="mt-2.5">
+                <span className="text-2xl sm:text-3xl font-bold tracking-tight figure text-white">
+                  <CurrencyAmount amountIDR={totalBalance} />
+                </span>
+              </div>
+              <p className="mt-1 text-xs" style={{ color: "var(--lk-hero-muted)" }}>
+                {wallets.length} dompet &amp; rekening terhubung
+              </p>
+
+              {/* Asset Allocation Bar */}
+              {wallets.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-white/15 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px]" style={{ color: "var(--lk-hero-muted)" }}>
+                    <span>Alokasi likuiditas</span>
+                    <span className="figure">
+                      Tunai {Math.round(allocationSummary.cashPct)}% &middot; Bank {Math.round(allocationSummary.bankPct)}%
+                    </span>
+                  </div>
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-black/25 gap-0.5 p-[1px]">
+                    {allocationSummary.cashPct > 0 && (
+                      <div
+                        className="h-full rounded-full transition-[width]"
+                        style={{ backgroundColor: "#6ee7b7", width: `${allocationSummary.cashPct}%` }}
+                        title={`Cash: ${Math.round(allocationSummary.cashPct)}%`}
+                      />
+                    )}
+                    {allocationSummary.bankPct > 0 && (
+                      <div
+                        className="h-full rounded-full transition-[width]"
+                        style={{ backgroundColor: "#93c5fd", width: `${allocationSummary.bankPct}%` }}
+                        title={`Bank/E-Wallet: ${Math.round(allocationSummary.bankPct)}%`}
+                      />
+                    )}
+                    {allocationSummary.receivablePct > 0 && (
+                      <div
+                        className="h-full rounded-full transition-[width]"
+                        style={{ backgroundColor: "#fcd34d", width: `${allocationSummary.receivablePct}%` }}
+                        title={`Tertahan: ${Math.round(allocationSummary.receivablePct)}%`}
+                      />
+                    )}
+                  </div>
+                  <div
+                    className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 p-2.5 text-xs backdrop-blur-xs"
+                    style={{ backgroundColor: "var(--lk-hero-glass)" }}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+                        Cash
+                      </span>
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate text-white">
+                        <CurrencyAmount amountIDR={allocationSummary.totals.cash} />
+                      </p>
+                    </div>
+                    <div className="min-w-0 border-l border-white/15 pl-2">
+                      <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+                        Bank
+                      </span>
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate text-white">
+                        <CurrencyAmount amountIDR={allocationSummary.totals.bank} />
+                      </p>
+                    </div>
+                    <div className="min-w-0 border-l border-white/15 pl-2">
+                      <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
+                        Tertahan
+                      </span>
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate" style={{ color: "rgba(255,255,255,0.85)" }}>
+                        <CurrencyAmount amountIDR={allocationSummary.totals.receivable} />
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Link
+                  href="/transactions/new?type=transfer"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  <ArrowRightLeft size={14} /> Transfer
+                </Link>
+                <button
+                  onClick={openCreateModal}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-[#114232] shadow-xs transition-colors hover:bg-[#edf7f1]"
+                >
+                  <Plus size={15} /> Dompet baru
+                </button>
+              </div>
+            </div>
           </div>
 
-          <details className="section-card overflow-hidden" style={{ borderRadius: "1rem" }}>
+          <details className="section-card overflow-hidden" style={{ borderRadius: "1rem", padding: 0 }}>
             <summary
-              className="flex cursor-pointer items-center justify-between p-5 outline-none list-none [&::-webkit-details-marker]:hidden select-none"
+              className="flex cursor-pointer items-center justify-between px-5 py-4 outline-none list-none [&::-webkit-details-marker]:hidden select-none"
               style={{ color: "var(--lk-text)" }}
             >
-              <h2 id="wallet-type-info-title" className="text-sm font-semibold">Tentang tipe dompet</h2>
+              <h2 id="wallet-type-info-title" className="text-sm font-medium">Tentang tipe dompet</h2>
               <span className="text-xs" style={{ color: "var(--lk-text-faint)" }}>Lihat panduan</span>
             </summary>
-            <div className="px-5 pb-5 space-y-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
+            <div className="px-5 pb-4 space-y-3.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
               <div className="mt-4 space-y-3.5">
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <Wallet size={15} className="text-emerald-600 dark:text-emerald-400" />
+                  <Wallet size={15} className="text-[var(--lk-text-muted)]" />
                 </div>
                 <div>
-                  <p className="text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>Cash / Tunai</p>
+                  <p className="text-xs font-medium" style={{ color: "var(--lk-text)" }}>Tunai</p>
                   <p className="text-[12px] mt-0.5" style={{ color: "var(--lk-text-muted)" }}>Uang fisik di dompet atau laci</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <Landmark size={15} className="text-blue-600 dark:text-blue-400" />
+                  <Landmark size={15} className="text-[var(--lk-text-muted)]" />
                 </div>
                 <div>
-                  <p className="text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>Bank & E-Wallet</p>
+                  <p className="text-xs font-medium" style={{ color: "var(--lk-text)" }}>Bank dan e-wallet</p>
                   <p className="text-[12px] mt-0.5" style={{ color: "var(--lk-text-muted)" }}>BCA, Mandiri, GoPay, OVO, dll. Mendukung auto admin fee.</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <HandCoins size={15} className="text-amber-600 dark:text-amber-400" />
+                  <HandCoins size={15} className="text-[var(--lk-text-muted)]" />
                 </div>
                 <div>
-                  <p className="text-[13px] font-semibold" style={{ color: "var(--lk-text)" }}>Saldo Tertahan</p>
+                  <p className="text-xs font-medium" style={{ color: "var(--lk-text)" }}>Saldo tertahan</p>
                   <p className="text-[12px] mt-0.5" style={{ color: "var(--lk-text-muted)" }}>Piutang, titipan uang, atau simpanan darurat</p>
                 </div>
               </div>
@@ -392,15 +433,15 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
         {/* Kolom Kanan: Daftar Dompet Aktif */}
         <div className="min-w-0 lg:col-span-8 space-y-6">
           <div>
-            {renderWalletList("Cash / Tunai", groupedWallets.cash)}
-            {renderWalletList("Bank & E-Wallet", groupedWallets.bank)}
-            {renderWalletList("Saldo Tertahan / Piutang", groupedWallets.receivable)}
+            {renderWalletList("Tunai", groupedWallets.cash)}
+            {renderWalletList("Bank dan e-wallet", groupedWallets.bank)}
+            {renderWalletList("Saldo tertahan / piutang", groupedWallets.receivable)}
             {renderWalletList("Lainnya", groupedWallets.other)}
             
             {wallets.length === 0 && (
               <div className="text-center py-10" style={{ color: "var(--lk-text-muted)" }}>
                 <Wallet size={48} className="mx-auto mb-3 opacity-20" />
-                <p>Belum ada dompet.</p>
+                <p>Belum ada dompet</p>
               </div>
             )}
           </div>
@@ -408,7 +449,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
       </div>
 
       {isModalOpen && (
-        <Dialog isOpen={isModalOpen} onClose={closeModal} title={editingWallet ? "Edit Dompet" : "Tambah Dompet"}>
+        <Dialog isOpen={isModalOpen} onClose={closeModal} title={editingWallet ? "Edit dompet" : "Tambah dompet"}>
             
             {errorMsg && (
               <div role="alert" className="mb-4 rounded p-3 text-sm" style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)", border: "1px solid var(--lk-expense)" }}>
@@ -418,7 +459,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
 
             <form action={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium">Nama Dompet</label>
+                <label className="mb-2 block text-sm font-medium">Nama dompet</label>
                 <input aria-label="Nama dompet"
                   type="text"
                   name="name"
@@ -430,7 +471,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium">Tipe Dompet</label>
+                <label className="mb-2 block text-sm font-medium">Tipe dompet</label>
                 <FormSelect
                   name="type"
                   defaultValue={editingWallet?.type || "cash"}
@@ -439,13 +480,13 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                 />
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+              <div className="rounded-lg border border-[var(--lk-border)] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <label htmlFor="is_rollover_enabled" className="text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer block">
-                      Auto-Rollover &amp; Biaya Admin Bulanan
+                    <label htmlFor="is_rollover_enabled" className="text-sm font-medium cursor-pointer block" style={{ color: "var(--lk-text)" }}>
+                      Rollover otomatis &amp; Biaya admin bulanan
                     </label>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
                       Otomatis bawa saldo akhir bulan ke bulan berikutnya, serta opsional potong biaya admin di akhir bulan (isi 0 jika tanpa biaya admin).
                     </p>
                   </div>
@@ -458,15 +499,15 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                       checked={isRolloverEnabled}
                       onChange={(e) => setIsRolloverEnabled(e.target.checked)}
                     />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
+                    <div className="w-11 h-6 bg-[var(--lk-surface-raised)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--lk-border-strong)] after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-[var(--lk-primary)]"></div>
                   </label>
                 </div>
                 
                 {isRolloverEnabled && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <label className="mb-2 block text-sm font-medium">Nominal Biaya Admin</label>
+                  <div className="mt-4 pt-4 border-t border-[var(--lk-border)]">
+                    <label className="mb-2 block text-sm font-medium">Nominal biaya admin</label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">Rp</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--lk-text-muted)" }}>Rp</span>
                       <input aria-label="Biaya admin dalam Rupiah"
                         type="number"
                         name="admin_fee_amount"
@@ -483,7 +524,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
 
               <div className="pt-2">
                 <SubmitButton className="btn-primary w-full py-3" pendingText="Menyimpan...">
-                  {editingWallet ? "Simpan Perubahan" : "Simpan Dompet"}
+                  {editingWallet ? "Simpan perubahan" : "Simpan dompet"}
                 </SubmitButton>
               </div>
             </form>
@@ -491,7 +532,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
       )}
       
       {isAdjustModalOpen && (
-        <Dialog isOpen={isAdjustModalOpen} onClose={closeAdjustModal} title="Sesuaikan Saldo">
+        <Dialog isOpen={isAdjustModalOpen} onClose={closeAdjustModal} title="Sesuaikan saldo">
             <p className="mb-4 text-sm" style={{ color: "var(--lk-text-muted)" }}>
               Koreksi saldo <strong>{walletToAdjust?.name}</strong> tanpa mempengaruhi laporan pengeluaran.
             </p>
@@ -505,7 +546,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
 
             {!isCurrentMonth ? <div className="space-y-3"><p className="text-sm">Anda sedang melihat bulan lain. Buka bulan berjalan agar koreksi memakai saldo yang tepat.</p><Link href="/wallets" className="btn-primary">Buka bulan berjalan</Link></div> : <form action={handleAdjustSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium">Saldo Riil (Saat ini)</label>
+                <label className="mb-2 block text-sm font-medium">Saldo riil (saat ini)</label>
                 <input aria-label="Saldo aktual dalam Rupiah"
                   type="text"
                   inputMode="decimal"
@@ -515,7 +556,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   onChange={(e) => {
                     setAdjustAmountDisplay(formatRupiahInput(e.target.value));
                   }}
-                  className="input-base text-lg font-bold"
+                  className="input-base text-lg figure"
                   required
                 />
                 <input
@@ -540,7 +581,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
       <ConfirmationModal
         isOpen={!!walletToDelete}
         onClose={() => setWalletToDelete(null)}
-        title="Hapus Dompet"
+        title="Hapus dompet"
         description={`Apakah Anda yakin ingin menghapus dompet "${walletToDelete?.name}"?`}
         icon={<div className="flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}><Trash2 size={24} /></div>}
       >
@@ -566,7 +607,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                 setWalletToDelete(null);
               }
             }} className="flex-1">
-              <SubmitButton className="w-full text-white rounded-md py-2.5 font-semibold transition-colors hover:opacity-80 bg-[var(--lk-expense)]" pendingText="Menghapus...">
+              <SubmitButton className="w-full text-white rounded-lg py-2.5 font-medium transition-colors hover:opacity-80 bg-[var(--lk-expense)]" pendingText="Menghapus...">
                 Hapus
               </SubmitButton>
             </form>

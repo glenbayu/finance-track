@@ -16,7 +16,7 @@ import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, getRe
 import { formatDate, formatMonthLabel } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
 import { isRolloverTransaction } from "@/lib/transactions/rollover";
-import { BarChart3, Info } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, Info, ReceiptText, TrendingUp } from "lucide-react";
 
 type ReportsPageProps = {
   searchParams?: Promise<{
@@ -65,6 +65,15 @@ function getDaysInMonth(monthValue: string) {
 function safePctChange(current: number, previous: number) {
   if (!Number.isFinite(previous) || previous === 0) return null;
   return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+function formatCappedPct(pct: number, signMode: "signed" | "positive_plus" = "signed", delta?: number) {
+  const abs = Math.abs(pct);
+  const isNegative = delta !== undefined ? delta < 0 : pct < 0;
+  const isZero = delta !== undefined ? delta === 0 : pct === 0;
+  const sign = isZero ? "" : isNegative ? "-" : signMode === "positive_plus" || pct > 0 ? "+" : "";
+  if (abs > 999) return `${sign}999%+`;
+  return `${sign}${abs.toFixed(1)}%`;
 }
 
 function fmtChangeText(current: number, previous: number) {
@@ -372,47 +381,99 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       activeNav="reports"
       month={selectedMonth}
       maxWidth="7xl"
-      eyebrow="Insight Keuangan"
-      heroIcon={<BarChart3 size={19} strokeWidth={2.2} />}
-      title="Laporan & Analisis"
+      eyebrow="Insight keuangan"
+      heroIcon={<BarChart3 size={19}  />}
+      title="Laporan dan analisis"
       description="Lihat rekap bulanan, tren pengeluaran, dan estimasi bulan berikutnya berdasarkan data transaksi kamu."
       headerActionsClassName="lg:flex-nowrap"
       headerActions={
-        <Suspense fallback={<div className="h-10 w-[170px] animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-          <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[170px]" />
+        <Suspense fallback={<div className="h-9 w-[170px] animate-pulse rounded-xl bg-[var(--lk-surface-raised)]" />}>
+          <MonthFilter
+            selectedMonth={selectedMonth}
+            compact
+            showCalendarIcon
+            className="min-w-[170px]"
+            buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+          />
         </Suspense>
       }
       mobileActions={
-        <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
+        <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-[var(--lk-surface-raised)]" />}>
           <MonthFilter selectedMonth={selectedMonth} compact className="w-full" />
         </Suspense>
       }
     >
-      <section
-        className="overflow-hidden rounded-2xl border shadow-xs grid sm:grid-cols-2 xl:grid-cols-4"
-        style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
-      >
-        <article className="p-4 sm:p-5 border-b xl:border-b-0 sm:border-r" style={{ borderColor: "var(--lk-border)" }}>
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Total Pemasukan</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400"><CurrencyAmount amountIDR={totalIncome} /></p>
+      <section className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="lk-hero-balance flex flex-col justify-between !p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+              Arus kas bersih
+            </p>
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+              style={{
+                backgroundColor: netCashflow >= 0 ? "rgba(142, 248, 190, 0.16)" : "rgba(239, 91, 97, 0.22)",
+                color: netCashflow >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+              }}
+            >
+              <TrendingUp size={11} />
+              {netCashflow >= 0 ? "Surplus" : "Defisit"}
+            </span>
+          </div>
+          <p className="mt-2.5 text-2xl font-bold figure text-white whitespace-nowrap">
+            {netCashflow > 0 ? "+" : ""}<CurrencyAmount amountIDR={netCashflow} />
+          </p>
+          {totalIncome > 0 ? (
+            <p className="mt-1.5 text-xs" style={{ color: "var(--lk-hero-muted)" }}>
+              {netCashflow >= 0
+                ? `Hemat ${Math.round((netCashflow / totalIncome) * 100)}% dari pemasukan`
+                : "Pengeluaran melampaui pemasukan"}
+            </p>
+          ) : null}
         </article>
-        <article className="p-4 sm:p-5 border-b xl:border-b-0 xl:border-r" style={{ borderColor: "var(--lk-border)" }}>
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Total Pengeluaran</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums text-rose-600 dark:text-rose-400"><CurrencyAmount amountIDR={totalExpense} /></p>
-        </article>
-        <article className="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r" style={{ borderColor: "var(--lk-border)" }}>
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Arus Kas Bersih</p>
-          <p className={`mt-2 text-[22px] font-bold tracking-tight tabular-nums ${netCashflow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-            <CurrencyAmount amountIDR={netCashflow} />
+
+        <article className="stat-card flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Total pemasukan
+            </p>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
+              <ArrowUpRight size={15} />
+            </span>
+          </div>
+          <p className="mt-2.5 text-2xl font-bold figure whitespace-nowrap" style={{ color: "var(--lk-income)" }}>
+            {totalIncome > 0 ? "+" : ""}<CurrencyAmount amountIDR={totalIncome} />
           </p>
         </article>
-        <article className="p-4 sm:p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Jumlah Transaksi</p>
-          <p className="mt-2 text-[22px] font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-text)" }}>
+
+        <article className="stat-card flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Total pengeluaran
+            </p>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" }}>
+              <ArrowDownRight size={15} />
+            </span>
+          </div>
+          <p className="mt-2.5 text-2xl font-bold figure whitespace-nowrap" style={{ color: totalExpense > 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+            {totalExpense > 0 ? "\u2212" : ""}<CurrencyAmount amountIDR={totalExpense} />
+          </p>
+        </article>
+
+        <article className="stat-card flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+              Jumlah transaksi
+            </p>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+              <ReceiptText size={15} />
+            </span>
+          </div>
+          <p className="mt-2.5 text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
             {transactionCount} <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>kali</span>
           </p>
           {transactionCount === 0 && totalIncome > 0 ? (
-            <p className="mt-0.5 text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
               Di luar saldo rollover awal bulan
             </p>
           ) : null}
@@ -420,53 +481,53 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       </section>
 
       <section className="section-card mt-6 space-y-5" aria-labelledby="monthly-comparison-title">
-        <h2 id="monthly-comparison-title" className="text-lg font-semibold">Detail perbandingan bulanan</h2>
+        <h2 id="monthly-comparison-title" className="text-base font-medium">Detail perbandingan bulanan</h2>
         <div className="lg:col-span-2">
-          <h2 className="text-xl font-bold" style={{ color: "var(--lk-text)" }}>Bulan {formatMonthLabel(selectedMonth)}</h2>
+          <h2 className="text-xl font-medium" style={{ color: "var(--lk-text)" }}>Bulan {formatMonthLabel(selectedMonth)}</h2>
           <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Ringkasan bulan {formatMonthLabel(selectedMonth)} dan perbandingan dengan {formatMonthLabel(previousMonth)}.
           </p>
         </div>
 
         {hasNoTransactions ? (
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800/60 dark:bg-slate-900/50 shadow-xs">
+          <div className="rounded-xl border border-[var(--lk-border)] bg-[var(--lk-surface-raised)] p-4 sm:p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-700 dark:bg-teal-400/10 dark:text-teal-400">
-                  <Info size={18} strokeWidth={2.2} />
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--lk-surface)] text-[var(--lk-text-muted)]">
+                  <Info size={18}  />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  <h3 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
                     Belum ada transaksi di bulan ini
                   </h3>
-                  <p className="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs sm:text-sm" style={{ color: "var(--lk-text-muted)" }}>
                     Tambahkan transaksi pemasukan atau pengeluaran terlebih dahulu untuk melihat recap analisis lengkap.
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0 sm:self-center">
-                <Link href="/transactions/new" className="btn-primary text-xs font-semibold py-2 px-3.5 rounded-lg whitespace-nowrap shadow-xs">
-                  + Tambah Transaksi
+                <Link href="/transactions/new" className="btn-primary text-xs font-medium py-2 px-3 rounded-lg whitespace-nowrap">
+                  Tambah transaksi
                 </Link>
-                <Link href={`/transactions?month=${encodeURIComponent(selectedMonth)}`} className="btn-secondary text-xs font-semibold py-2 px-3.5 rounded-lg whitespace-nowrap">
-                  Buka Daftar Transaksi
+                <Link href={`/transactions?month=${encodeURIComponent(selectedMonth)}`} className="btn-secondary text-xs font-medium py-2 px-3 rounded-lg whitespace-nowrap">
+                  Buka daftar transaksi
                 </Link>
               </div>
             </div>
           </div>
         ) : null}
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Rata-rata pengeluaran / transaksi</p>
-            <p className="text-lg font-bold tabular-nums" style={{ color: "var(--lk-text)" }}>
+        <div className="grid gap-px overflow-hidden rounded-2xl border md:grid-cols-2 xl:grid-cols-3" style={{ backgroundColor: "var(--lk-border)", borderColor: "var(--lk-border)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Rata-rata pengeluaran / transaksi</p>
+            <p className="text-lg figure" style={{ color: "var(--lk-text)" }}>
               <CurrencyAmount amountIDR={averageExpensePerTransaction} />
             </p>
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Kategori pengeluaran terbesar</p>
-            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Kategori pengeluaran terbesar</p>
+            <p className="text-lg font-medium" style={{ color: biggestExpenseCategory ? "var(--lk-text)" : "var(--lk-text-muted)" }}>
               {biggestExpenseCategory ? biggestExpenseCategory.name : "Belum ada"}
             </p>
             {biggestExpenseCategory && (
@@ -476,9 +537,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             )}
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Transaksi pengeluaran terbesar</p>
-            <p className="text-lg font-bold tabular-nums" style={{ color: "var(--lk-expense)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Transaksi pengeluaran terbesar</p>
+            <p className="text-lg figure" style={{ color: "var(--lk-text)" }}>
               {largestExpenseTransaction ? <CurrencyAmount amountIDR={Number(largestExpenseTransaction.amount)} /> : "Belum ada"}
             </p>
             <p className="text-xs font-medium mt-1 line-clamp-1" style={{ color: "var(--lk-text-muted)" }}>
@@ -486,19 +547,19 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             </p>
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tertinggi</p>
-            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tertinggi</p>
+            <p className="text-lg font-medium" style={{ color: "var(--lk-text)" }}>
               {highestSpendingDay ? formatDate(highestSpendingDay[0]) : "Belum ada"}
             </p>
-            <p className="text-xs font-medium mt-1 tabular-nums" style={{ color: "var(--lk-text-muted)" }}>
+            <p className="text-xs figure mt-1" style={{ color: "var(--lk-text-muted)" }}>
               {highestSpendingDay ? <CurrencyAmount amountIDR={highestSpendingDay[1].total} /> : "-"}
             </p>
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tersibuk</p>
-            <p className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Hari pengeluaran tersibuk</p>
+            <p className="text-lg font-medium" style={{ color: "var(--lk-text)" }}>
               {busiestSpendingDay ? formatDate(busiestSpendingDay[0]) : "Belum ada"}
             </p>
             <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
@@ -506,33 +567,33 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             </p>
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Perubahan arus kas</p>
-              <span className={netChange.delta >= 0 ? "chip-income uppercase text-[10px]" : "chip-expense uppercase text-[10px]"}>
+              <p className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>Perubahan arus kas</p>
+              <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                 {netChange.direction}
               </span>
             </div>
-            <p className="text-lg font-bold tabular-nums" style={{ color: netChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+            <p className="text-lg figure" style={{ color: netChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
               <CurrencyAmount amountIDR={netChange.delta} />
             </p>
             <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
-              {netChange.pct === null ? "Persentase belum tersedia" : `${netChange.pct.toFixed(1)}% vs bulan lalu`}
+              {netChange.pct === null ? "Persentase belum tersedia" : `${formatCappedPct(netChange.pct, "signed", netChange.delta)} vs bulan lalu`}
             </p>
           </article>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+        <div className="grid gap-px overflow-hidden rounded-xl border md:grid-cols-3" style={{ backgroundColor: "var(--lk-border)", borderColor: "var(--lk-border)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Pemasukan vs bulan lalu</p>
+              <p className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>Pemasukan vs bulan lalu</p>
               {incomeChange.pct !== null && (
-                <span className={incomeChange.delta >= 0 ? "chip-income text-[10px]" : "chip-expense text-[10px]"}>
-                  {incomeChange.delta >= 0 ? "+" : "-"}{Math.abs(incomeChange.pct).toFixed(1)}%
+                <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  {formatCappedPct(incomeChange.pct, "positive_plus", incomeChange.delta)}
                 </span>
               )}
             </div>
-            <p className="text-lg font-bold tabular-nums" style={{ color: incomeChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+            <p className="text-lg figure" style={{ color: incomeChange.delta >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
               {incomeChange.delta >= 0 ? "+" : ""}<CurrencyAmount amountIDR={incomeChange.delta} />
             </p>
             <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
@@ -540,16 +601,16 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             </p>
           </article>
 
-          <article className="rounded-xl border p-4 flex flex-col justify-between transition-colors" style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}>
+          <article className="flex flex-col justify-between p-4" style={{ backgroundColor: "var(--lk-surface)" }}>
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran vs bulan lalu</p>
+              <p className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran vs bulan lalu</p>
               {expenseChange.pct !== null && (
-                <span className={expenseChange.delta <= 0 ? "chip-income text-[10px]" : "chip-expense text-[10px]"}>
-                  {expenseChange.delta > 0 ? "+" : "-"}{Math.abs(expenseChange.pct).toFixed(1)}%
+                <span className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  {formatCappedPct(expenseChange.pct, "positive_plus", expenseChange.delta)}
                 </span>
               )}
             </div>
-            <p className="text-lg font-bold tabular-nums" style={{ color: expenseChange.delta <= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
+            <p className="text-lg figure" style={{ color: expenseChange.delta <= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
               {expenseChange.delta > 0 ? "+" : ""}<CurrencyAmount amountIDR={expenseChange.delta} />
             </p>
             <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
@@ -558,18 +619,15 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </article>
 
           <article
-            className="rounded-xl border p-4 flex flex-col justify-between transition-colors"
-            style={{
-              borderColor: totalExpense > totalIncome ? "color-mix(in srgb, var(--lk-expense) 35%, var(--lk-border))" : "color-mix(in srgb, var(--lk-income) 35%, var(--lk-border))",
-              backgroundColor: totalExpense > totalIncome ? "var(--lk-expense-dim)" : "var(--lk-income-dim)",
-            }}
+            className="flex flex-col justify-between p-4"
+            style={{ backgroundColor: "var(--lk-surface)" }}
           >
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Status bulan ini</p>
+            <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-muted)" }}>Status bulan ini</p>
             <div className="flex items-center gap-2">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ backgroundColor: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}></span>
               </span>
-              <p className="text-lg font-bold" style={{ color: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}>
+              <p className="text-lg font-medium" style={{ color: totalExpense > totalIncome ? "var(--lk-expense)" : "var(--lk-income)" }}>
                 {totalExpense > totalIncome ? "Defisit" : "Surplus"}
               </p>
             </div>
@@ -589,37 +647,37 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       </section>
 
       <section className="mt-6 grid gap-4 xl:grid-cols-12 w-full min-w-0 max-w-full [&>*]:min-w-0 [&>*]:max-w-full">
-        <article className="rounded-lg p-5 shadow-sm xl:col-span-5" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <h3 className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>Estimasi Pengeluaran</h3>
+        <article className="rounded-xl p-5 xl:col-span-5" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
+          <h3 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Estimasi pengeluaran</h3>
           {spendingForecast.forecastAmount === null ? (
-            <div className="mt-3 rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-              <p className="font-semibold" style={{ color: "var(--lk-text)" }}>Butuh lebih banyak data.</p>
+            <div className="mt-3 rounded-lg p-4 text-center" style={{ border: "1px dashed var(--lk-border-strong)" }}>
+              <p className="font-medium" style={{ color: "var(--lk-text)" }}>Butuh lebih banyak data</p>
               <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
                 Estimasi butuh minimal 2 bulan pengeluaran yang sudah selesai.
               </p>
             </div>
           ) : (
-            <div className="mt-3 space-y-3">
-              <div className="rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+            <div className="mt-3">
+              <div className="py-4">
                 <p className="text-sm" style={{ color: "var(--lk-text-muted)" }}>Estimasi pengeluaran bulan {nextMonthLabel}</p>
-                <p className="mt-1 text-2xl font-semibold" style={{ color: "var(--lk-expense)" }}>
+                <p className="mt-1 text-2xl figure" style={{ color: "var(--lk-text)" }}>
                   <CurrencyAmount amountIDR={spendingForecast.forecastAmount} />
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                  <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)]">
                     Histori: {spendingForecast.monthCount} bulan
                   </span>
                   {spendingForecast.monthCount < 4 ? (
-                    <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/30 dark:text-rose-400 border border-rose-200/40">
-                      Akurasi Rendah
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)]">
+                      Akurasi rendah
                     </span>
                   ) : spendingForecast.monthCount <= 5 ? (
-                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border border-amber-200/40">
-                      Akurasi Sedang
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)]">
+                      Akurasi sedang
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-emerald-200/40">
-                      Akurasi Stabil
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)]">
+                      Akurasi stabil
                     </span>
                   )}
                 </div>
@@ -627,18 +685,18 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
                   Metode: weighted moving average (bobot lebih tinggi pada bulan-bulan terdekat).
                 </p>
               </div>
-              <div className="rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+              <div className="border-t py-4" style={{ borderColor: "var(--lk-border)" }}>
                 <p className="text-xs" style={{ color: "var(--lk-text-muted)", lineHeight: "1.4" }}>
-                  💡 <strong>Info Estimasi:</strong> Estimasi ini dihitung secara matematis menggunakan data histori transaksi pengeluaran. Ini bukan angka pasti, melainkan proyeksi tren pengeluaran Anda berikutnya. Akurasi akan meningkat seiring bertambahnya data bulanan yang lengkap.
+                  <strong>Info estimasi:</strong> estimasi dihitung secara matematis dari histori pengeluaran. Ini bukan angka pasti, melainkan proyeksi tren pengeluaran berikutnya. Akurasi meningkat seiring bertambahnya data bulanan yang lengkap.
                 </p>
               </div>
             </div>
           )}
         </article>
 
-        <article className="rounded-lg p-5 shadow-sm xl:col-span-4" aria-labelledby="forecast-reading-title" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <h3 id="forecast-reading-title" className="font-semibold">Cara membaca estimasi</h3>
-          <div className="mt-3 rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+        <article className="rounded-xl p-5 xl:col-span-4" aria-labelledby="forecast-reading-title" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
+          <h3 id="forecast-reading-title" className="font-medium">Cara membaca estimasi</h3>
+          <div className="mt-3">
             <ul className="space-y-2 text-sm" style={{ color: "var(--lk-text-muted)" }}>
               <li className="flex items-start gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
@@ -660,30 +718,30 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </div>
         </article>
 
-        <article className="rounded-lg p-5 shadow-sm xl:col-span-3" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <h3 className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>Proyeksi Bulan Ini</h3>
+        <article className="rounded-xl p-5 xl:col-span-3" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
+          <h3 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Proyeksi bulan ini</h3>
           {monthProjection ? (
-            <div className="mt-3 space-y-2 text-sm">
-              <div className="rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                <p style={{ color: "var(--lk-text-muted)" }}>Pengeluaran sejauh ini</p>
-                <p className="mt-1 font-semibold" style={{ color: "var(--lk-expense)" }}><CurrencyAmount amountIDR={totalExpense} /></p>
+            <div className="mt-3 divide-y text-sm" style={{ borderColor: "var(--lk-border)" }}>
+              <div className="py-3">
+                <p className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Pengeluaran sejauh ini</p>
+                <p className="mt-1 text-base figure" style={{ color: "var(--lk-text)" }}><CurrencyAmount amountIDR={totalExpense} /></p>
               </div>
-              <div className="rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                <p style={{ color: "var(--lk-text-muted)" }}>Proyeksi pengeluaran akhir bulan</p>
-                <p className="mt-1 font-semibold" style={{ color: "var(--lk-text)" }}>
+              <div className="py-3" style={{ borderColor: "var(--lk-border)" }}>
+                <p className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Proyeksi pengeluaran akhir bulan</p>
+                <p className="mt-1 text-base figure" style={{ color: "var(--lk-text)" }}>
                   <CurrencyAmount amountIDR={monthProjection.projected} />
                 </p>
-                <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                <p className="mt-1 text-xs" style={{ color: "var(--lk-text-faint)" }}>
                   Hari ke-{monthProjection.day} dari {monthProjection.daysInMonth}
                 </p>
               </div>
               {projectionVsForecastInsight ? (
-                <div className="rounded-lg p-4" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <p style={{ color: "var(--lk-text-muted)" }}>Perbandingan proyeksi vs estimasi</p>
-                  <p className="mt-1 font-semibold" style={{ color: projectionVsForecastInsight.delta >= 0 ? "var(--lk-expense)" : "var(--lk-income)" }}>
+                <div className="py-3" style={{ borderColor: "var(--lk-border)" }}>
+                  <p className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Proyeksi vs estimasi</p>
+                  <p className="mt-1 text-base figure" style={{ color: projectionVsForecastInsight.delta >= 0 ? "var(--lk-expense)" : "var(--lk-income)" }}>
                     <CurrencyAmount amountIDR={projectionVsForecastInsight.delta} />
                   </p>
-                  <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  <p className="mt-1 text-xs" style={{ color: "var(--lk-text-faint)" }}>
                     {projectionVsForecastInsight.message}
                   </p>
                 </div>
@@ -699,24 +757,24 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
       <section className="mt-6 grid gap-5 xl:grid-cols-2 [&>*]:min-w-0 [&>*]:max-w-full">
         <article className="section-card p-5 min-w-0 w-full max-w-full overflow-hidden self-start" aria-labelledby="category-forecast-title">
-          <h2 id="category-forecast-title" className="text-lg font-semibold">Rincian estimasi kategori</h2>
+          <h2 id="category-forecast-title" className="text-base font-medium">Rincian estimasi kategori</h2>
           {!categoryForecast.length ? (
-            <p className="mt-3 text-sm" style={{ color: "var(--lk-text-muted)" }}>Estimasi kategori belum tersedia.</p>
+            <p className="mt-3 text-sm" style={{ color: "var(--lk-text-muted)" }}>Estimasi kategori belum tersedia</p>
           ) : (
-            <div className="mt-3 space-y-2">
+            <div className="mt-3 divide-y" style={{ borderColor: "var(--lk-border)" }}>
               {categoryForecast.map((item) => (
-                <div key={item.category} className="rounded-lg p-3 flex min-w-0 items-start justify-between gap-2 overflow-hidden" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+                <div key={item.category} className="flex min-h-12 min-w-0 items-center justify-between gap-2 overflow-hidden py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold" style={{ color: "var(--lk-text)" }}>{item.category}</p>
+                    <p className="truncate font-medium" style={{ color: "var(--lk-text)" }}>{item.category}</p>
                     <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                       {(item.share * 100).toFixed(1)}% kontribusi - {confidenceLabel(item.confidence)}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold sm:hidden" style={{ color: "var(--lk-expense)" }}>
+                    <p className="figure sm:hidden" style={{ color: "var(--lk-text)" }}>
                       <CurrencyAmount amountIDR={item.forecastAmount} compact />
                     </p>
-                    <p className="hidden font-semibold sm:block" style={{ color: "var(--lk-expense)" }}>
+                    <p className="hidden figure sm:block" style={{ color: "var(--lk-text)" }}>
                       <CurrencyAmount amountIDR={item.forecastAmount} />
                     </p>
                   </div>
@@ -726,25 +784,25 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           )}
         </article>
 
-        <article className="rounded-lg p-5 shadow-sm min-w-0 w-full max-w-full overflow-hidden" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-          <h3 className="text-lg font-semibold" style={{ color: "var(--lk-text)" }}>Aktivitas Terkini</h3>
+        <article className="rounded-xl p-5 min-w-0 w-full max-w-full overflow-hidden" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
+          <h3 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Aktivitas terkini</h3>
           {!currentTransactions.length ? (
-            <p className="mt-3 text-sm" style={{ color: "var(--lk-text-muted)" }}>Belum ada transaksi pada bulan ini.</p>
+            <p className="mt-3 text-sm" style={{ color: "var(--lk-text-muted)" }}>Belum ada transaksi pada bulan ini</p>
           ) : (
-            <div className="mt-3 space-y-2">
+            <div className="mt-3 divide-y" style={{ borderColor: "var(--lk-border)" }}>
               {currentTransactions.slice(0, 5).map((item) => (
-                <div key={item.id} className="rounded-lg p-3 min-w-0 overflow-hidden" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+                <div key={item.id} className="min-w-0 overflow-hidden py-2.5">
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium" style={{ color: "var(--lk-text)" }}>{getCategoryName(item.categories)}</p>
                       <p className="truncate text-sm" style={{ color: "var(--lk-text-muted)" }}>{item.note || "Tanpa catatan"}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="font-semibold sm:hidden" style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                      <p className="figure sm:hidden" style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-text)" }}>
                         {item.type === "income" ? "+" : "-"}
                         <CurrencyAmount amountIDR={Number(item.amount)} absolute compact />
                       </p>
-                      <p className="hidden font-semibold sm:block" style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-expense)" }}>
+                      <p className="hidden figure sm:block" style={{ color: item.type === "income" ? "var(--lk-income)" : "var(--lk-text)" }}>
                         {item.type === "income" ? "+" : "-"}
                         <CurrencyAmount amountIDR={Number(item.amount)} absolute />
                       </p>
@@ -752,7 +810,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
                   </div>
                   <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
                     <p className="truncate text-xs" style={{ color: "var(--lk-text-muted)" }}>{formatDate(item.transaction_date)}</p>
-                    <p className="shrink-0 text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+                    <p className="shrink-0 text-xs" style={{ color: "var(--lk-text-muted)" }}>
                       {item.type === "income" ? "Pemasukan" : "Pengeluaran"}
                     </p>
                   </div>

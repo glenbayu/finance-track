@@ -96,15 +96,15 @@ export default function ThemeRow() {
           width: "2.35rem",
           height: "2.35rem",
           borderRadius: "0.55rem",
-          background: "linear-gradient(135deg, #0ea5e9, #0284c7)",
+          background: "var(--lk-surface-raised)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
-          boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
+          border: "1px solid var(--lk-border)",
         }}
       >
-        <Monitor size={17} strokeWidth={2} color="#fff" />
+        <Monitor size={17} style={{ color: "var(--lk-text-muted)" }} />
       </div>
 
       {/* Text */}
@@ -112,7 +112,7 @@ export default function ThemeRow() {
         <p
           style={{
             fontSize: "0.875rem",
-            fontWeight: 600,
+            fontWeight: 500,
             color: "var(--lk-text)",
             overflow: "hidden",
             textOverflow: "ellipsis",

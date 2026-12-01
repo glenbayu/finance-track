@@ -227,12 +227,12 @@ export default function FilterSelect({
                 style={{
                   background: isActive ? "var(--lk-surface-raised)" : "transparent",
                   color: isSelected ? "var(--lk-primary)" : "var(--lk-text)",
-                  fontWeight: isSelected ? 600 : 500,
+                  fontWeight: isSelected ? 500 : 400,
                   WebkitTapHighlightColor: "transparent",
                 }}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <Check size={16} strokeWidth={2.5} className="shrink-0" />}
+                {isSelected && <Check size={16} className="shrink-0" />}
               </button>
             );
           })
@@ -245,7 +245,7 @@ export default function FilterSelect({
     <>
       <div className="fixed inset-0 z-[100]" onClick={close} />
       <div
-        className="fixed z-[101] overflow-hidden rounded-xl border shadow-lg"
+        className="fixed z-[101] overflow-hidden rounded-xl border"
         style={{
           top: pos.top,
           bottom: pos.bottom,
@@ -254,6 +254,7 @@ export default function FilterSelect({
           maxWidth: "calc(100vw - 16px)",
           background: "var(--lk-surface)",
           borderColor: "var(--lk-border)",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
         }}
       >
         {panel}
@@ -282,7 +283,7 @@ export default function FilterSelect({
           className="mx-auto mt-2.5 h-1 w-9 rounded-full"
           style={{ background: "var(--lk-border)" }}
         />
-        <p className="px-4 pb-1 pt-3 text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+        <p className="px-4 pb-1 pt-3 text-sm font-medium" style={{ color: "var(--lk-text)" }}>
           {label}
         </p>
         {panel}
@@ -309,9 +310,9 @@ export default function FilterSelect({
         className={
           variant === "field"
             ? `input-base ${className ?? ""}`
-            : `inline-flex shrink-0 items-center justify-between gap-1.5 border pl-3.5 pr-3 text-sm font-medium ${
+            : `inline-flex shrink-0 items-center justify-between gap-1.5 border pl-3.5 pr-3 text-sm font-normal ${
                 size === "md" ? "h-10" : "h-9"
-              } ${shape === "soft" ? "rounded-lg" : "rounded-full"} ${className ?? ""}`
+              } ${shape === "soft" ? "rounded-lg" : "rounded-lg"} ${className ?? ""}`
         }
         style={
           variant === "field"
@@ -329,9 +330,9 @@ export default function FilterSelect({
               }
             : {
                 minHeight: size === "md" ? "2.5rem" : "2.25rem",
-                borderColor: active ? "var(--lk-primary)" : "var(--lk-border)",
+                borderColor: active ? "var(--lk-primary)" : "var(--lk-border-strong)",
                 background: active ? "var(--lk-primary-dim)" : "var(--lk-surface-raised)",
-                color: "var(--lk-text)",
+                color: active ? "var(--lk-primary-light)" : "var(--lk-text)",
                 WebkitTapHighlightColor: "transparent",
               }
         }

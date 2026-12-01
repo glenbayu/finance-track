@@ -146,7 +146,7 @@ export default function FormSelect({
       <div
         className="form-select-chip-root relative inline-flex items-center flex-shrink-0"
         style={{
-          borderRadius: "9999px",
+          borderRadius: "var(--lk-radius-control)",
           border: `1px solid ${isFilterActive ? "var(--lk-primary)" : "var(--lk-border-strong)"}`,
           background: isFilterActive ? "var(--lk-primary-dim)" : "var(--lk-surface-raised)",
           transition: "border-color 150ms ease, background-color 150ms ease, color 150ms ease",
@@ -187,7 +187,7 @@ export default function FormSelect({
             fontSize: "0.8rem",
             fontWeight: 500,
             color: isFilterActive ? "var(--lk-primary-light)" : "var(--lk-text)",
-            minHeight: "34px",
+            minHeight: "32px",
           }}
         >
           <span
@@ -202,7 +202,7 @@ export default function FormSelect({
             {selectedLabel}
           </span>
           <ChevronDown
-            size={13}
+            size={16}
             style={{
               flexShrink: 0,
               color: isFilterActive ? "var(--lk-primary)" : "var(--lk-text-muted)",
@@ -232,11 +232,11 @@ export default function FormSelect({
               zIndex: 9999,
               backgroundColor: "var(--lk-surface)",
               border: "1px solid var(--lk-border-strong)",
-              borderRadius: "0.75rem",
+              borderRadius: "var(--lk-radius-control)",
               boxShadow:
-                "0 14px 36px rgba(0,0,0,0.22), 0 4px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.05)",
+                "0 8px 24px rgba(0,0,0,0.08)",
               overflow: "hidden",
-              animation: "form-select-in 140ms cubic-bezier(0.16,1,0.3,1) both",
+              animation: "form-select-in 200ms var(--lk-ease) both",
             }}
           >
             <ul
@@ -282,8 +282,8 @@ export default function FormSelect({
                       gap: "0.5rem",
                       padding: "0.55rem 0.625rem",
                       fontSize: "0.875rem",
-                      fontWeight: isSelected ? 600 : 400,
-                      borderRadius: "0.45rem",
+                      fontWeight: isSelected ? 500 : 400,
+                      borderRadius: "6px",
                       cursor: opt.disabled ? "not-allowed" : "pointer",
                       opacity: opt.disabled ? 0.4 : 1,
                       color: isSelected ? "var(--lk-primary-light)" : "var(--lk-text)",
@@ -374,11 +374,11 @@ export default function FormSelect({
           {selectedLabel}
         </span>
         <ChevronDown
-          size={15}
+          size={16}
           style={{
             flexShrink: 0,
             color: "var(--lk-text-muted)",
-            transition: "transform 180ms ease",
+            transition: "transform 150ms var(--lk-ease)",
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
           }}
         />

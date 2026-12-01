@@ -19,7 +19,7 @@ import {
 } from "@/lib/transactions/quick-add";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 
 function formatLastUsed(value: string | null) {
   if (!value) return "Belum pernah dipakai";
@@ -88,24 +88,35 @@ export default async function SettingsTemplatesPage() {
     <AppShell
       className="journal-dashboard"
       activeNav="settings"
-      title="Quick Add Templates"
-      description="Kelola shortcut transaksi yang sering kamu pakai."
+      heroIcon={<Sparkles size={19} />}
+      title="Template tambah cepat"
+      description="Kelola shortcut transaksi yang sering kamu pakai"
     >
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <article className="stat-card">
-          <p className="text-sm text-slate-500 dark:text-slate-400">Template aktif</p>
-          <p className="mt-2 text-2xl font-semibold text-emerald-600">{activeTemplates}</p>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <article className="lk-hero-balance flex flex-col justify-between !p-5">
+          <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+            Template aktif
+          </span>
+          <p className="mt-2 text-2xl font-bold figure text-white">
+            {activeTemplates}
+          </p>
         </article>
-        <article className="stat-card">
-          <p className="text-sm text-slate-500 dark:text-slate-400">Total template</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{totalTemplates}</p>
+        <article className="stat-card flex flex-col justify-between">
+          <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+            Total template
+          </span>
+          <p className="mt-2 text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
+            {totalTemplates}
+          </p>
         </article>
-        <article className="stat-card">
-          <p className="text-sm text-slate-500 dark:text-slate-400">Template terpopuler</p>
-          <p className="mt-2 truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <article className="stat-card flex flex-col justify-between">
+          <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+            Template terpopuler
+          </span>
+          <p className="mt-2 truncate text-base font-semibold" style={{ color: "var(--lk-text)" }}>
             {mostUsedTemplate ? `${mostUsedTemplate.name} (${mostUsedTemplate.use_count}x)` : "-"}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--lk-text-muted)]">
             Terakhir dipakai:{" "}
             {recentlyUsedTemplate
               ? `${recentlyUsedTemplate.name} - ${formatLastUsed(recentlyUsedTemplate.last_used_at)}`
@@ -117,8 +128,8 @@ export default async function SettingsTemplatesPage() {
       <section className="section-card mt-6">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">Buat Template Baru</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <h2 className="text-xl font-medium">Buat template baru</h2>
+            <p className="mt-1 text-sm text-[var(--lk-text-muted)]">
               Template ini hanya mengisi form transaksi. Transaksi tetap harus kamu simpan manual.
             </p>
           </div>
@@ -127,23 +138,23 @@ export default async function SettingsTemplatesPage() {
           mode="create"
           categories={categories}
           action={createQuickAddTemplate}
-          submitLabel="Simpan Template"
+          submitLabel="Simpan template"
           pendingText="Menyimpan..."
         />
       </section>
 
       <section className="section-card mt-6">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <h2 className="text-xl font-semibold">Daftar Template</h2>
-          <span className="text-sm text-slate-500 dark:text-slate-400">
+          <h2 className="text-xl font-medium">Daftar template</h2>
+          <span className="text-sm text-[var(--lk-text-muted)]">
             Urutkan sesuai prioritas kamu
           </span>
         </div>
 
         {templates.length === 0 ? (
           <div className="mt-4">
-            <h3 className="text-lg font-semibold">Belum ada template.</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            <h3 className="text-lg font-medium">Belum ada template</h3>
+            <p className="mt-2 text-sm text-[var(--lk-text-muted)]">
               Buat template pertama agar input transaksi rutin jadi lebih cepat.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -193,14 +204,14 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
           <div className="flex items-center gap-2">
             <TemplateIcon icon={template.icon} color={template.color} />
             <div>
-              <p className="truncate text-lg font-semibold">{template.name}</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="truncate text-lg font-medium">{template.name}</p>
+              <p className="text-sm text-[var(--lk-text-muted)]">
                 {template.category_name ?? "Tanpa kategori"} - {formatTemplateTypeLabel(template.type)}
               </p>
             </div>
           </div>
           {template.note ? (
-            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{template.note}</p>
+            <p className="mt-3 text-sm text-[var(--lk-text-muted)]">{template.note}</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {template.amount ? (
@@ -215,8 +226,8 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
             </span>
             <span className="chip-neutral">Dipakai {template.use_count}x</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Last used: {formatLastUsed(template.last_used_at)}
+          <p className="mt-2 text-xs text-[var(--lk-text-muted)]">
+            Terakhir dipakai: {formatLastUsed(template.last_used_at)}
           </p>
         </div>
       </div>
@@ -255,7 +266,7 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
         </form>
         <form action={deleteQuickAddTemplate}>
           <input type="hidden" name="template_id" value={template.id} />
-          <ConfirmSubmitButton title="Hapus template?" description="Template akan dihapus permanen. Transaksi yang sudah dicatat tidak berubah." className="btn-secondary h-10 w-full justify-center gap-1 text-rose-600 dark:text-rose-300">
+          <ConfirmSubmitButton title="Hapus template?" description="Template akan dihapus permanen. Transaksi yang sudah dicatat tidak berubah." className="btn-secondary h-10 w-full justify-center gap-1 text-[var(--lk-expense)]">
             <Trash2 size={14} />
             Hapus
           </ConfirmSubmitButton>
@@ -263,7 +274,7 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
       </div>
 
       <details className="mt-4 group">
-        <summary className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+        <summary className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[var(--lk-text)]">
           <Pencil size={14} />
           Edit template
         </summary>
@@ -272,7 +283,7 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
             mode="edit"
             categories={categories}
             action={updateQuickAddTemplate}
-            submitLabel="Update Template"
+            submitLabel="Perbarui template"
             pendingText="Menyimpan..."
             initialValue={template}
           />
@@ -285,7 +296,7 @@ function TemplateItemCard({ template, categories, index, total }: TemplateItemCa
           className="btn-secondary h-10 px-4"
         >
           <Plus size={14} />
-          Gunakan Template
+          Gunakan template
         </Link>
       </div>
     </article>

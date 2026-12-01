@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search } from "lucide-react";
 
@@ -16,11 +16,12 @@ type TransactionsSearchProps = {
 export default function TransactionsSearch({
   defaultValue = "",
   className = "",
-  placeholder = "Cari catatan, kategori, atau tipe...",
+  placeholder = "Cari transaksi, dompet...",
   smallScreenPlaceholder = "Cari transaksi...",
   useSmallScreenPlaceholder = false,
   enableShortcut = false,
 }: TransactionsSearchProps) {
+  const inputId = useId();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -114,10 +115,12 @@ export default function TransactionsSearch({
     <div className={`relative min-w-0 ${className}`}>
       <Search
         size={16}
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lk-text-faint)]"
       />
       <input
         ref={inputRef}
+        id={inputId}
+        name="search"
         type="text"
         aria-label="Cari transaksi"
         value={value}
@@ -131,16 +134,16 @@ export default function TransactionsSearch({
           applySearchToUrl(value.trim());
         }}
         placeholder={useSmallScreenPlaceholder && isSmallScreen ? smallScreenPlaceholder : placeholder}
-        className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-9 pr-9 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-[#0a0a0a] dark:ring-offset-[#0a0a0a] dark:placeholder:text-slate-400 dark:focus-visible:ring-emerald-400 transition-colors"
+        className={`input-base h-10 w-full pl-9 text-sm ${enableShortcut && !value ? "pr-11" : "pr-9"}`}
       />
       {isPending ? (
         <LoaderCircle
           size={15}
-          className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-slate-400"
+          className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--lk-text-faint)]"
         />
       ) : enableShortcut && !value ? (
         <kbd
-          className="pointer-events-none hidden lg:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 items-center justify-center rounded border px-1 text-[10px] font-semibold"
+          className="pointer-events-none hidden lg:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 items-center justify-center rounded border px-1 text-xs font-medium"
           style={{
             borderColor: "var(--lk-border-strong)",
             backgroundColor: "var(--lk-surface-raised)",

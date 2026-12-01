@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { mobileDockItems, type AppNavKey, withMonth } from "@/components/layout/app-nav";
+import type { AppNavKey } from "@/components/layout/app-nav";
+import MobileBottomDock from "@/components/layout/mobile-bottom-dock";
 
 type AppShellProps = {
   title: string;
@@ -21,6 +22,7 @@ type AppShellProps = {
   titleActions?: ReactNode;
   headerActions?: ReactNode;
   headerActionsClassName?: string;
+  mobileHeaderRight?: ReactNode;
   mobileActions?: ReactNode;
   children: ReactNode;
   layoutStyle?: "default" | "drawer";
@@ -54,6 +56,7 @@ export default function AppShell({
   titleActions,
   headerActions,
   headerActionsClassName = "",
+  mobileHeaderRight,
   mobileActions,
   children,
   layoutStyle = "default",
@@ -61,32 +64,13 @@ export default function AppShell({
   maxWidth = "7xl",
 }: AppShellProps) {
   const containerWidthClass = maxWidthClassMap[maxWidth] || "max-w-7xl mx-auto w-full";
-  const MobileNav = (
-    <nav className="app-shell-mobile-dock md:hidden" aria-label="Navigasi cepat">
-      {mobileDockItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = activeNav ? item.activeWhen.includes(activeNav) : false;
-        return (
-          <Link
-            key={item.key}
-            href={withMonth(item.path, month)}
-            aria-current={isActive ? "page" : undefined}
-            className={`app-shell-dock-link ${item.primary ? "is-primary" : ""} ${isActive ? "is-active" : ""}`}
-          >
-            <Icon size={item.primary ? 18 : 16} />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
 
   if (layoutStyle === "drawer") {
     return (
       <>
         <Link
           href={backPath || "/"}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs animate-fade-in md:hidden cursor-default"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] animate-fade-in md:hidden cursor-default"
           aria-hidden="true"
         />
         <div
@@ -97,7 +81,7 @@ export default function AppShell({
           <div className={`min-w-0 ${contentClassName}`}>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between max-md:mb-4">
               <div>
-                <h1 className={`text-lg font-bold ${titleClassName}`} style={{ color: "var(--lk-text)" }}>
+                <h1 className={`text-lg font-medium ${titleClassName}`} style={{ color: "var(--lk-text)" }}>
                   {title}
                 </h1>
                 {description && (
@@ -113,7 +97,7 @@ export default function AppShell({
             <section className="md:mt-4">{children}</section>
           </div>
         </div>
-        {MobileNav}
+        <MobileBottomDock activeNav={activeNav} month={month} />
       </>
     );
   }
@@ -122,16 +106,22 @@ export default function AppShell({
     <>
       <div className={`min-w-0 w-full ${className} ${containerClassName}`}>
         <div className={`min-w-0 ${contentClassName}`}>
-          {/* Floating Sticky Header Wrapper */}
-          <div className="md:sticky md:top-0 md:z-30 bg-[var(--lk-bg)]/95 backdrop-blur-xs px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))] lg:px-5 lg:pt-4 lg:pb-1.5">
+          {/* Sticky Header Bar — elevated unified frame (--lk-surface) aligned with sidebar brand row */}
+          <div
+            className="sticky top-0 z-30 border-b border-[var(--lk-border)] pt-[env(safe-area-inset-top)] backdrop-blur-md"
+            style={{ backgroundColor: "color-mix(in srgb, var(--lk-surface) 94%, transparent)" }}
+          >
             <div className={containerWidthClass}>
               <header
                 className={`app-hero app-hero--${headerLayout}`}
-                style={{ position: "relative", top: "auto", zIndex: "auto", margin: 0 }}
               >
-                <div className="app-hero__main flex-1 w-full flex items-start justify-between">
-                  <div className="flex items-center gap-[0.85rem] min-w-0">
-                    {heroIcon ? <div className="app-hero__icon" aria-hidden="true">{heroIcon}</div> : null}
+                <div className="app-hero__main flex-1 min-w-0 w-full flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {heroIcon ? (
+                      <div className="app-hero__icon" aria-hidden="true">
+                        {heroIcon}
+                      </div>
+                    ) : null}
                     <div className="min-w-0">
                       <div className="app-hero__eyebrow">{eyebrow || badge}</div>
                       <h1 className={`app-hero__title ${titleClassName}`}>
@@ -142,8 +132,14 @@ export default function AppShell({
                   </div>
 
                   {titleActions && (
-                    <div className="hidden shrink-0 items-center gap-3 md:flex mt-1">
+                    <div className="hidden shrink-0 items-center gap-3 md:flex">
                       {titleActions}
+                    </div>
+                  )}
+
+                  {mobileHeaderRight && (
+                    <div className="shrink-0 md:hidden">
+                      {mobileHeaderRight}
                     </div>
                   )}
                 </div>
@@ -160,7 +156,7 @@ export default function AppShell({
 
           {/* Mobile Actions (filter row on mobile only — tablet/desktop use hero headerActions) */}
           {mobileActions && (
-            <div className="px-3 pt-2 sm:px-4 md:hidden">
+            <div className="px-4 pt-3 md:hidden">
               <div className={containerWidthClass}>
                 {mobileActions}
               </div>
@@ -168,7 +164,7 @@ export default function AppShell({
           )}
 
           {/* Page Content */}
-          <div className="p-3 pt-2.5 sm:p-5 sm:pt-3.5 lg:px-5 lg:pt-3.5 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 lg:pb-12 overflow-x-clip min-w-0 max-w-full">
+          <div className="p-4 md:p-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 lg:pb-12 overflow-x-clip min-w-0 max-w-full">
             <div className={containerWidthClass}>
               {children}
             </div>
@@ -176,7 +172,7 @@ export default function AppShell({
         </div>
       </div>
 
-      {MobileNav}
+      <MobileBottomDock activeNav={activeNav} month={month} />
     </>
   );
 }

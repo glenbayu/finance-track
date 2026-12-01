@@ -1,0 +1,147 @@
+.dockWrap {
+  --dock-surface: #ffffff;
+  --dock-border: rgba(17, 66, 50, 0.11);
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: 440px;
+  height: 62px;
+  margin-inline: auto;
+  z-index: 40;
+}
+
+:global(.dark) .dockWrap {
+  --dock-surface: #1d2220;
+  --dock-border: rgba(232, 238, 234, 0.15);
+}
+
+@media (min-width: 768px) {
+  .dockWrap {
+    display: none;
+  }
+}
+
+.dockBg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 22px rgba(17, 66, 50, 0.12)) drop-shadow(0 2px 6px rgba(17, 66, 50, 0.06));
+}
+
+:global(.dark) .dockBg {
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.55));
+}
+
+.wing {
+  flex: 1 1 0%;
+  height: 62px;
+  background-color: var(--dock-surface);
+  border-top: 1px solid var(--dock-border);
+  border-bottom: 1px solid var(--dock-border);
+  box-sizing: border-box;
+}
+
+.wingLeft {
+  border-top-left-radius: 26px;
+  border-bottom-left-radius: 26px;
+  border-left: 1px solid var(--dock-border);
+}
+
+.wingRight {
+  border-top-right-radius: 26px;
+  border-bottom-right-radius: 26px;
+  border-right: 1px solid var(--dock-border);
+}
+
+.waveSvg {
+  width: 132px;
+  height: 62px;
+  flex-shrink: 0;
+  margin-inline: -1px;
+  display: block;
+  overflow: visible;
+}
+
+.dockNav {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 62px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+
+.dockLink {
+  display: inline-flex;
+  height: 62px;
+  min-width: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--lk-text-faint);
+  transition: color 150ms var(--lk-ease), transform 150ms var(--lk-ease);
+  text-decoration: none;
+  position: relative;
+}
+
+.dockLink:hover {
+  color: var(--lk-text);
+}
+
+.dockLinkActive {
+  color: var(--lk-primary);
+}
+
+.dockLinkActive svg {
+  color: var(--lk-primary);
+}
+
+.primaryFab {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 9999px;
+  background-color: var(--lk-primary);
+  color: var(--lk-primary-ink);
+  box-shadow: 0 8px 20px -4px rgba(20, 83, 57, 0.45), 0 2px 6px rgba(17, 66, 50, 0.22);
+  transition: transform 150ms var(--lk-ease), background-color 150ms var(--lk-ease);
+}
+
+:global(.dark) .primaryFab {
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.65);
+}
+
+.dockLinkPrimary:hover .primaryFab {
+  background-color: var(--lk-primary-hover);
+}
+
+.dockLinkPrimary:active .primaryFab {
+  transform: translateX(-50%) scale(0.94);
+}
+
+.activeDot {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--lk-primary);
+}
+
+.dockLinkPrimary .activeDot {
+  bottom: 9px;
+}

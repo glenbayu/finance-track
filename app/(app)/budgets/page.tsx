@@ -1,23 +1,23 @@
 import Link from "next/link";
-import BudgetAmountInput from "@/components/budgets/budget-amount-input";
+import { Suspense } from "react";
+import { ChevronRight, Target } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
-import SubmitButton from "@/components/ui/submit-button";
-import ConfirmSubmitButton from "@/components/ui/confirm-submit-button";
+import BudgetRowEditor from "@/components/budgets/budget-row-editor";
+import CopyBudgetsButton from "@/components/budgets/copy-budgets-button";
 import MonthFilter from "@/components/ui/month-filter";
 import CurrencyAmount from "@/components/ui/currency-amount";
-import { getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue } from "@/lib/utils/date";
-import { formatDate, formatMonthLabel } from "@/lib/utils/format";
+import { calculateBudgetPacing, type BudgetPaceStatus } from "@/lib/budgets/pacing";
+import { isSystemRolloverCategory } from "@/lib/budgets/filter";
 import { requireUser } from "@/lib/supabase/auth";
 import { isRolloverTransaction } from "@/lib/transactions/rollover";
-import { isSystemRolloverCategory } from "@/lib/budgets/filter";
+import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue } from "@/lib/utils/date";
+import { formatDate, formatMonthLabel, formatRupiah } from "@/lib/utils/format";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 import {
-  copyPreviousMonthBudgets,
-  deleteBudget,
-  upsertBudget,
+  copyPreviousMonthBudgetsAction,
+  deleteBudgetAction,
+  upsertBudgetAction,
 } from "@/app/(app)/budgets/actions";
-import { Suspense } from "react";
-import { Copy, Target } from "lucide-react";
 
 type BudgetsPageProps = {
   searchParams?: Promise<{
@@ -40,16 +40,62 @@ type ExpenseCategory = {
   archived_at: string | null;
 };
 
+type BudgetCardModel = {
+  category: ExpenseCategory;
+  budget: BudgetRow | undefined;
+  budgetAmount: number;
+  spentAmount: number;
+  remaining: number;
+  usedPct: number;
+};
+
 function progressTone(percentage: number) {
   if (percentage >= 100) return "danger";
-  if (percentage >= 70) return "warn";
+  if (percentage >= 75) return "warn";
   return "safe";
+}
+
+function getPaceBadgeInfo(status: BudgetPaceStatus) {
+  switch (status) {
+    case "over":
+      return {
+        label: "Melebihi anggaran",
+        bg: "var(--lk-expense-bg)",
+        color: "var(--lk-expense)",
+      };
+    case "ahead":
+      return {
+        label: "Lebih cepat dari laju",
+        bg: "var(--lk-amber-bg)",
+        color: "var(--lk-amber)",
+      };
+    case "warn":
+      return {
+        label: "Mendekati limit",
+        bg: "var(--lk-amber-bg)",
+        color: "var(--lk-amber)",
+      };
+    case "on_track":
+      return {
+        label: "Sesuai laju",
+        bg: "var(--lk-income-bg)",
+        color: "var(--lk-income)",
+      };
+    default:
+      return {
+        label: "Belum diset",
+        bg: "var(--lk-surface-raised)",
+        color: "var(--lk-text-muted)",
+      };
+  }
 }
 
 export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
   const { supabase, user } = await requireUser();
   const params = await searchParams;
-  const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : getCurrentMonth();
+  const currentMonth = getCurrentMonth();
+  const today = getCurrentDate();
+  const selectedMonth = isMonthValue(params?.month ?? "") ? (params?.month as string) : currentMonth;
   const previousMonth = getPreviousMonth(selectedMonth);
   const { start, end } = getMonthRange(selectedMonth);
 
@@ -83,7 +129,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
     throw new Error(`Gagal memuat kategori: ${categoriesResult.error.message}`);
   }
   if (budgetsResult.error) {
-    throw new Error(`Gagal memuat budgets: ${budgetsResult.error.message}`);
+    throw new Error(`Gagal memuat anggaran: ${budgetsResult.error.message}`);
   }
   if (expensesResult.error) {
     throw new Error(`Gagal memuat pengeluaran: ${expensesResult.error.message}`);
@@ -103,41 +149,50 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
   });
 
   const spentByCategory = new Map<string, number>();
+  let totalAllExpenses = 0;
   expenses.forEach((row) => {
     if (isRolloverTransaction(row.note)) return;
+    const amount = Number(row.amount) || 0;
+    totalAllExpenses += amount;
     const categoryId = row.category_id ?? "";
     if (!categoryId) return;
-    spentByCategory.set(categoryId, (spentByCategory.get(categoryId) ?? 0) + Number(row.amount));
+    spentByCategory.set(categoryId, (spentByCategory.get(categoryId) ?? 0) + amount);
   });
 
-  const budgetCards = activeCategories
-    .map((category) => {
-      const budget = budgetByCategory.get(category.id);
-      const budgetAmount = Number(budget?.amount ?? 0);
-      const spentAmount = spentByCategory.get(category.id) ?? 0;
-      const remaining = budgetAmount - spentAmount;
-      const usedPct = budgetAmount > 0 ? (spentAmount / budgetAmount) * 100 : 0;
-      return {
-        category,
-        budget,
-        budgetAmount,
-        spentAmount,
-        remaining,
-        usedPct,
-      };
-    })
+  const allCards: BudgetCardModel[] = activeCategories.map((category) => {
+    const budget = budgetByCategory.get(category.id);
+    const budgetAmount = Number(budget?.amount ?? 0);
+    const spentAmount = spentByCategory.get(category.id) ?? 0;
+    const remaining = budgetAmount - spentAmount;
+    const usedPct = budgetAmount > 0 ? (spentAmount / budgetAmount) * 100 : 0;
+    return {
+      category,
+      budget,
+      budgetAmount,
+      spentAmount,
+      remaining,
+      usedPct,
+    };
+  });
+
+  const activeBudgetCards = allCards
+    .filter((item) => item.budgetAmount > 0)
     .sort((a, b) => {
-      // 1. Categories with active budgets first (highest usage first)
-      if (a.budgetAmount > 0 && b.budgetAmount === 0) return -1;
-      if (a.budgetAmount === 0 && b.budgetAmount > 0) return 1;
-      if (a.budgetAmount > 0 && b.budgetAmount > 0) return b.usedPct - a.usedPct;
-      // 2. Unbudgeted categories with existing spending next (highest spend first)
-      if (a.spentAmount > 0 && b.spentAmount === 0) return -1;
-      if (a.spentAmount === 0 && b.spentAmount > 0) return 1;
-      if (a.spentAmount > 0 && b.spentAmount > 0) return b.spentAmount - a.spentAmount;
-      // 3. Remaining alphabetically
+      if (b.usedPct !== a.usedPct) return b.usedPct - a.usedPct;
+      if (b.spentAmount !== a.spentAmount) return b.spentAmount - a.spentAmount;
       return a.category.name.localeCompare(b.category.name, "id");
     });
+
+  const unbudgetedWithSpendCards = allCards
+    .filter((item) => item.budgetAmount === 0 && item.spentAmount > 0)
+    .sort((a, b) => {
+      if (b.spentAmount !== a.spentAmount) return b.spentAmount - a.spentAmount;
+      return a.category.name.localeCompare(b.category.name, "id");
+    });
+
+  const unbudgetedUnusedCards = allCards
+    .filter((item) => item.budgetAmount === 0 && item.spentAmount === 0)
+    .sort((a, b) => a.category.name.localeCompare(b.category.name, "id"));
 
   const archivedBudgetCards = budgets
     .filter((budget) => !activeCategories.some((category) => category.id === budget.category_id))
@@ -157,13 +212,162 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       };
     });
 
-  const totalBudget = budgetCards.reduce((sum, item) => sum + item.budgetAmount, 0);
-  const totalSpent = budgetCards.reduce((sum, item) => sum + item.spentAmount, 0);
-  const remainingBudget = totalBudget - totalSpent;
-  const categoriesOverBudget = budgetCards.filter(
-    (item) => item.budgetAmount > 0 && item.spentAmount > item.budgetAmount,
+  const totalBudget = activeBudgetCards.reduce((sum, item) => sum + item.budgetAmount, 0);
+  const totalBudgetedSpent = activeBudgetCards.reduce((sum, item) => sum + item.spentAmount, 0);
+  const totalUnbudgetedSpent = unbudgetedWithSpendCards.reduce((sum, item) => sum + item.spentAmount, 0);
+  const categoriesOverBudget = activeBudgetCards.filter(
+    (item) => item.spentAmount > item.budgetAmount,
   ).length;
-  const hasAnyBudget = budgets.length > 0;
+  const hasAnyBudget = activeBudgetCards.length > 0;
+
+  const pacing = calculateBudgetPacing({
+    selectedMonth,
+    currentMonth,
+    today,
+    totalBudget,
+    totalSpent: totalBudgetedSpent,
+  });
+  const paceBadge = getPaceBadgeInfo(pacing.paceStatus);
+  const globalBarClamped = Math.min(100, Math.max(0, pacing.spentPct));
+
+  const renderCategoryRow = (item: BudgetCardModel, idx: number, total: number) => {
+    const hasBudget = item.budgetAmount > 0;
+    const tone = hasBudget ? progressTone(item.usedPct) : "neutral";
+    const clampedPct = Math.min(100, Math.max(0, item.usedPct));
+    const isDanger = tone === "danger";
+    const isWarn = tone === "warn";
+    const visuals = getCategoryVisuals(item.category.name, "expense", 16);
+
+    return (
+      <details
+        key={item.category.id}
+        className="group transition-colors"
+        style={{
+          borderBottom: idx < total - 1 ? "1px solid var(--lk-border)" : "none",
+          borderLeft: isDanger
+            ? "3px solid var(--lk-expense)"
+            : isWarn
+              ? "3px solid var(--lk-amber)"
+              : "3px solid transparent",
+        }}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3.5 sm:p-4 outline-none hover:bg-[var(--lk-surface-hover)] [&::-webkit-details-marker]:hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
+              {visuals.icon}
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h3
+                    className="truncate text-sm font-medium"
+                    style={{ color: isDanger ? "var(--lk-expense)" : "var(--lk-text)" }}
+                  >
+                    {item.category.name}
+                  </h3>
+                  {hasBudget && (isDanger || isWarn) ? (
+                    <span
+                      className="hidden sm:inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
+                      style={{
+                        backgroundColor: isDanger ? "var(--lk-expense-bg)" : "var(--lk-amber-bg)",
+                        color: isDanger ? "var(--lk-expense)" : "var(--lk-amber)",
+                      }}
+                    >
+                      {isDanger ? "Melebihi" : "Waspada"}
+                    </span>
+                  ) : null}
+                </div>
+
+                {hasBudget ? (
+                  <span
+                    className="shrink-0 text-xs sm:text-sm figure"
+                    style={{
+                      color: isDanger
+                        ? "var(--lk-expense)"
+                        : isWarn
+                          ? "var(--lk-amber)"
+                          : "var(--lk-text)",
+                    }}
+                  >
+                    {Math.round(item.usedPct)}%
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-xs font-medium" style={{ color: "var(--lk-primary-light)" }}>
+                    Pasang limit
+                  </span>
+                )}
+              </div>
+
+              {hasBudget ? (
+                <>
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: "var(--lk-surface-raised)" }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${clampedPct}%`,
+                        backgroundColor: isDanger
+                          ? "var(--lk-expense)"
+                          : isWarn
+                            ? "var(--lk-amber)"
+                            : "var(--lk-primary)",
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs figure" style={{ color: "var(--lk-text-muted)" }}>
+                    <span>
+                      <CurrencyAmount amountIDR={item.spentAmount} /> /{" "}
+                      <CurrencyAmount amountIDR={item.budgetAmount} />
+                    </span>
+                    <span
+                      style={{
+                        color: item.remaining >= 0 ? "var(--lk-income)" : "var(--lk-expense)",
+                      }}
+                    >
+                      {item.remaining >= 0 ? "Sisa " : "Lewat "}
+                      <CurrencyAmount amountIDR={Math.abs(item.remaining)} />
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs figure" style={{ color: "var(--lk-text-muted)" }}>
+                  {item.spentAmount > 0 ? (
+                    <>
+                      Terpakai bulan ini: <CurrencyAmount amountIDR={item.spentAmount} />
+                    </>
+                  ) : (
+                    "Belum ada batas anggaran"
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <ChevronRight
+            size={17}
+            className="shrink-0 transition-transform duration-150 group-open:rotate-90"
+            style={{ color: "var(--lk-text-faint)" }}
+          />
+        </summary>
+
+        <BudgetRowEditor
+          categoryId={item.category.id}
+          categoryName={item.category.name}
+          month={selectedMonth}
+          budgetId={item.budget?.id}
+          budgetAmount={item.budgetAmount}
+          spentAmount={item.spentAmount}
+          remaining={item.remaining}
+          upsertAction={upsertBudgetAction}
+          deleteAction={deleteBudgetAction}
+        />
+      </details>
+    );
+  };
 
   return (
     <AppShell
@@ -171,322 +375,421 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       activeNav="budgets"
       month={selectedMonth}
       maxWidth="7xl"
-      eyebrow="Rencana Pengeluaran"
-      heroIcon={<Target size={19} strokeWidth={2.2} />}
+      eyebrow="Rencana pengeluaran"
+      heroIcon={<Target size={19} />}
       title="Anggaran"
-      description="Atur limit pengeluaran per kategori agar cashflow tetap sehat."
+      description="Atur limit pengeluaran per kategori agar arus kas tetap sehat"
       headerActionsClassName="md:flex-nowrap"
       headerActions={
-        <Suspense fallback={<div className="h-10 w-[170px] animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-          <MonthFilter selectedMonth={selectedMonth} compact className="min-w-[170px]" />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <Suspense fallback={<div className="h-9 w-[170px] animate-pulse rounded-xl bg-[var(--lk-surface-raised)]" />}>
+            <MonthFilter
+              selectedMonth={selectedMonth}
+              compact
+              showCalendarIcon
+              className="min-w-[170px]"
+              buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+            />
+          </Suspense>
+          {previousBudgetsCount > 0 ? (
+            <CopyBudgetsButton
+              month={selectedMonth}
+              label={hasAnyBudget ? "Lengkapi bulan lalu" : "Salin bulan lalu"}
+              action={copyPreviousMonthBudgetsAction}
+              className="btn-secondary h-9 rounded-xl px-3.5 text-xs font-medium gap-1.5"
+            />
+          ) : null}
+        </div>
       }
       mobileActions={
-        <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />}>
-          <MonthFilter selectedMonth={selectedMonth} compact className="w-full" />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-[var(--lk-surface-raised)]" />}>
+            <MonthFilter selectedMonth={selectedMonth} compact className="flex-1 min-w-0" />
+          </Suspense>
+          {previousBudgetsCount > 0 ? (
+            <CopyBudgetsButton
+              month={selectedMonth}
+              label={hasAnyBudget ? "Lengkapi" : "Salin"}
+              action={copyPreviousMonthBudgetsAction}
+              className="btn-secondary h-10 shrink-0 px-3 text-xs font-medium gap-1.5"
+            />
+          ) : null}
+        </div>
       }
     >
       {!activeCategories.length ? (
-        <section className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-          <h2 className="text-lg font-bold" style={{ color: "var(--lk-text)" }}>Belum ada kategori pengeluaran</h2>
+        <section
+          className="rounded-xl border border-dashed p-6 text-center"
+          style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-surface)" }}
+        >
+          <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>
+            Belum ada kategori pengeluaran
+          </h2>
           <p className="mt-2 text-sm max-w-md mx-auto" style={{ color: "var(--lk-text-muted)" }}>
             Buat kategori pengeluaran dulu agar kamu bisa memasang target limit pengeluaran per kategori.
           </p>
           <div className="mt-5">
-            <Link href="/categories" className="btn-primary inline-flex px-5 py-2.5 rounded-xl text-sm font-semibold">
-              Buka Halaman Kategori
+            <Link href="/categories" className="btn-secondary inline-flex px-5 py-2.5 rounded-lg text-sm font-medium">
+              Buka halaman kategori
             </Link>
           </div>
         </section>
       ) : (
-        <>
-          {hasAnyBudget && (
-            <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-              <article
-                className="p-4 rounded-2xl border shadow-xs flex flex-col justify-between"
-                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Anggaran</p>
-                <p className="mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums" style={{ color: "var(--lk-text)" }}>
-                  <CurrencyAmount amountIDR={totalBudget} />
-                </p>
-              </article>
-              <article
-                className="p-4 rounded-2xl border shadow-xs flex flex-col justify-between"
-                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Terpakai</p>
-                <p className="mt-2 text-lg sm:text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400 tabular-nums">
-                  <CurrencyAmount amountIDR={totalSpent} />
-                </p>
-              </article>
-              <article
-                className="p-4 rounded-2xl border shadow-xs flex flex-col justify-between"
-                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sisa Anggaran</p>
-                <p className={`mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums ${remainingBudget >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  <CurrencyAmount amountIDR={remainingBudget} />
-                </p>
-              </article>
-              <article
-                className="p-4 rounded-2xl border shadow-xs flex flex-col justify-between"
-                style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Over-Budget</p>
-                <p className={`mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums ${categoriesOverBudget > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-                  {categoriesOverBudget} <span className="text-xs sm:text-sm font-normal text-slate-500">kategori</span>
-                </p>
-              </article>
-            </section>
-          )}
+        <div className="space-y-6">
+          {/* 2-Part Forest Ledger Hero Pacing Row — matches Stitch V2 */}
+          {hasAnyBudget ? (
+            <section
+              className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch"
+              aria-label="Ringkasan anggaran bulanan"
+            >
+              {/* Left 7 cols: Deep Forest Emerald Hero Budget Pacing Card */}
+              <article className="lk-hero-balance lg:col-span-7 flex flex-col justify-between">
+                <div
+                  className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full opacity-20 blur-2xl"
+                  style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
+                  aria-hidden="true"
+                />
 
-          {!hasAnyBudget && (
-            <section className="rounded-2xl p-5 sm:p-6 border shadow-xs" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}>
-                    <Target size={22} />
+                <div className="relative z-10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
+                      Total anggaran terpakai
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs"
+                      style={{
+                        backgroundColor:
+                          pacing.paceStatus === "over"
+                            ? "rgba(239, 91, 97, 0.22)"
+                            : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
+                              ? "rgba(252, 211, 77, 0.18)"
+                              : "rgba(142, 248, 190, 0.16)",
+                        color:
+                          pacing.paceStatus === "over"
+                            ? "#fecaca"
+                            : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
+                              ? "#fde68a"
+                              : "var(--lk-hero-accent)",
+                      }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            pacing.paceStatus === "over"
+                              ? "#f87171"
+                              : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
+                                ? "#fcd34d"
+                                : "var(--lk-hero-accent)",
+                        }}
+                      />
+                      {paceBadge.label}
+                    </span>
                   </div>
-                  <div>
-                    <h3 className="text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>
-                      Belum Ada Anggaran Tersimpan untuk {formatMonthLabel(selectedMonth)}
-                    </h3>
-                    <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
-                      {previousBudgetsCount > 0
-                        ? "Pilih kategori di bawah untuk menetapkan batas pengeluaran, atau salin dari bulan lalu agar lebih cepat."
-                        : "Pilih kategori di bawah untuk menetapkan batas pengeluaran agar pemakaianmu terpantau otomatis."}
+
+                  <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-2xl sm:text-3xl font-bold tracking-tight text-white figure">
+                      <CurrencyAmount amountIDR={totalBudgetedSpent} />
+                    </span>
+                    <span className="text-xs sm:text-sm figure" style={{ color: "var(--lk-hero-muted)" }}>
+                      dari <CurrencyAmount amountIDR={totalBudget} /> ({Math.round(pacing.spentPct)}%)
+                    </span>
+                  </div>
+
+                  <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-black/25 p-[1px]">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${globalBarClamped}%`,
+                        backgroundColor:
+                          pacing.paceStatus === "over"
+                            ? "#f87171"
+                            : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
+                              ? "#fcd34d"
+                              : "#6ee7b7",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3.5 py-2.5 text-xs backdrop-blur-xs"
+                  style={{ backgroundColor: "var(--lk-hero-glass)" }}
+                >
+                  <span style={{ color: "var(--lk-hero-muted)" }}>
+                    {pacing.isCurrentMonth
+                      ? `Hari ke-${pacing.elapsedDays} dari ${pacing.daysInMonth} (${pacing.timeElapsedPct}%)`
+                      : pacing.isPastMonth
+                        ? `Periode ${formatMonthLabel(selectedMonth)} selesai`
+                        : `Rencana bulan mendatang (${pacing.daysInMonth} hari)`}
+                  </span>
+                  {pacing.dailySafeAllowance > 0 && !pacing.isPastMonth ? (
+                    <span className="figure font-semibold text-white whitespace-nowrap">
+                      Batas aman ~{formatRupiah(pacing.dailySafeAllowance)}/hari ({pacing.remainingDays}h)
+                    </span>
+                  ) : pacing.remainingBudget < 0 ? (
+                    <span className="figure font-semibold whitespace-nowrap" style={{ color: "#fecaca" }}>
+                      Lewat {formatRupiah(Math.abs(pacing.remainingBudget))}
+                    </span>
+                  ) : null}
+                </div>
+              </article>
+
+              {/* Right 5 cols: Ringkasan Alokasi Card */}
+              <article className="section-card lg:col-span-5 flex flex-col justify-between gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
+                    Ringkasan alokasi
+                  </h2>
+                  <span className="rounded-full px-2.5 py-0.5 text-[11px] font-medium" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+                    {formatMonthLabel(selectedMonth)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="min-w-0 rounded-xl p-3" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+                    <p className="text-[11px] font-medium truncate" style={{ color: "var(--lk-text-faint)" }}>
+                      Sisa batas
+                    </p>
+                    <p
+                      className="mt-1 text-sm sm:text-base font-bold figure whitespace-nowrap truncate"
+                      style={{ color: pacing.remainingBudget >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}
+                    >
+                      <CurrencyAmount amountIDR={pacing.remainingBudget} />
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 rounded-xl p-3" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+                    <p className="text-[11px] font-medium truncate" style={{ color: "var(--lk-text-faint)" }}>
+                      Pos aktif
+                    </p>
+                    <p className="mt-1 text-sm sm:text-base font-bold figure whitespace-nowrap" style={{ color: "var(--lk-text)" }}>
+                      {activeBudgetCards.length}{" "}
+                      <span className="text-xs font-normal" style={{ color: "var(--lk-text-faint)" }}>
+                        /{activeCategories.length}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 rounded-xl p-3" style={{ backgroundColor: "var(--lk-surface-raised)" }}>
+                    <p className="text-[11px] font-medium truncate" style={{ color: "var(--lk-text-faint)" }}>
+                      Overbudget
+                    </p>
+                    <p
+                      className="mt-1 text-sm sm:text-base font-bold figure whitespace-nowrap"
+                      style={{ color: categoriesOverBudget > 0 ? "var(--lk-expense)" : "var(--lk-income)" }}
+                    >
+                      {categoriesOverBudget}{" "}
+                      <span className="text-xs font-normal" style={{ color: "var(--lk-text-faint)" }}>
+                        pos
+                      </span>
                     </p>
                   </div>
                 </div>
-                {previousBudgetsCount > 0 && (
-                  <form action={copyPreviousMonthBudgets} className="shrink-0 w-full sm:w-auto">
-                    <input type="hidden" name="month" value={selectedMonth} />
-                    <SubmitButton
-                      className="btn-primary w-full sm:w-auto h-10 px-4 text-xs font-semibold gap-2"
-                      pendingText="Menyalin..."
-                    >
-                      <Copy size={14} />
-                      Salin dari {formatMonthLabel(previousMonth)} ({previousBudgetsCount})
-                    </SubmitButton>
-                  </form>
-                )}
-              </div>
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-xl p-3 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <p className="text-lg font-bold mb-0.5" style={{ color: "var(--lk-primary-light)" }}>1</p>
-                  <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Pilih kategori</p>
+
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
+                  style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}
+                >
+                  <span>
+                    {totalUnbudgetedSpent > 0
+                      ? "Pengeluaran di luar pos anggaran"
+                      : "Semua pengeluaran tercatat dalam pos"}
+                  </span>
+                  {totalUnbudgetedSpent > 0 ? (
+                    <span className="figure font-semibold" style={{ color: "var(--lk-text)" }}>
+                      <CurrencyAmount amountIDR={totalUnbudgetedSpent} />
+                    </span>
+                  ) : null}
                 </div>
-                <div className="rounded-xl p-3 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <p className="text-lg font-bold mb-0.5" style={{ color: "var(--lk-primary-light)" }}>2</p>
-                  <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Isi nominal limit</p>
+              </article>
+            </section>
+          ) : (
+            /* Empty Budget Banner — still shows existing month expense context + copy action */
+            <section
+              className="rounded-xl border p-4 sm:p-5"
+              style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <h2 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                    Belum ada anggaran tersimpan untuk {formatMonthLabel(selectedMonth)}
+                  </h2>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--lk-text-muted)" }}>
+                    {totalAllExpenses > 0 ? (
+                      <>
+                        Pengeluaran tercatat bulan ini:{" "}
+                        <strong className="figure font-medium" style={{ color: "var(--lk-text)" }}>
+                          <CurrencyAmount amountIDR={totalAllExpenses} />
+                        </strong>
+                        . Ketuk salah satu kategori di bawah untuk memasang limitnya.
+                      </>
+                    ) : previousBudgetsCount > 0 ? (
+                      "Salin batas anggaran dari bulan lalu agar lebih cepat, atau atur manual tiap kategori di bawah."
+                    ) : (
+                      "Ketuk kategori di bawah untuk memasang batas pengeluaran bulanan agar pemakaianmu terpantau otomatis."
+                    )}
+                  </p>
                 </div>
-                <div className="rounded-xl p-3 text-center" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-                  <p className="text-lg font-bold mb-0.5" style={{ color: "var(--lk-primary-light)" }}>3</p>
-                  <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>Klik Simpan</p>
-                </div>
+
+                {previousBudgetsCount > 0 ? (
+                  <CopyBudgetsButton
+                    month={selectedMonth}
+                    label={`Salin dari ${formatMonthLabel(previousMonth)} (${previousBudgetsCount})`}
+                    action={copyPreviousMonthBudgetsAction}
+                    className="btn-primary h-10 w-full sm:w-auto px-4 text-xs font-medium gap-2 shrink-0"
+                  />
+                ) : null}
               </div>
             </section>
           )}
 
-          <section className="mt-6">
-            <div className="mb-3 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>Daftar Anggaran per Kategori</h2>
-                <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
-                  Klik kategori untuk melihat rincian pemakaian atau mengatur batas nominal anggaran.
-                </p>
+          {/* Section 1: Active Budgets */}
+          {activeBudgetCards.length > 0 ? (
+            <section aria-labelledby="active-budgets-title">
+              <div className="mb-2.5 px-1 flex items-center justify-between gap-2">
+                <div>
+                  <h2 id="active-budgets-title" className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                    Anggaran aktif ({activeBudgetCards.length})
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                    Ketuk kategori untuk ubah limit atau lihat rincian pemakaian.
+                  </p>
+                </div>
               </div>
-              {hasAnyBudget && previousBudgetsCount > 0 && (
-                <form action={copyPreviousMonthBudgets} className="shrink-0">
-                  <input type="hidden" name="month" value={selectedMonth} />
-                  <SubmitButton
-                    className="btn-secondary h-9 px-3.5 text-xs font-semibold gap-1.5"
-                    pendingText="Menyalin..."
-                  >
-                    <Copy size={13} />
-                    Lengkapi dari {formatMonthLabel(previousMonth)}
-                  </SubmitButton>
-                </form>
-              )}
-            </div>
-            <div className="overflow-hidden rounded-2xl border shadow-xs" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
-              {budgetCards.map((item) => {
-                const tone = progressTone(item.usedPct);
-                const clampedPct = Math.min(100, Math.max(0, item.usedPct));
-                const isDanger = tone === "danger";
-                const visuals = getCategoryVisuals(item.category.name, "expense", 16);
+              <div
+                className="overflow-hidden rounded-xl border"
+                style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+              >
+                {activeBudgetCards.map((item, idx) =>
+                  renderCategoryRow(item, idx, activeBudgetCards.length),
+                )}
+              </div>
+            </section>
+          ) : null}
 
-                return (
-                  <details
-                    key={item.category.id}
-                    className="group hover-bg-surface-hover transition-colors"
-                    style={{
-                      borderBottom: "1px solid var(--lk-border)",
-                      backgroundColor: isDanger ? "var(--lk-expense-dim)" : "transparent",
-                    }}
-                  >
-                    <summary className="flex cursor-pointer list-none items-center justify-between p-4 outline-none [&::-webkit-details-marker]:hidden">
-                      <div className="flex w-full items-center justify-between gap-3 pr-3">
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
-                            {visuals.icon}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-[15px] font-semibold" style={{ color: isDanger ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                              {item.category.name}
-                            </h3>
-                            <p className="text-xs mt-0.5 tabular-nums" style={{ color: "var(--lk-text-muted)" }}>
-                              {item.budgetAmount > 0 ? (
-                                <>
-                                  <CurrencyAmount amountIDR={item.spentAmount} /> terpakai dari{" "}
-                                  <CurrencyAmount amountIDR={item.budgetAmount} />
-                                </>
-                              ) : item.spentAmount > 0 ? (
-                                <>
-                                  Belum diset &bull;{" "}
-                                  <span className="font-semibold text-rose-600 dark:text-rose-400">
-                                    Terpakai <CurrencyAmount amountIDR={item.spentAmount} />
-                                  </span>
-                                </>
-                              ) : (
-                                "Belum diset"
-                              )}
-                            </p>
-                          </div>
-                        </div>
+          {/* Section 2: Unbudgeted with Spending (priority visibility without red alarm) */}
+          {unbudgetedWithSpendCards.length > 0 ? (
+            <section aria-labelledby="unbudgeted-spent-title">
+              <div className="mb-2.5 px-1 flex items-center justify-between gap-2">
+                <div>
+                  <h2 id="unbudgeted-spent-title" className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                    Pengeluaran belum dianggarkan ({unbudgetedWithSpendCards.length})
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                    Sudah ada transaksi bulan ini namun belum memiliki target batas bulanan.
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs figure" style={{ color: "var(--lk-text-muted)" }}>
+                  <CurrencyAmount amountIDR={totalUnbudgetedSpent} />
+                </span>
+              </div>
+              <div
+                className="overflow-hidden rounded-xl border"
+                style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+              >
+                {unbudgetedWithSpendCards.map((item, idx) =>
+                  renderCategoryRow(item, idx, unbudgetedWithSpendCards.length),
+                )}
+              </div>
+            </section>
+          ) : null}
 
-                        <div className="flex flex-col items-end gap-1.5 shrink-0">
-                          {item.budgetAmount > 0 ? (
-                            <div className="flex flex-col items-end">
-                              <span className="text-[13px] font-bold tabular-nums" style={{ color: isDanger ? "var(--lk-expense)" : "var(--lk-text)" }}>
-                                {Math.round(item.usedPct)}%
-                              </span>
-                              <div className="w-16 h-1.5 mt-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--lk-border)" }}>
-                                <div
-                                  className={`h-full rounded-full transition-all duration-500 ${isDanger ? "animate-pulse" : ""}`}
-                                  style={{
-                                    width: `${clampedPct}%`,
-                                    backgroundColor: isDanger
-                                      ? "var(--lk-expense)"
-                                      : tone === "warn"
-                                        ? "#f59e0b"
-                                        : "var(--lk-income)",
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          ) : (
-                            <span
-                              className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors group-hover:opacity-90"
-                              style={{ backgroundColor: "var(--lk-primary-dim)", color: "var(--lk-primary-light)" }}
-                            >
-                              + Atur Anggaran
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="transition-transform group-open:rotate-90 shrink-0" style={{ color: "var(--lk-text-muted)" }}>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                      </div>
-                    </summary>
-
-                    {/* Expanded Content */}
-                    <div
-                      className="mx-4 mb-4 mt-1 rounded-xl px-4 pb-4 pt-3"
-                      style={{
-                        backgroundColor: isDanger ? "var(--lk-expense-dim)" : "var(--lk-bg)",
-                        borderTop: "1px solid var(--lk-border)",
-                      }}
-                    >
-                      <div className="grid grid-cols-3 gap-2 text-center text-sm mb-4 rounded-lg py-2.5" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wider mb-0.5" style={{ color: "var(--lk-text-muted)" }}>Anggaran</p>
-                          <p className="font-semibold tabular-nums" style={{ color: "var(--lk-text)" }}>
-                            {item.budgetAmount > 0 ? <CurrencyAmount amountIDR={item.budgetAmount} /> : "-"}
-                          </p>
-                        </div>
-                        <div style={{ borderLeft: "1px solid var(--lk-border)", borderRight: "1px solid var(--lk-border)" }}>
-                          <p className="text-[11px] font-medium uppercase tracking-wider mb-0.5" style={{ color: "var(--lk-text-muted)" }}>Terpakai</p>
-                          <p className="font-semibold tabular-nums" style={{ color: "var(--lk-expense)" }}>
-                            <CurrencyAmount amountIDR={item.spentAmount} />
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wider mb-0.5" style={{ color: "var(--lk-text-muted)" }}>Sisa</p>
-                          <p className="font-semibold tabular-nums" style={{ color: item.remaining >= 0 ? "var(--lk-income)" : "var(--lk-expense)" }}>
-                            {item.budgetAmount > 0 ? <CurrencyAmount amountIDR={item.remaining} /> : "-"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <form action={upsertBudget} className="grid gap-3 sm:grid-cols-[1fr_auto]">
-                        <div>
-                          <input type="hidden" name="category_id" value={item.category.id} />
-                          <input type="hidden" name="month" value={selectedMonth} />
-                          {item.budget ? <input type="hidden" name="budget_id" value={item.budget.id} /> : null}
-                          <BudgetAmountInput
-                            defaultValue={item.budgetAmount}
-                            className="input-base w-full px-4 py-2.5 text-[15px]"
-                            placeholder="Nominal budget"
-                          />
-                        </div>
-                        <div className="flex gap-2">
-                          <SubmitButton className="btn-primary h-11 px-5 rounded-md font-semibold" pendingText="...">
-                            {item.budget ? "Update" : "Simpan"}
-                          </SubmitButton>
-
-                          {item.budget && (
-                            <ConfirmSubmitButton
-                              title="Hapus anggaran?"
-                              description="Batas anggaran kategori untuk bulan ini akan dihapus. Transaksi tidak ikut dihapus."
-                              formAction={deleteBudget}
-                              className="inline-flex h-11 items-center justify-center rounded-md px-4 text-sm font-semibold transition-colors hover:opacity-80"
-                              style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}
-                            >
-                              Hapus
-                            </ConfirmSubmitButton>
-                          )}
-                        </div>
-                      </form>
+          {/* Section 3: Unbudgeted Zero-Spend Categories (collapsible if user already has budgets/spending) */}
+          {unbudgetedUnusedCards.length > 0 ? (
+            <section aria-labelledby="unbudgeted-empty-title">
+              {hasAnyBudget || unbudgetedWithSpendCards.length > 0 ? (
+                <details
+                  className="group/unused overflow-hidden rounded-xl border"
+                  style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 outline-none hover:bg-[var(--lk-surface-hover)] [&::-webkit-details-marker]:hidden">
+                    <div className="min-w-0">
+                      <h2 id="unbudgeted-empty-title" className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                        Kategori lain tanpa pengeluaran ({unbudgetedUnusedCards.length})
+                      </h2>
+                      <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                        Buka untuk menetapkan batas anggaran kategori ini sejak awal.
+                      </p>
                     </div>
-                  </details>
-                );
-              })}
-            </div>
-          </section>
+                    <ChevronRight
+                      size={17}
+                      className="shrink-0 transition-transform duration-150 group-open/unused:rotate-90"
+                      style={{ color: "var(--lk-text-faint)" }}
+                    />
+                  </summary>
+                  <div className="border-t" style={{ borderColor: "var(--lk-border)" }}>
+                    {unbudgetedUnusedCards.map((item, idx) =>
+                      renderCategoryRow(item, idx, unbudgetedUnusedCards.length),
+                    )}
+                  </div>
+                </details>
+              ) : (
+                <div>
+                  <div className="mb-2.5 px-1">
+                    <h2 id="unbudgeted-empty-title" className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                      Kategori pengeluaran ({unbudgetedUnusedCards.length})
+                    </h2>
+                    <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                      Ketuk kategori untuk memasang batas nominal anggaran.
+                    </p>
+                  </div>
+                  <div
+                    className="overflow-hidden rounded-xl border"
+                    style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+                  >
+                    {unbudgetedUnusedCards.map((item, idx) =>
+                      renderCategoryRow(item, idx, unbudgetedUnusedCards.length),
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : null}
 
+          {/* Archived Budgets */}
           {archivedBudgetCards.length ? (
-            <section className="mt-6">
-              <div className="mb-3 px-4">
-                <h3 className="text-[15px] font-semibold" style={{ color: "var(--lk-text)" }}>Anggaran Kategori Arsip</h3>
+            <section>
+              <div className="mb-2.5 px-1">
+                <h3 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>
+                  Anggaran kategori arsip
+                </h3>
                 <p className="mt-0.5 text-xs" style={{ color: "var(--lk-text-muted)" }}>
                   Data lama tetap ditampilkan agar riwayat pengeluaran tetap terbaca.
                 </p>
               </div>
-              <div className="overflow-hidden rounded-2xl shadow-xs" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
+              <div
+                className="overflow-hidden rounded-xl border divide-y"
+                style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
+              >
                 {archivedBudgetCards.map((item, index) => (
-                  <div key={`${item.categoryName}-${index}`} className="flex flex-col gap-2 p-4 hover-bg-surface-hover" style={{ borderBottom: "1px solid var(--lk-border)" }}>
+                  <div key={`${item.categoryName}-${index}`} className="flex flex-col gap-2 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium text-[15px]" style={{ color: "var(--lk-text)" }}>
+                      <p className="font-medium text-sm" style={{ color: "var(--lk-text)" }}>
                         {item.categoryName}
                       </p>
                       <span className="chip-neutral">Arsip</span>
                     </div>
-                    <p className="text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+                    <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                       {item.archivedAt ? `Diarsipkan: ${formatDate(item.archivedAt)}` : "Kategori sudah tidak aktif"}
                     </p>
-                    <div className="mt-2 grid grid-cols-2 gap-4 rounded-lg p-3 shadow-xs" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}>
+                    <div
+                      className="mt-1 grid grid-cols-2 gap-4 rounded-lg border p-3"
+                      style={{ backgroundColor: "var(--lk-bg)", borderColor: "var(--lk-border)" }}
+                    >
                       <div>
-                        <span className="block text-[11px] font-medium uppercase tracking-wider mb-0.5" style={{ color: "var(--lk-text-muted)" }}>Budget</span>
-                        <span className="font-semibold tabular-nums" style={{ color: "var(--lk-text)" }}>
-                          {item.budgetAmount > 0 ? <CurrencyAmount amountIDR={item.budgetAmount} /> : "-"}
+                        <span className="block text-xs font-medium mb-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                          Anggaran
+                        </span>
+                        <span className="figure" style={{ color: "var(--lk-text)" }}>
+                          {item.budgetAmount > 0 ? <CurrencyAmount amountIDR={item.budgetAmount} /> : "—"}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[11px] font-medium uppercase tracking-wider mb-0.5" style={{ color: "var(--lk-text-muted)" }}>Terpakai</span>
-                        <span className="font-semibold tabular-nums" style={{ color: "var(--lk-expense)" }}>
+                        <span className="block text-xs font-medium mb-0.5" style={{ color: "var(--lk-text-muted)" }}>
+                          Terpakai
+                        </span>
+                        <span className="figure" style={{ color: "var(--lk-text)" }}>
                           <CurrencyAmount amountIDR={item.spentAmount} />
                         </span>
                       </div>
@@ -496,7 +799,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
               </div>
             </section>
           ) : null}
-        </>
+        </div>
       )}
     </AppShell>
   );

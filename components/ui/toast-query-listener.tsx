@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,12 +8,12 @@ import { readTransactionListUrl } from "@/components/transactions/transaction-li
 const PARAM_NAME = "toast";
 
 const TOAST_MESSAGES: Record<string, { type: "success" | "error" | "info"; message: string }> = {
-  transaction_created: { type: "success", message: "Transaksi berhasil ditambahkan." },
-  transaction_updated: { type: "success", message: "Transaksi berhasil diperbarui." },
-  transaction_deleted: { type: "success", message: "Transaksi berhasil dihapus." },
-  wallet_saved: { type: "success", message: "Dompet berhasil disimpan." },
-  wallet_adjusted: { type: "success", message: "Saldo dompet berhasil disesuaikan." },
-  profile_updated: { type: "success", message: "Profil berhasil diperbarui." },
+  transaction_created: { type: "success", message: "Transaksi berhasil ditambahkan" },
+  transaction_updated: { type: "success", message: "Transaksi berhasil diperbarui" },
+  transaction_deleted: { type: "success", message: "Transaksi berhasil dihapus" },
+  wallet_saved: { type: "success", message: "Dompet berhasil disimpan" },
+  wallet_adjusted: { type: "success", message: "Saldo dompet berhasil disesuaikan" },
+  profile_updated: { type: "success", message: "Profil berhasil diperbarui" },
 };
 
 export default function ToastQueryListener() {

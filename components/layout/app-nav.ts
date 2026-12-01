@@ -2,7 +2,7 @@ import {
   BarChart3,
   Ellipsis,
   Home,
-  PlusCircle,
+  Plus,
   ReceiptText,
   Repeat,
   Settings,
@@ -36,18 +36,26 @@ type MobileDockItem = DesktopNavItem & {
   activeWhen: AppNavKey[];
 };
 
-export const desktopNavMainItems: DesktopNavItem[] = [
+export const desktopNavPrimaryItems: DesktopNavItem[] = [
   { key: "dashboard", label: "Ringkasan", path: "/", icon: Home },
   { key: "transactions", label: "Transaksi", path: "/transactions", icon: ReceiptText },
   { key: "reports", label: "Laporan", path: "/reports", icon: BarChart3 },
+];
+
+export const desktopNavManageItems: DesktopNavItem[] = [
   { key: "budgets", label: "Anggaran", path: "/budgets", icon: Target },
   { key: "categories", label: "Kategori", path: "/categories", icon: Tags },
   { key: "wallets", label: "Dompet", path: "/wallets", icon: Wallet },
   { key: "recurring", label: "Rutin", path: "/recurring", icon: Repeat },
 ];
 
+export const desktopNavMainItems: DesktopNavItem[] = [
+  ...desktopNavPrimaryItems,
+  ...desktopNavManageItems,
+];
+
 export const desktopNavBottomItems: DesktopNavItem[] = [
-  { key: "settings", label: "Profil & Pengaturan", path: "/settings", icon: Settings },
+  { key: "settings", label: "Profil & pengaturan", path: "/settings", icon: Settings },
 ];
 
 export const mobileDockItems: MobileDockItem[] = [
@@ -71,7 +79,7 @@ export const mobileDockItems: MobileDockItem[] = [
     key: "add",
     label: "Tambah",
     path: "/transactions/new",
-    icon: PlusCircle,
+    icon: Plus,
     primary: true,
     activeWhen: ["add"],
   },

@@ -40,10 +40,10 @@ export default function QuickAddConfirmationModal({
     <ConfirmationModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Konfirmasi Quick Add"
-      description="Cek detail transaksi dari template sebelum ditambahkan."
+      title="Konfirmasi tambah cepat"
+      description="Cek detail transaksi dari template sebelum ditambahkan"
       icon={
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[color:var(--surface-soft)] text-slate-700 dark:text-slate-200">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)]">
           <CalendarDays size={20} />
         </span>
       }
@@ -55,20 +55,20 @@ export default function QuickAddConfirmationModal({
           <div className="flex items-start gap-2.5">
             <TemplateIcon icon={template.icon} color={template.color} />
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-slate-900 dark:text-slate-100">
+              <p className="truncate text-base font-medium text-[var(--lk-text)]">
                 {template.name}
               </p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[var(--lk-text-muted)]">
                 {formatTemplateTypeLabel(template.type)} - {template.category_name ?? "Tanpa kategori"}
               </p>
             </div>
           </div>
           <div className="mt-3 space-y-1 text-sm">
-            <p className={template.type === "income" ? "text-emerald-600" : "text-rose-600"}>
+            <p className={template.type === "income" ? "text-[var(--lk-income)]" : "text-[var(--lk-expense)]"}>
               <span className="font-medium">Nominal: </span>
               {template.amount ? <CurrencyAmount amountIDR={template.amount} /> : "Belum diisi"}
             </p>
-            <p className="text-slate-600 dark:text-slate-300">
+            <p className="text-[var(--lk-text-muted)]">
               <span className="font-medium">Catatan: </span>
               {template.note || "Tidak ada catatan"}
             </p>
@@ -76,7 +76,7 @@ export default function QuickAddConfirmationModal({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <label className="mb-2 block text-sm font-medium text-[var(--lk-text)]">
             Tanggal transaksi
           </label>
           <input
@@ -86,7 +86,7 @@ export default function QuickAddConfirmationModal({
             onChange={(event) => onDateChange(event.currentTarget.value)}
             className="input-base"
           />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--lk-text-muted)]">
             Nominal template disimpan sebagai Rupiah (IDR).
           </p>
         </div>
@@ -106,7 +106,7 @@ export default function QuickAddConfirmationModal({
           aria-busy={isSubmitting}
           className="btn-primary h-10 px-4 disabled:opacity-60"
         >
-          {isSubmitting ? "Menambahkan..." : "Tambah Transaksi"}
+          {isSubmitting ? "Menambahkan..." : "Tambah transaksi"}
         </button>
       </div>
     </ConfirmationModal>

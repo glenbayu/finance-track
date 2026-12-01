@@ -29,12 +29,12 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
   };
 
   const content = (
-    <div className={flat ? "" : "overflow-hidden rounded-lg shadow-sm"} style={!flat ? { backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" } : {}}>
+    <div className={flat ? "" : "overflow-hidden rounded-lg"} style={!flat ? { backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" } : {}}>
       <div className="p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0">
               <label className="text-[15px] font-medium" style={{ color: "var(--lk-text)" }}>
-                Mata Uang Layar
+                Mata uang layar
               </label>
               <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                 Pilih mata uang untuk menampilkan nominal di seluruh aplikasi.
@@ -59,10 +59,10 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
           </div>
           
           <div className="mt-5 rounded-lg p-4 text-sm" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-            <h4 className="font-semibold mb-2" style={{ color: "var(--lk-text)" }}>Simulasi Konversi</h4>
+            <h4 className="font-medium mb-2" style={{ color: "var(--lk-text)" }}>Simulasi konversi</h4>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span style={{ color: "var(--lk-text-muted)" }}>Rp 1.000.000 =</span>
-              <span className="font-bold text-lg" style={{ color: "var(--lk-text)" }}>
+              <span className="figure text-lg" style={{ color: "var(--lk-text)" }}>
                 {isRateLoading ? "..." : formatFromIDR(1_000_000)}
               </span>
             </div>
@@ -70,12 +70,12 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
             {/* Status Information */}
             <div className="mt-4 pt-3 space-y-1" style={{ borderTop: "1px solid var(--lk-border)" }}>
               {lastUpdated && (
-                <p className="text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
+                <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
                   Kurs referensi terakhir: {lastUpdated}
                 </p>
               )}
               {isFallbackToIDR && (
-                <p className="text-[11px] font-medium" style={{ color: "var(--lk-expense)" }}>
+                <p className="text-xs font-medium" style={{ color: "var(--lk-expense)" }}>
                   Kurs belum tersedia, kembali ke IDR.
                 </p>
               )}
@@ -89,7 +89,7 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
 
   return (
     <section>
-      <h3 className="mb-2 px-4 text-[13px] font-semibold tracking-wider uppercase" style={{ color: "var(--lk-text-muted)" }}>
+      <h3 className="mb-2 px-4 text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
         Mata uang
       </h3>
       {content}

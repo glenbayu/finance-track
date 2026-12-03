@@ -1,13 +1,13 @@
 export default function RecurringLoading() {
   return (
-    <div className="max-w-[1600px] mx-auto w-full p-3 sm:p-5 space-y-5 animate-shimmer">
-      <div className="h-20 rounded-xl border" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }} />
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div className="h-28 rounded-xl border" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }} />
-        <div className="h-28 rounded-xl border" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }} />
-        <div className="h-28 rounded-xl border" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }} />
+    <div className="max-w-[1440px] mx-auto w-full p-4 md:p-6 space-y-5">
+      <div className="h-16 rounded-2xl animate-shimmer" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="h-32 rounded-2xl animate-shimmer lg:col-span-5" />
+        <div className="h-32 rounded-2xl animate-shimmer lg:col-span-4" />
+        <div className="h-32 rounded-2xl animate-shimmer lg:col-span-3" />
       </div>
-      <div className="h-72 rounded-xl border" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }} />
+      <div className="h-72 rounded-2xl animate-shimmer" />
     </div>
   );
 }

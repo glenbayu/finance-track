@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import MaskedCurrencyAmount from "@/components/ui/masked-currency-amount";
+import { formatShortMonthLabel } from "@/lib/utils/format";
 
 type MonthlyHistoryItem = {
   month: string;
@@ -15,16 +16,6 @@ type MobileMonthlyHistoryStripProps = {
   data: MonthlyHistoryItem[];
   selectedMonth?: string;
 };
-
-function formatCompactMonth(month: string) {
-  if (!/^\d{4}-\d{2}$/.test(month)) return month;
-  const [year, monthNum] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("id-ID", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, monthNum - 1, 1)));
-}
 
 export default function MobileMonthlyHistoryStrip({
   data,
@@ -65,7 +56,7 @@ export default function MobileMonthlyHistoryStrip({
                   className="inline-flex items-center gap-1.5 text-xs font-semibold truncate"
                   style={{ color: isSelected ? "var(--lk-primary)" : "var(--lk-text)" }}
                 >
-                  {formatCompactMonth(item.month)}
+                  {formatShortMonthLabel(item.month)}
                   {isSelected ? (
                     <span
                       className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"

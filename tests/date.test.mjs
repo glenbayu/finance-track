@@ -8,7 +8,15 @@ import {
   getRecentMonths,
   isDateValue,
 } from "../lib/utils/date.ts";
-import { formatDate, formatMonthLabel } from "../lib/utils/format.ts";
+import {
+  formatDate,
+  formatLongDate,
+  formatMonthLabel,
+  formatRupiah,
+  formatShortMonthLabel,
+  formatShortMonthYear2,
+} from "../lib/utils/format.ts";
+import { formatCompactNumberID, formatCurrency } from "../lib/utils/currency.ts";
 
 test("formats business dates using Asia/Jakarta at UTC month boundaries", () => {
   assert.equal(formatDateInTimeZone(new Date("2026-10-31T16:59:59.999Z")), "2026-10-31");
@@ -38,4 +46,29 @@ test("computes Asia/Jakarta greeting hour, day offsets, and stable date formatti
   assert.equal(getDateDaysAgo(1, new Date("2026-11-26T17:30:00.000Z")), "2026-11-26");
   assert.match(formatDate("2026-11-01"), /01\s+Nov\s+2026/i);
   assert.match(formatMonthLabel("2026-11"), /November\s+2026/i);
+  assert.equal(formatDate("2026-08-05"), "05 Agu 2026");
+  assert.equal(formatMonthLabel("2026-08"), "Agustus 2026");
+  assert.equal(formatShortMonthLabel("2026-08"), "Agu 2026");
+  assert.equal(formatShortMonthYear2("2026-08"), "Agu 26");
+});
+
+test("formats currency, compact numbers, and dates deterministically without ICU drift", () => {
+  assert.equal(formatRupiah(0), "Rp 0");
+  assert.equal(formatRupiah(1904000), "Rp 1.904.000");
+  assert.equal(formatRupiah(-50000), "-Rp 50.000");
+  assert.equal(formatRupiah(-0.2), "Rp 0");
+
+  assert.equal(formatCurrency(1904000, "IDR"), "Rp 1.904.000");
+  assert.equal(formatCurrency(12.5, "USD"), "$12,5");
+  assert.equal(formatCurrency(-1500, "JPY"), "-¥1.500");
+
+  assert.equal(formatCompactNumberID(500), "500");
+  assert.equal(formatCompactNumberID(50000), "50rb");
+  assert.equal(formatCompactNumberID(1500000), "1,5jt");
+  assert.equal(formatCompactNumberID(999999), "1jt");
+  assert.equal(formatCompactNumberID(-2500000), "-2,5jt");
+
+  assert.equal(formatDate("2026-08-15T17:30:00.000Z"), "16 Agu 2026");
+  assert.equal(formatLongDate("2026-08-15T12:00:00.000Z"), "15 Agustus 2026");
+  assert.equal(formatLongDate("invalid"), null);
 });

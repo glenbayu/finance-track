@@ -8,7 +8,7 @@
   max-width: 440px;
   height: 62px;
   margin-inline: auto;
-  z-index: 40;
+  z-index: 41;
 }
 
 :global(.dark) .dockWrap {
@@ -67,7 +67,7 @@
 
 .dockNav {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   height: 62px;
   display: grid;
@@ -102,6 +102,14 @@
   color: var(--lk-primary);
 }
 
+.dockLinkPrimary {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .primaryFab {
   position: absolute;
   top: -20px;
@@ -115,15 +123,20 @@
   border-radius: 9999px;
   background-color: var(--lk-primary);
   color: var(--lk-primary-ink);
+  border: 1px solid transparent;
   box-shadow: 0 8px 20px -4px rgba(20, 83, 57, 0.45), 0 2px 6px rgba(17, 66, 50, 0.22);
-  transition: transform 150ms var(--lk-ease), background-color 150ms var(--lk-ease);
+  transition:
+    transform 150ms var(--lk-ease),
+    background-color 200ms var(--lk-ease),
+    color 200ms var(--lk-ease),
+    border-color 200ms var(--lk-ease);
 }
 
 :global(.dark) .primaryFab {
   box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.65);
 }
 
-.dockLinkPrimary:hover .primaryFab {
+.dockLinkPrimary:hover .primaryFab:not(.primaryFabOpen) {
   background-color: var(--lk-primary-hover);
 }
 
@@ -144,4 +157,158 @@
 
 .dockLinkPrimary .activeDot {
   bottom: 9px;
+}
+
+.primaryFabIcon {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.primaryFabOpen {
+  background-color: var(--lk-surface-raised);
+  color: var(--lk-text);
+  border-color: var(--lk-border-strong);
+}
+
+.dockLinkPrimary:hover .primaryFabOpen {
+  background-color: var(--lk-surface-hover);
+}
+
+.primaryFabOpen .primaryFabIcon {
+  transform: rotate(45deg);
+}
+
+.speedDialBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background-color: rgba(11, 24, 18, 0.44);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 200ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 250ms;
+}
+
+.speedDialBackdrop[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0s;
+}
+
+@media (min-width: 768px) {
+  .speedDialBackdrop {
+    display: none;
+  }
+}
+
+.speedDialArc {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 260ms;
+}
+
+.speedDialArc[data-open="true"] {
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
+.speedDialArcItem {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -24px) translate3d(0, 0, 0) scale(0.35);
+  will-change: transform, opacity;
+  transition:
+    opacity 145ms cubic-bezier(0.4, 0, 1, 1) var(--delay-out, 0ms),
+    transform 180ms cubic-bezier(0.4, 0, 1, 1) var(--delay-out, 0ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.speedDialArc[data-open="true"] .speedDialArcItem {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -24px) translate3d(var(--arc-x, 0px), var(--arc-y, 0px), 0) scale(1);
+  transition:
+    opacity 175ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay-in, 0ms),
+    transform 270ms cubic-bezier(0.34, 1.32, 0.64, 1) var(--delay-in, 0ms);
+}
+
+.speedDialCircle {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--dock-surface);
+  border: 1px solid var(--dock-border);
+  color: var(--lk-primary);
+  box-shadow: 0 8px 20px -4px rgba(17, 66, 50, 0.24), 0 2px 6px rgba(17, 66, 50, 0.1);
+  transition: transform 140ms var(--lk-ease), background-color 140ms var(--lk-ease);
+}
+
+:global(.dark) .speedDialCircle {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.58);
+}
+
+.speedDialCircleAccent {
+  background-color: var(--lk-primary);
+  border-color: var(--lk-primary);
+  color: var(--lk-primary-ink);
+}
+
+.speedDialArcItem:hover .speedDialCircle {
+  transform: scale(1.07);
+}
+
+.speedDialArcItem:active .speedDialCircle {
+  transform: scale(0.92);
+}
+
+.speedDialTag {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background-color: var(--dock-surface);
+  border: 1px solid var(--dock-border);
+  box-shadow: 0 4px 12px rgba(17, 66, 50, 0.12);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--lk-text);
+  white-space: nowrap;
+}
+
+:global(.dark) .speedDialTag {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speedDialArc,
+  .speedDialArcItem,
+  .speedDialCircle,
+  .speedDialBackdrop,
+  .primaryFab,
+  .primaryFabIcon {
+    transition: none !important;
+  }
 }

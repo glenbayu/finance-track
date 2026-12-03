@@ -2,14 +2,22 @@ import AppShell from "@/components/layout/app-shell";
 
 export default function AppLoading() {
   return (
-    <AppShell title="Memuat halaman…" description="Menyiapkan data terbaru." activeNav={null}>
-      <div role="status" aria-live="polite" aria-busy="true" className="section-card">
+    <AppShell
+      title="Memuat ringkasan…"
+      description="Menyiapkan data keuangan terbaru."
+      activeNav={null}
+      maxWidth="6xl"
+    >
+      <div role="status" aria-live="polite" aria-busy="true" className="space-y-5">
         <span className="sr-only">Memuat halaman, mohon tunggu.</span>
-        <div aria-hidden="true" className="space-y-4">
-          <div className="h-5 w-1/3 rounded animate-shimmer" />
-          <div className="h-12 w-full rounded animate-shimmer" />
-          <div className="h-12 w-full rounded animate-shimmer" />
-          <div className="h-12 w-2/3 rounded animate-shimmer" />
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="h-52 rounded-2xl animate-shimmer lg:col-span-5" />
+          <div className="h-52 rounded-2xl animate-shimmer lg:col-span-4" />
+          <div className="h-52 rounded-2xl animate-shimmer lg:col-span-3" />
+        </div>
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="h-64 rounded-2xl animate-shimmer lg:col-span-7" />
+          <div className="h-64 rounded-2xl animate-shimmer lg:col-span-5" />
         </div>
       </div>
     </AppShell>

@@ -90,7 +90,6 @@ export default function SwipeableRow({
     };
   }, []);
 
-  // Close swipe when tapping outside the row
   useEffect(() => {
     if (!isSwiped) return;
 
@@ -108,7 +107,7 @@ export default function SwipeableRow({
   }, [isSwiped, reset]);
 
   const onStart = (clientX: number, clientY: number) => {
-    // Guard against iOS Safari & Android system edge-swipe back navigation
+    // Guard against iOS Safari & Android system edge-swipe back navigation.
     if (clientX < 24) return;
     startX.current = clientX;
     startY.current = clientY;
@@ -127,7 +126,6 @@ export default function SwipeableRow({
     const diffX = clientX - startX.current;
     const diffY = clientY - startY.current;
 
-    // Detect if this gesture is vertical scrolling
     if (!isVerticalScroll.current && !hasMoved.current) {
       if (Math.abs(diffY) > Math.abs(diffX) && Math.abs(diffY) > 6) {
         isVerticalScroll.current = true;
@@ -144,11 +142,9 @@ export default function SwipeableRow({
 
     let target = swipedRef.current ? -actionWidth + diffX : diffX;
 
-    // Resistance when pulling right past 0
     if (target > 0) {
       target = target * 0.2;
     }
-    // Resistance when pulling left past actionWidth
     if (target < -actionWidth) {
       const excess = target + actionWidth;
       target = -actionWidth + excess * 0.25;
@@ -197,7 +193,7 @@ export default function SwipeableRow({
       style={{ touchAction: "pan-y" }}
       onKeyDown={(event) => { if (event.key === "Escape") reset(); }}
     >
-      {/* Background layer: action buttons panel (hidden when idle to prevent subpixel bleed) */}
+      {/* Hidden when idle to prevent subpixel bleed behind the row surface. */}
       <div
         ref={actionsRef}
         className="absolute inset-y-0 right-0 flex items-stretch justify-end"
@@ -211,7 +207,6 @@ export default function SwipeableRow({
         {actions}
       </div>
 
-      {/* Foreground layer: Swipeable card content */}
       <div
         ref={contentRef}
         onPointerDown={(e) => {

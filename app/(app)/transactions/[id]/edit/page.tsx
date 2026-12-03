@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Copy, HandCoins, Info, Landmark, Pencil, Wallet } from "lucide-react";
+import { Copy, HandCoins, Info, Landmark, Wallet } from "lucide-react";
 import TransactionEditForm from "@/components/transactions/transaction-edit-form";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import { requireUser } from "@/lib/supabase/auth";
 import { TransactionReturnLink } from "@/components/transactions/transaction-list-context";
@@ -129,7 +130,7 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
       maxWidth="6xl"
       activeNav="transactions"
       eyebrow="Transaksi"
-      heroIcon={<Pencil size={18} />}
+      heroIcon={<PageHeaderIcon variant="edit" />}
       title="Edit transaksi"
       description="Ubah nominal, kategori, dompet, atau catatan transaksi yang tersimpan."
       layoutStyle="default"
@@ -152,7 +153,6 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
         </div>
 
         <aside className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-4 min-w-0">
-          {/* Card 1: Wallet Balances */}
           <div className="section-card space-y-3">
             <div className="lk-hero-balance !p-4">
               <div className="flex items-center justify-between gap-2">
@@ -202,7 +202,6 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
             </div>
           </div>
 
-          {/* Card 2: Transaction Summary Info */}
           <div className="section-card space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">

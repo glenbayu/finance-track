@@ -103,7 +103,7 @@ export default function BudgetRowEditor({
           borderColor: "var(--lk-border)",
         }}
       >
-        {/* 3-col Ledger Breakdown (only color Sisa when a budget limit is set) */}
+        {/* Only color Sisa once a budget limit is configured. */}
         <div
           className="grid grid-cols-3 divide-x rounded-lg border py-2.5 text-center"
           style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
@@ -153,7 +153,6 @@ export default function BudgetRowEditor({
           </div>
         </div>
 
-        {/* Form + Quick Presets */}
         <form onSubmit={handleSave} className="space-y-3">
           {formError ? (
             <p

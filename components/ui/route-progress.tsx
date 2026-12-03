@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+
+const SHOW_DELAY_MS = 160;
+const HIDE_DELAY_MS = 140;
+const FAILSAFE_TIMEOUT_MS = 8000;
 
 export function triggerRouteProgressStart() {
   if (typeof window !== "undefined") {
@@ -15,80 +19,130 @@ export function triggerRouteProgressDone() {
   }
 }
 
-/**
- * RouteProgress — top loading bar yang muncul saat navigasi antar halaman atau saat filter/bulan berganti.
- * Murni CSS + React hooks, terhubung ke internal links dan event filter.
- */
+/** Shows top progress bar only when navigation/filtering exceeds 160ms, with an 8s failsafe. */
 export default function RouteProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isVisible, setIsVisible] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Track route changes via pathname + searchParams
+  const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const failsafeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const routeKey = `${pathname}?${searchParams.toString()}`;
   const prevRouteKeyRef = useRef(routeKey);
+
+  const clearAllTimers = useCallback(() => {
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (failsafeTimerRef.current) {
+      clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+  }, []);
+
+  const startProgress = useCallback(() => {
+    clearAllTimers();
+
+    showTimerRef.current = setTimeout(() => {
+      showTimerRef.current = null;
+      setIsVisible(true);
+
+      failsafeTimerRef.current = setTimeout(() => {
+        failsafeTimerRef.current = null;
+        setIsVisible(false);
+      }, FAILSAFE_TIMEOUT_MS);
+    }, SHOW_DELAY_MS);
+  }, [clearAllTimers]);
+
+  const finishProgress = useCallback(() => {
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    if (failsafeTimerRef.current) {
+      clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+    }
+
+    hideTimerRef.current = setTimeout(() => {
+      hideTimerRef.current = null;
+      setIsVisible(false);
+    }, HIDE_DELAY_MS);
+  }, []);
 
   useEffect(() => {
     if (prevRouteKeyRef.current !== routeKey) {
       prevRouteKeyRef.current = routeKey;
-
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      hideTimeoutRef.current = setTimeout(() => setIsVisible(false), 200);
+      finishProgress();
     }
-  }, [routeKey]);
+  }, [routeKey, finishProgress]);
 
-  // Listen ke custom events & navigation click
   useEffect(() => {
-    const handleStart = () => {
-      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-      setIsVisible(true);
-    };
-
-    const handleDone = () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      hideTimeoutRef.current = setTimeout(() => setIsVisible(false), 200);
-    };
-
     const handleClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement).closest("a");
-      if (!target) return;
+      // Ignore clicks already prevented by custom handlers (e.g. mobile quick-add FAB).
+      if (e.defaultPrevented) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-      const href = target.getAttribute("href");
-      if (!href) return;
+      const anchor = (e.target as HTMLElement | null)?.closest("a");
+      if (!anchor) return;
+      if (anchor.hasAttribute("download") || anchor.dataset.noRouteProgress === "true") return;
+      if (anchor.target && anchor.target !== "_self") return;
 
-      // Hanya trigger untuk internal links
-      const isInternal =
-        !href.startsWith("http") &&
-        !href.startsWith("//") &&
-        !href.startsWith("#") &&
-        !href.startsWith("mailto:");
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref) return;
+      if (
+        rawHref.startsWith("#") ||
+        rawHref.startsWith("mailto:") ||
+        rawHref.startsWith("tel:") ||
+        rawHref.startsWith("javascript:")
+      ) {
+        return;
+      }
 
-      if (!isInternal) return;
+      try {
+        const targetUrl = new URL(rawHref, window.location.href);
+        if (targetUrl.origin !== window.location.origin) return;
+        if (
+          targetUrl.pathname === window.location.pathname &&
+          targetUrl.search === window.location.search
+        ) {
+          return;
+        }
+      } catch {
+        return;
+      }
 
-      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-      timeoutRef.current = setTimeout(() => setIsVisible(true), 50);
+      startProgress();
     };
 
     document.addEventListener("click", handleClick);
-    window.addEventListener("route-progress-start", handleStart);
-    window.addEventListener("route-progress-done", handleDone);
+    window.addEventListener("route-progress-start", startProgress);
+    window.addEventListener("route-progress-done", finishProgress);
+    window.addEventListener("popstate", finishProgress);
 
     return () => {
       document.removeEventListener("click", handleClick);
-      window.removeEventListener("route-progress-start", handleStart);
-      window.removeEventListener("route-progress-done", handleDone);
+      window.removeEventListener("route-progress-start", startProgress);
+      window.removeEventListener("route-progress-done", finishProgress);
+      window.removeEventListener("popstate", finishProgress);
     };
-  }, []);
+  }, [startProgress, finishProgress]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+      clearAllTimers();
     };
-  }, []);
+  }, [clearAllTimers]);
 
   if (!isVisible) return null;
 

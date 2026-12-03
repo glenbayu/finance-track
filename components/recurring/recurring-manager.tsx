@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  BellRing,
   CalendarClock,
   CheckCircle2,
   Database,
@@ -16,6 +17,7 @@ import {
   SkipForward,
   Trash2,
   Wallet,
+  Zap,
 } from "lucide-react";
 import Dialog from "@/components/ui/dialog";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
@@ -25,6 +27,7 @@ import CurrencyAmount from "@/components/ui/currency-amount";
 import { formatDate } from "@/lib/utils/format";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 import {
+  advanceDueDatePastToday,
   getDaysUntilDue,
   getDueStatus,
   summarizeMonthlyCommitments,
@@ -47,6 +50,7 @@ export type RecurringRow = {
   next_due_date: string;
   last_applied_at: string | null;
   is_active: boolean;
+  auto_apply: boolean;
 };
 
 type WalletOption = {
@@ -149,7 +153,6 @@ export default function RecurringManager({
 }: RecurringManagerProps) {
   const [filterTab, setFilterTab] = useState<"active" | "paused">("active");
 
-  // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RecurringRow | null>(null);
   const [txType, setTxType] = useState<"expense" | "income">("expense");
@@ -160,14 +163,14 @@ export default function RecurringManager({
   const [walletId, setWalletId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [note, setNote] = useState("");
+  const [autoApply, setAutoApply] = useState(true);
+  const [applyCurrentCycle, setApplyCurrentCycle] = useState(true);
   const [formError, setFormError] = useState("");
   const [isSaving, startSaving] = useTransition();
 
-  // Per-row action pending state
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [, startRowAction] = useTransition();
 
-  // Delete confirmation
   const [itemToDelete, setItemToDelete] = useState<RecurringRow | null>(null);
   const [isDeleting, startDeleting] = useTransition();
 
@@ -188,6 +191,17 @@ export default function RecurringManager({
     [categories, txType],
   );
 
+  const isDueOnOrBeforeToday = useMemo(
+    () => /^\d{4}-\d{2}-\d{2}$/.test(nextDueDate) && nextDueDate <= today,
+    [nextDueDate, today],
+  );
+
+  const nextFutureCycle = useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)) return nextDueDate;
+    const dayOfMonth = frequency === "monthly" ? Number(nextDueDate.split("-")[2]) : null;
+    return advanceDueDatePastToday(nextDueDate, today, frequency, dayOfMonth);
+  }, [nextDueDate, today, frequency]);
+
   const openCreateModal = () => {
     const defaultWallet =
       wallets.find((w) => w.type === "bank")?.id ??
@@ -203,6 +217,8 @@ export default function RecurringManager({
     setWalletId(defaultWallet);
     setCategoryId("");
     setNote("");
+    setAutoApply(true);
+    setApplyCurrentCycle(true);
     setFormError("");
     setIsModalOpen(true);
   };
@@ -217,6 +233,8 @@ export default function RecurringManager({
     setWalletId(item.wallet_id);
     setCategoryId(item.category_id ?? "");
     setNote(item.note ?? "");
+    setAutoApply(item.auto_apply);
+    setApplyCurrentCycle(true);
     setFormError("");
     setIsModalOpen(true);
   };
@@ -252,6 +270,8 @@ export default function RecurringManager({
     fd.append("frequency", frequency);
     fd.append("next_due_date", nextDueDate);
     fd.append("wallet_id", walletId);
+    fd.append("auto_apply", autoApply ? "true" : "false");
+    fd.append("apply_current_cycle", applyCurrentCycle ? "true" : "false");
     if (categoryId) fd.append("category_id", categoryId);
     if (note.trim()) fd.append("note", note.trim());
 
@@ -263,6 +283,10 @@ export default function RecurringManager({
       }
       setIsModalOpen(false);
       setEditingItem(null);
+      if (result.autoAppliedCount && result.autoAppliedCount > 0) {
+        toast.success(`Jadwal tersimpan & ${result.autoAppliedCount} transaksi langsung dicatat`);
+        return;
+      }
       toast.success(
         editingItem ? "Jadwal rutin berhasil diperbarui." : "Jadwal rutin baru berhasil ditambahkan.",
       );
@@ -370,7 +394,6 @@ export default function RecurringManager({
           </div>
         ) : null}
 
-        {/* KPI Summary Cards — Forest Ledger V2 Hero Bento */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
           <div className="lk-hero-balance lg:col-span-5 flex flex-col justify-between !p-5">
             <div className="flex items-center justify-between gap-2">
@@ -380,8 +403,9 @@ export default function RecurringManager({
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                 style={{
-                  backgroundColor: dueSoonCount > 0 ? "rgba(252, 211, 77, 0.20)" : "rgba(142, 248, 190, 0.16)",
-                  color: dueSoonCount > 0 ? "#fde68a" : "var(--lk-hero-accent)",
+                  backgroundColor: "var(--lk-hero-pill-bg)",
+                  border: "1px solid var(--lk-hero-pill-border)",
+                  color: dueSoonCount > 0 ? "var(--lk-hero-warn)" : "var(--lk-hero-accent)",
                 }}
               >
                 {dueSoonCount > 0 ? `${dueSoonCount} jatuh tempo` : "Terpantau"}
@@ -427,7 +451,6 @@ export default function RecurringManager({
           </div>
         </div>
 
-        {/* Main List Card */}
         <section
           className="rounded-2xl p-4 sm:p-5 shadow-xs"
           style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
@@ -518,7 +541,6 @@ export default function RecurringManager({
                     }}
                   >
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      {/* Left info */}
                       <div className="flex items-start gap-3 min-w-0 flex-1">
                         <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visuals.bg}`}>
                           {visuals.icon}
@@ -534,6 +556,15 @@ export default function RecurringManager({
                             >
                               {item.frequency === "weekly" ? "Mingguan" : "Bulanan"}
                             </span>
+                            {item.auto_apply ? (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium"
+                                style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+                              >
+                                <Zap size={10} />
+                                Otomatis
+                              </span>
+                            ) : null}
                             {item.is_active ? renderDueBadge(item.next_due_date, today) : (
                               <span
                                 className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium"
@@ -565,7 +596,6 @@ export default function RecurringManager({
                         </div>
                       </div>
 
-                      {/* Right amount + actions */}
                       <div className="flex flex-wrap items-center justify-between gap-2.5 md:justify-end shrink-0">
                         <div
                           className="text-base figure"
@@ -580,16 +610,18 @@ export default function RecurringManager({
                         <div className="flex flex-wrap items-center gap-1.5">
                           {item.is_active ? (
                             <>
-                              <button
-                                type="button"
-                                disabled={isRowBusy}
-                                onClick={() => handleApplyNow(item)}
-                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-                                style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
-                              >
-                                {isApplying ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-                                Catat
-                              </button>
+                              {!item.auto_apply ? (
+                                <button
+                                  type="button"
+                                  disabled={isRowBusy}
+                                  onClick={() => handleApplyNow(item)}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
+                                  style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+                                >
+                                  {isApplying ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                                  Catat
+                                </button>
+                              ) : null}
                               <button
                                 type="button"
                                 disabled={isRowBusy}
@@ -656,7 +688,6 @@ export default function RecurringManager({
         </section>
       </div>
 
-      {/* Add / Edit Modal */}
       <Dialog
         isOpen={isModalOpen}
         onClose={() => {
@@ -664,7 +695,7 @@ export default function RecurringManager({
         }}
         closeDisabled={isSaving}
         title={editingItem ? "Edit jadwal rutin" : "Tambah jadwal rutin"}
-        description="Atur jadwal pengeluaran atau pemasukan berulang untuk pengingat otomatis di Ringkasan."
+        description="Atur pengeluaran atau pemasukan berulang — otomatis tercatat saat jatuh tempo atau sebagai pengingat 1-klik."
       >
         {wallets.length === 0 ? (
           <div className="space-y-4">
@@ -691,7 +722,6 @@ export default function RecurringManager({
               </div>
             ) : null}
 
-            {/* Type Toggle */}
             <div
               className="grid grid-cols-2 gap-1 rounded-lg p-1"
               style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
@@ -839,6 +869,75 @@ export default function RecurringManager({
               </div>
             </div>
 
+            <div className="space-y-2.5">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text)" }}>
+                  Cara pencatatan
+                </label>
+                <div
+                  className="grid grid-cols-2 gap-1 rounded-lg p-1"
+                  style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setAutoApply(true)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors"
+                    style={
+                      autoApply
+                        ? { backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", boxShadow: "0 0 0 1px var(--lk-border-strong)" }
+                        : { color: "var(--lk-text-muted)" }
+                    }
+                  >
+                    <Zap size={12} />
+                    Catat otomatis
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoApply(false)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors"
+                    style={
+                      !autoApply
+                        ? { backgroundColor: "var(--lk-surface)", color: "var(--lk-text)", boxShadow: "0 0 0 1px var(--lk-border-strong)" }
+                        : { color: "var(--lk-text-muted)" }
+                    }
+                  >
+                    <BellRing size={12} />
+                    Pengingat saja
+                  </button>
+                </div>
+                <p className="mt-1.5 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  {autoApply
+                    ? "Otomatis mencatat transaksi & memotong/menambah saldo dompet saat jatuh tempo."
+                    : "Tampil di Ringkasan agar kamu bisa catat 1-klik saat jatuh tempo."}
+                </p>
+              </div>
+
+              {autoApply && isDueOnOrBeforeToday ? (
+                <label
+                  className="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors"
+                  style={{
+                    backgroundColor: "var(--lk-primary-dim)",
+                    borderColor: "color-mix(in srgb, var(--lk-primary) 26%, var(--lk-border))",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={applyCurrentCycle}
+                    onChange={(e) => setApplyCurrentCycle(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[var(--lk-primary)]"
+                  />
+                  <span className="min-w-0 flex-1 text-xs leading-relaxed" style={{ color: "var(--lk-text)" }}>
+                    <span className="block font-medium">Catat transaksi periode ini sekarang</span>
+                    <span className="mt-0.5 block" style={{ color: "var(--lk-text-muted)" }}>
+                      {applyCurrentCycle
+                        ? `Periode ${formatDate(nextDueDate)} langsung tercatat; jadwal otomatis berikutnya ${formatDate(nextFutureCycle)}.`
+                        : `Periode ${formatDate(nextDueDate)} dilewati; jadwal otomatis dimulai ${formatDate(nextFutureCycle)}.`}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+            </div>
+
             <div className="flex gap-2.5 pt-2">
               <button
                 type="button"
@@ -861,7 +960,6 @@ export default function RecurringManager({
         )}
       </Dialog>
 
-      {/* Delete Confirmation */}
       <ConfirmationModal
         isOpen={Boolean(itemToDelete)}
         onClose={() => {

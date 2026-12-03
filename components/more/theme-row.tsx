@@ -2,53 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 import { Monitor, Sun, Moon } from "lucide-react";
+import {
+  applyTheme,
+  getServerThemeSnapshot,
+  getThemeSnapshot,
+  subscribeTheme,
+} from "@/lib/theme";
 
-type Theme = "light" | "dark";
-
-const THEME_KEY = "theme";
-const THEME_EVENT = "finance-theme-change";
 const KNOB = 28; // px, semua tombol toggle ukurannya sama
-
-function normalizeTheme(value: string | null): Theme {
-  return value === "dark" ? "dark" : "light";
-}
-
-function subscribeTheme(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(THEME_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(THEME_EVENT, callback);
-  };
-}
-
-function getThemeSnapshot(): Theme {
-  if (typeof window === "undefined") return "light";
-  return normalizeTheme(window.localStorage.getItem(THEME_KEY));
-}
-
-function getServerThemeSnapshot(): Theme {
-  return "light";
-}
-
-function applyTheme(theme: Theme) {
-  const isDark = theme === "dark";
-  const root = document.documentElement;
-  root.classList.add("theme-transition");
-  root.classList.toggle("dark", isDark);
-  root.style.colorScheme = isDark ? "dark" : "light";
-  const themeColor = isDark ? "#0a0f0d" : "#f7faf8";
-  const metas = document.querySelectorAll('meta[name="theme-color"]');
-  if (metas.length > 0) {
-    metas.forEach((meta) => meta.setAttribute("content", themeColor));
-  }
-  window.localStorage.setItem(THEME_KEY, theme);
-  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme } }));
-
-  window.setTimeout(() => {
-    root.classList.remove("theme-transition");
-  }, 320);
-}
 
 export default function ThemeRow() {
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -57,8 +18,7 @@ export default function ThemeRow() {
   const isLight = theme !== "dark";
 
   const knobStyle = (active: boolean): React.CSSProperties => ({
-    // Ukuran dikunci dari semua sisi supaya aturan global
-    // (mis. button { min-height: 44px }) tidak bisa bikin tombol melar.
+    // Lock dimensions on all sides so global 44px mobile touch rules cannot stretch the knob.
     boxSizing: "border-box",
     width: KNOB,
     height: KNOB,
@@ -90,7 +50,6 @@ export default function ThemeRow() {
         padding: "0.8rem 1rem", // sama persis dengan row Link di page.tsx
       }}
     >
-      {/* Icon */}
       <div
         style={{
           width: "2.35rem",
@@ -107,7 +66,6 @@ export default function ThemeRow() {
         <Monitor size={17} style={{ color: "var(--lk-text-muted)" }} />
       </div>
 
-      {/* Text */}
       <div style={{ flex: 1, minWidth: 0 }}>
         <p
           style={{
@@ -135,7 +93,6 @@ export default function ThemeRow() {
         </p>
       </div>
 
-      {/* Toggle */}
       <div
         role="group"
         aria-label="Mode tampilan"

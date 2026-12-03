@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment, Suspense } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Plus, ReceiptText, SearchX, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Plus, SearchX, TrendingUp } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import MonthFilter from "@/components/ui/month-filter";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import EditTransactionButton from "@/components/transactions/edit-transaction-button";
@@ -16,7 +17,8 @@ import TransactionMobileFilter from "@/components/transactions/transaction-mobil
 import SwipeableRow from "@/components/ui/swipeable-row";
 import SubmitButton from "@/components/ui/submit-button";
 import { buildDailyTotalsMap, groupTransactionsByDay } from "@/lib/transactions/daily-groups";
-import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue, pad2 } from "@/lib/utils/date";
+import { syncDueAutoRecurring } from "@/lib/recurring/sync-server";
+import { getCurrentDate, getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
 import { isRolloverTransaction } from "@/lib/transactions/rollover";
@@ -261,13 +263,11 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   const ITEMS_PER_PAGE = 10;
   const { start, end } = getMonthRange(selectedMonth);
 
-  const prevMonth = getPreviousMonth(currentMonth);
-  const [prevYear, prevMonthNum] = prevMonth.split("-").map(Number);
-  const lastDayOfPreviousMonth = `${prevYear}-${pad2(prevMonthNum)}-${pad2(
-    new Date(Date.UTC(prevYear, prevMonthNum, 0)).getUTCDate(),
-  )}`;
+  if (isViewingCurrentMonth) {
+    await syncDueAutoRecurring(supabase, today);
+  }
 
-  const [transactionsResult, categoriesResult, walletsResult, adminFeeMarkersResult] = await Promise.all([
+  const [transactionsResult, categoriesResult, walletsResult] = await Promise.all([
     supabase
       .from("transactions")
       .select(`
@@ -295,18 +295,9 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       .order("name", { ascending: true }),
     supabase
       .from("wallets")
-      .select("id, name, is_rollover_enabled")
+      .select("id, name, created_at")
       .eq("user_id", user.id)
       .order("name", { ascending: true }),
-    isViewingCurrentMonth
-      ? supabase
-          .from("transactions")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("transaction_date", lastDayOfPreviousMonth)
-          .eq("note", "Biaya Admin Rekening")
-          .limit(1)
-      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (transactionsResult.error) {
@@ -320,11 +311,13 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   }
 
   const allTransactions = (transactionsResult.data ?? []) as TransactionRow[];
-  const hasRolloverWallet = (walletsResult.data ?? []).some((w) => w.is_rollover_enabled);
-  const hasRolloverThisMonth = !isViewingCurrentMonth || !hasRolloverWallet
+  const currentMonthStartIso = `${currentMonth}-01T00:00:00+07:00`;
+  const hasExistingWalletBeforeThisMonth = (walletsResult.data ?? []).some(
+    (w) => w.created_at < currentMonthStartIso,
+  );
+  const hasRolloverThisMonth = !isViewingCurrentMonth || !hasExistingWalletBeforeThisMonth
     ? true
-    : allTransactions.some((t) => isRolloverTransaction(t.note)) ||
-      Boolean(adminFeeMarkersResult.data && adminFeeMarkersResult.data.length > 0);
+    : allTransactions.some((t) => isRolloverTransaction(t.note));
   const categories = (categoriesResult.data ?? []) as CategoryOption[];
   const walletOptions = (walletsResult.data ?? []).map((w) => ({ id: w.id, name: w.name }));
   const walletsMap = new Map(walletOptions.map((w) => [w.id, w.name]));
@@ -580,9 +573,9 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       className="transactions-page journal-transactions"
       activeNav="transactions"
       month={selectedMonth}
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Aktivitas keuangan"
-      heroIcon={<ReceiptText size={19} />}
+      heroIcon={<PageHeaderIcon variant="transactions" />}
       title="Daftar transaksi"
       description="Pemasukan, pengeluaran, dan transfer pada bulan terpilih"
       headerActionsClassName="hidden md:flex md:items-center md:gap-2.5"
@@ -644,7 +637,6 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         </Suspense>
       }
     >
-      {/* Top 3-Card Bento KPI Strip (Tablet & Desktop) — matches Stitch Forest Ledger V2 */}
       <div className="hidden md:grid md:grid-cols-3 gap-4 mb-4">
         <div className="stat-card flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
@@ -690,8 +682,9 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
               style={{
-                backgroundColor: monthlyIncome - monthlyExpense >= 0 ? "rgba(142, 248, 190, 0.16)" : "rgba(239, 91, 97, 0.22)",
-                color: monthlyIncome - monthlyExpense >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+                backgroundColor: monthlyIncome - monthlyExpense >= 0 ? "var(--lk-hero-pill-bg)" : "var(--lk-expense-bg)",
+                border: "1px solid var(--lk-hero-pill-border)",
+                color: monthlyIncome - monthlyExpense >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)",
               }}
             >
               <TrendingUp size={11} />
@@ -705,7 +698,6 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         </div>
       </div>
 
-      {/* Unified Filter Toolbar (Tablet & Desktop — 2 clean rows at 1024px, 1 row at >=1280px) */}
       <div
         className="hidden md:flex md:flex-col xl:flex-row xl:items-center gap-3 p-3.5 sm:p-4 rounded-2xl border mb-4 shadow-xs"
         style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}
@@ -742,7 +734,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                 Rollover saldo belum diterapkan
               </h3>
               <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                Rollover dan biaya admin mengikuti pengaturan tiap dompet. Proses otomatis juga berjalan saat Ringkasan dibuka.
+                Saldo akhir bulan lalu otomatis dibawa ke bulan ini untuk setiap dompet.
               </p>
             </div>
             <form action={runMonthlyRollover} className="shrink-0">
@@ -787,7 +779,6 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           </div>
         ) : (
           <>
-            {/* Mobile List View (< md) — grouped by day with daily subtotals & ⋮ reveal button */}
             <div className="md:hidden flex flex-col">
               {dailyGroups.map((group, dateIdx) => (
                 <section key={`${group.date}-${dateIdx}`}>
@@ -938,7 +929,6 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
               ))}
             </div>
 
-            {/* Tablet & Desktop Table View (>= md) — fits cleanly at 1024px+ without clipping Aksi */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full caption-bottom text-sm border-collapse">
                 <thead

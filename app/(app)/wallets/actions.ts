@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 import { getCurrentDate, getCurrentMonth, getMonthRange } from "@/lib/utils/date";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
-import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
 
 const WALLET_TYPES = new Set(["cash", "bank", "receivable"]);
+const WALLET_NAME_MAX_LENGTH = 60;
 
 function revalidateWalletRelatedPaths() {
   revalidatePath("/wallets");
@@ -22,15 +22,6 @@ function parseWalletType(value: FormDataEntryValue | null) {
     throw new Error("Tipe dompet tidak valid.");
   }
   return type;
-}
-
-function parseAdminFeeAmount(value: FormDataEntryValue | null) {
-  const rawValue = String(value ?? "").trim();
-  const amount = Number(rawValue || 0);
-  if (!Number.isFinite(amount) || amount < 0) {
-    throw new Error("Nominal biaya admin tidak valid.");
-  }
-  return amount;
 }
 
 export async function adjustWalletBalance(formData: FormData) {
@@ -79,16 +70,18 @@ export async function createWallet(formData: FormData) {
   const { supabase, user } = await requireUser();
   const name = String(formData.get("name") || "").trim();
   const type = parseWalletType(formData.get("type"));
-  const adminFeeAmount = parseAdminFeeAmount(formData.get("admin_fee_amount"));
 
   if (!name) throw new Error("Nama dan tipe dompet wajib diisi.");
+  if (name.length > WALLET_NAME_MAX_LENGTH) {
+    throw new Error(`Nama dompet maksimal ${WALLET_NAME_MAX_LENGTH} karakter.`);
+  }
 
   const { error } = await supabase.from("wallets").insert({
     user_id: user.id,
     name,
     type,
-    is_rollover_enabled: formData.get("is_rollover_enabled") === "on",
-    admin_fee_amount: adminFeeAmount,
+    is_rollover_enabled: true,
+    admin_fee_amount: 0,
   });
   if (error) throw new Error("Dompet gagal disimpan.");
   revalidateWalletRelatedPaths();
@@ -99,20 +92,21 @@ export async function editWallet(formData: FormData) {
   const id = String(formData.get("id") || "").trim();
   const name = String(formData.get("name") || "").trim();
   const type = parseWalletType(formData.get("type"));
-  const adminFeeAmount = parseAdminFeeAmount(formData.get("admin_fee_amount"));
 
   if (!id || !name) throw new Error("ID, nama, dan tipe dompet wajib diisi.");
+  if (name.length > WALLET_NAME_MAX_LENGTH) {
+    throw new Error(`Nama dompet maksimal ${WALLET_NAME_MAX_LENGTH} karakter.`);
+  }
 
   const { error } = await supabase.from("wallets").update({
     name,
     type,
-    is_rollover_enabled: formData.get("is_rollover_enabled") === "on",
-    admin_fee_amount: adminFeeAmount,
+    is_rollover_enabled: true,
+    admin_fee_amount: 0,
     updated_at: new Date().toISOString(),
   }).eq("id", id).eq("user_id", user.id);
 
   if (error) throw new Error("Dompet gagal diperbarui.");
-  await forceRecalculateRollovers(supabase, user.id);
   revalidateWalletRelatedPaths();
 }
 

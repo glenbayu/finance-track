@@ -9,13 +9,7 @@ export function isRolloverTransaction(note: string | null | undefined): boolean 
   );
 }
 
-/**
- * Recalculate the current month's wallet rollovers.
- *
- * The calculation runs in a single PostgreSQL transaction. The database
- * function serializes calls per user, so concurrent dashboard/settings requests
- * cannot create duplicate generated rows or apply a partial recalculation.
- */
+/** Serializes per-user rollover recalculation inside a PostgreSQL transaction to prevent duplicate rows. */
 export async function forceRecalculateRollovers(
   supabase: SupabaseClient,
   userId: string,

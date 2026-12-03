@@ -110,7 +110,6 @@ export default function QuickAddTransaction({
 
   return (
     <>
-      {/* Mobile / Tablet: Sleek horizontal quick-add chip strip matching Stitch V2 */}
       <section className="lg:hidden space-y-2" aria-label="Tambah cepat dari template">
         <div className="flex items-center justify-between px-0.5">
           <h2
@@ -172,7 +171,6 @@ export default function QuickAddTransaction({
         ) : null}
       </section>
 
-      {/* Desktop: Unified Bento Card */}
       <InteractiveDotPanel className="hidden lg:flex lg:flex-col section-card h-full justify-between">
         <div>
           <div className="flex w-full items-center justify-between gap-3 text-left">

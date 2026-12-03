@@ -173,7 +173,6 @@ export default function TransactionEditForm({
       ? destinationWalletId
       : (destinationOptions[0]?.value ?? "");
 
-  /* ─── Validasi ringan di sisi client ─── */
   const amountDigits = amountDisplay.replace(isAdjustment ? /[^\d-]/g : /\D/g, "");
   const amountValue = Number(amountDigits);
   const hasAmount = Number.isFinite(amountValue) && amountValue > 0;
@@ -220,9 +219,7 @@ export default function TransactionEditForm({
           value={isNegativeAdjustment ? String(-Math.abs(amountValue)) : amountDigits}
         />
 
-        {/* ── CARD 1: TYPE SWITCHER & FOREST EMERALD HERO AMOUNT ── */}
         <div className="space-y-4">
-          {/* Segmented Type Switcher */}
           {!isAdjustment ? (
             <div
               className="relative rounded-2xl p-1 border transition-colors"
@@ -289,18 +286,11 @@ export default function TransactionEditForm({
             </div>
           )}
 
-          {/* Hero Amount Box — Forest Emerald Gradient matching Stitch V2 */}
           <div
             className="lk-hero-balance cursor-text"
             onClick={() => amountInputRef.current?.focus()}
           >
-            <div
-              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full opacity-20 blur-2xl"
-              style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10">
+            <div>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
                   Nominal transaksi
@@ -337,7 +327,6 @@ export default function TransactionEditForm({
                 />
               </div>
 
-              {/* Quick amount steppers and reset button */}
               <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 py-0.5">
                   {isAdjustment && (
@@ -390,7 +379,6 @@ export default function TransactionEditForm({
           </div>
         </div>
 
-        {/* ── CARD 2: DETAIL TRANSAKSI ── */}
         <div
           className="rounded-2xl border p-4 sm:p-6 space-y-4 shadow-xs"
           style={{
@@ -402,7 +390,6 @@ export default function TransactionEditForm({
             Detail Transaksi
           </h3>
 
-          {/* Transfer vs Regular Flow */}
           {isTransfer ? (
             <div className="space-y-4">
               <div
@@ -539,7 +526,6 @@ export default function TransactionEditForm({
             </div>
           )}
 
-          {/* Kategori */}
           {needsCategory && (
             <div className="pt-1 space-y-2.5">
               <Field label="Kategori" htmlFor="edit-category">
@@ -555,7 +541,6 @@ export default function TransactionEditForm({
                 />
               </Field>
 
-              {/* Quick Category Chips */}
               {filteredCategories.length > 0 && (
                 <div className="pt-1">
                   <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-faint)" }}>
@@ -587,7 +572,6 @@ export default function TransactionEditForm({
             </div>
           )}
 
-          {/* Catatan */}
           <div className="pt-2 border-t border-[var(--lk-border)]">
             <Field
               label="Catatan (Opsional)"
@@ -615,9 +599,7 @@ export default function TransactionEditForm({
           </div>
         </div>
 
-        {/* ── ACTION BUTTONS: RELAYOUT FOR MOBILE & DESKTOP ── */}
         <div className="space-y-2.5 pt-2">
-          {/* Primary Submit Button */}
           <SubmitButton
             className="w-full rounded-xl py-3 px-4 text-sm font-medium bg-[var(--lk-primary)] text-[var(--lk-primary-ink)] transition-colors duration-150 hover:bg-[var(--lk-primary-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lk-focus)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:bg-[color:var(--lk-surface-raised)] disabled:text-[color:var(--lk-text-faint)]"
             disabled={!canSubmit}
@@ -635,7 +617,6 @@ export default function TransactionEditForm({
             )}
           </SubmitButton>
 
-          {/* Secondary Actions Grid (Batal, Duplikat, Hapus) */}
           <div className={`grid ${transaction.type === "income" || transaction.type === "expense" ? "grid-cols-3" : "grid-cols-2"} gap-2`}>
             <TransactionReturnLink
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"

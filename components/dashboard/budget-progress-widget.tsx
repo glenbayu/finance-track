@@ -84,7 +84,6 @@ export default function BudgetProgressWidget({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Overall Progress Summary */}
             <div
               className="rounded-xl border p-4"
               style={{ backgroundColor: "var(--lk-surface-raised)", borderColor: "var(--lk-border)" }}
@@ -125,7 +124,6 @@ export default function BudgetProgressWidget({
               </div>
             </div>
 
-            {/* Top Categories Near/Over Budget */}
             <div className="space-y-2">
               {visibleItems.map((item) => {
                 const visuals = getCategoryVisuals(item.categoryName, "expense", 16);

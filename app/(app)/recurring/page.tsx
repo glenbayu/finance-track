@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Plus, Repeat } from "lucide-react";
+import { Plus } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import RecurringManager, { type RecurringRow } from "@/components/recurring/recurring-manager";
 import { requireUser } from "@/lib/supabase/auth";
 import { isMissingRelationError } from "@/lib/supabase/missing-relation";
+import { syncDueAutoRecurring } from "@/lib/recurring/sync-server";
 import { getCurrentDate } from "@/lib/utils/date";
 import {
   applyRecurringNow,
@@ -18,25 +20,46 @@ export default async function RecurringPage() {
   const { supabase, user } = await requireUser();
   const today = getCurrentDate();
 
-  const [recurringResult, walletsResult, categoriesResult] = await Promise.all([
+  await syncDueAutoRecurring(supabase, today);
+
+  const recurringSelectWithAuto = `
+    id,
+    name,
+    type,
+    amount,
+    category_id,
+    wallet_id,
+    note,
+    frequency,
+    day_of_month,
+    next_due_date,
+    last_applied_at,
+    is_active,
+    auto_apply,
+    categories ( name ),
+    wallets ( name )
+  `;
+  const recurringSelectLegacy = `
+    id,
+    name,
+    type,
+    amount,
+    category_id,
+    wallet_id,
+    note,
+    frequency,
+    day_of_month,
+    next_due_date,
+    last_applied_at,
+    is_active,
+    categories ( name ),
+    wallets ( name )
+  `;
+
+  const [initialRecurringResult, walletsResult, categoriesResult] = await Promise.all([
     supabase
       .from("recurring_transactions")
-      .select(`
-        id,
-        name,
-        type,
-        amount,
-        category_id,
-        wallet_id,
-        note,
-        frequency,
-        day_of_month,
-        next_due_date,
-        last_applied_at,
-        is_active,
-        categories ( name ),
-        wallets ( name )
-      `)
+      .select(recurringSelectWithAuto)
       .eq("user_id", user.id)
       .order("is_active", { ascending: false })
       .order("next_due_date", { ascending: true }),
@@ -58,12 +81,61 @@ export default async function RecurringPage() {
     throw new Error("Data dompet atau kategori belum dapat dimuat.");
   }
 
-  const migrationRequired = isMissingRelationError(recurringResult.error);
-  if (recurringResult.error && !migrationRequired) {
-    throw new Error(`Gagal memuat jadwal transaksi rutin: ${recurringResult.error.message}`);
+  let recurringData: Array<{
+    id: string;
+    name: string;
+    type: string;
+    amount: number | string;
+    category_id: string | null;
+    wallet_id: string;
+    note: string | null;
+    frequency: string;
+    day_of_month: number | null;
+    next_due_date: string;
+    last_applied_at: string | null;
+    is_active: boolean;
+    auto_apply?: boolean | null;
+    categories: { name: string } | { name: string }[] | null;
+    wallets: { name: string } | { name: string }[] | null;
+  }> = (initialRecurringResult.data ?? []) as unknown as Array<{
+    id: string;
+    name: string;
+    type: string;
+    amount: number | string;
+    category_id: string | null;
+    wallet_id: string;
+    note: string | null;
+    frequency: string;
+    day_of_month: number | null;
+    next_due_date: string;
+    last_applied_at: string | null;
+    is_active: boolean;
+    auto_apply?: boolean | null;
+    categories: { name: string } | { name: string }[] | null;
+    wallets: { name: string } | { name: string }[] | null;
+  }>;
+  let recurringError = initialRecurringResult.error;
+
+  if (
+    recurringError &&
+    (recurringError.code === "42703" || recurringError.message.includes("auto_apply"))
+  ) {
+    const legacyResult = await supabase
+      .from("recurring_transactions")
+      .select(recurringSelectLegacy)
+      .eq("user_id", user.id)
+      .order("is_active", { ascending: false })
+      .order("next_due_date", { ascending: true });
+    recurringData = (legacyResult.data ?? []) as unknown as typeof recurringData;
+    recurringError = legacyResult.error;
   }
 
-  const items: RecurringRow[] = (recurringResult.data ?? []).map((row) => {
+  const migrationRequired = isMissingRelationError(recurringError);
+  if (recurringError && !migrationRequired) {
+    throw new Error(`Gagal memuat jadwal transaksi rutin: ${recurringError.message}`);
+  }
+
+  const items: RecurringRow[] = recurringData.map((row) => {
     const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
     const wallet = Array.isArray(row.wallets) ? row.wallets[0] : row.wallets;
     return {
@@ -81,6 +153,7 @@ export default async function RecurringPage() {
       next_due_date: row.next_due_date,
       last_applied_at: row.last_applied_at ?? null,
       is_active: Boolean(row.is_active),
+      auto_apply: Boolean(row.auto_apply),
     };
   });
 
@@ -94,11 +167,11 @@ export default async function RecurringPage() {
     <AppShell
       className="bg-[var(--lk-bg)]"
       activeNav="recurring"
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Jadwal & Pengingat"
-      heroIcon={<Repeat size={19} strokeWidth={2.2} />}
+      heroIcon={<PageHeaderIcon variant="recurring" />}
       title="Tagihan dan transaksi rutin"
-      description="Kelola langganan, tagihan bulanan, serta pemasukan tetap dan catat 1-klik saat jatuh tempo."
+      description="Kelola langganan, tagihan bulanan, serta pemasukan tetap — bisa catat otomatis atau pengingat 1-klik."
       headerActions={
         <Link href="/transactions/new" className="btn-primary h-9 rounded-xl px-4 gap-1.5 text-sm font-medium shadow-xs">
           <Plus size={16} />

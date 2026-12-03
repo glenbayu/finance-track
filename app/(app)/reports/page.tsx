@@ -1,9 +1,13 @@
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import ReportsCharts from "@/components/reports/dynamic-reports-charts";
+import AiReviewTrigger from "@/components/reports/ai-review-trigger";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import MonthFilter from "@/components/ui/month-filter";
 import { Suspense } from "react";
+import { buildDashboardBudgetSummary } from "@/lib/budgets/summary";
+import { buildAiReviewFingerprint } from "@/lib/reports/ai-review";
 import {
   addMonths,
   calculateCategoryForecast,
@@ -16,7 +20,7 @@ import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, getRe
 import { formatDate, formatMonthLabel } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
 import { isRolloverTransaction } from "@/lib/transactions/rollover";
-import { ArrowDownRight, ArrowUpRight, BarChart3, Info, ReceiptText, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Info, ReceiptText, TrendingUp } from "lucide-react";
 
 type ReportsPageProps = {
   searchParams?: Promise<{
@@ -114,7 +118,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const historyStart = getMonthRange(forecastWindowCandidates[0] ?? selectedMonth).start;
   const historyEnd = trendEnd;
 
-  const [currentResult, previousResult, trendResult, historyResult] = await Promise.all([
+  const [currentResult, previousResult, trendResult, historyResult, budgetsResult] = await Promise.all([
     supabase
       .from("transactions")
       .select(
@@ -179,6 +183,20 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       .eq("type", "expense")
       .gte("transaction_date", historyStart)
       .lt("transaction_date", historyEnd),
+    supabase
+      .from("budgets")
+      .select(
+        `
+        id,
+        category_id,
+        amount,
+        categories (
+          name
+        )
+      `,
+      )
+      .eq("user_id", user.id)
+      .eq("month", selectedMonth),
   ]);
 
   if (currentResult.error) throw new Error(`Gagal memuat laporan: ${currentResult.error.message}`);
@@ -204,8 +222,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     | null;
   }>;
 
-  // totalIncome & previousIncome include rollover — saldo bawaan merupakan
-  // pemasukan nyata. Expense tetap bersih (rollover dieksklusi) untuk insight akurat.
+  // totalIncome and previousIncome include rollover balance as incoming funds; expense excludes rollover for accurate spending insight.
   const totalIncome = currentTransactions
     .filter((item) => item.type === "income")
     .reduce((sum, item) => sum + Number(item.amount), 0);
@@ -230,12 +247,38 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const netChange = fmtChangeText(netCashflow, previousNet);
 
   const currentExpenseByCategory = new Map<string, number>();
+  const spentByCategoryId = new Map<string, number>();
   currentTransactions
     .filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
     .forEach((item) => {
+      const amount = Number(item.amount);
       const categoryName = getCategoryName(item.categories);
-      currentExpenseByCategory.set(categoryName, (currentExpenseByCategory.get(categoryName) ?? 0) + Number(item.amount));
+      currentExpenseByCategory.set(categoryName, (currentExpenseByCategory.get(categoryName) ?? 0) + amount);
+      if (item.category_id) {
+        spentByCategoryId.set(item.category_id, (spentByCategoryId.get(item.category_id) ?? 0) + amount);
+      }
     });
+
+  const budgetSummary = buildDashboardBudgetSummary(
+    (budgetsResult.data ?? []).map((row) => ({
+      id: row.id,
+      category_id: row.category_id,
+      amount: Number(row.amount),
+      categoryName: getCategoryName(row.categories as TransactionRow["categories"]),
+    })),
+    spentByCategoryId,
+  );
+  const selectedMonthLabel = formatMonthLabel(selectedMonth);
+  const aiReviewFingerprint = buildAiReviewFingerprint({
+    month: selectedMonth,
+    totalIncome,
+    totalExpense,
+    transactionCount,
+    previousExpense,
+    totalBudget: budgetSummary.totalBudget,
+    totalBudgetSpent: budgetSummary.totalSpent,
+    budgetCount: budgetSummary.items.length,
+  });
 
   const expenseBreakdown = Array.from(currentExpenseByCategory.entries())
     .map(([name, value]) => ({ name, value }))
@@ -380,31 +423,57 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       className="journal-dashboard"
       activeNav="reports"
       month={selectedMonth}
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Insight keuangan"
-      heroIcon={<BarChart3 size={19}  />}
+      heroIcon={<PageHeaderIcon variant="reports" />}
       title="Laporan dan analisis"
+      mobileTitle="Laporan"
       description="Lihat rekap bulanan, tren pengeluaran, dan estimasi bulan berikutnya berdasarkan data transaksi kamu."
       headerActionsClassName="lg:flex-nowrap"
       headerActions={
-        <Suspense fallback={<div className="h-9 w-[170px] animate-pulse rounded-xl bg-[var(--lk-surface-raised)]" />}>
-          <MonthFilter
-            selectedMonth={selectedMonth}
-            compact
-            showCalendarIcon
-            className="min-w-[170px]"
-            buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+        <div className="flex items-center gap-2">
+          <AiReviewTrigger
+            key={`desktop-${selectedMonth}`}
+            variant="desktop"
+            month={selectedMonth}
+            monthLabel={selectedMonthLabel}
+            hasTransactions={transactionCount > 0}
+            fingerprint={aiReviewFingerprint}
           />
-        </Suspense>
+          <Suspense fallback={<div className="h-9 w-[170px] animate-pulse rounded-xl bg-[var(--lk-surface-raised)]" />}>
+            <MonthFilter
+              selectedMonth={selectedMonth}
+              compact
+              showCalendarIcon
+              className="min-w-[170px]"
+              buttonClassName="btn-secondary h-9 w-full min-w-0 justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150"
+            />
+          </Suspense>
+        </div>
       }
-      mobileActions={
-        <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-[var(--lk-surface-raised)]" />}>
-          <MonthFilter selectedMonth={selectedMonth} compact className="w-full" />
-        </Suspense>
+      mobileHeaderRight={
+        <div className="flex items-center gap-1.5">
+          <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+            <MonthFilter
+              selectedMonth={selectedMonth}
+              compact
+              shortLabel
+              buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+            />
+          </Suspense>
+          <AiReviewTrigger
+            key={`mobile-${selectedMonth}`}
+            variant="mobile"
+            month={selectedMonth}
+            monthLabel={selectedMonthLabel}
+            hasTransactions={transactionCount > 0}
+            fingerprint={aiReviewFingerprint}
+          />
+        </div>
       }
     >
-      <section className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="lk-hero-balance flex flex-col justify-between !p-5">
+      <section className="grid grid-cols-2 gap-3 sm:gap-3.5 xl:grid-cols-4">
+        <article className="col-span-2 xl:col-span-1 lk-hero-balance flex flex-col justify-between !p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
               Arus kas bersih
@@ -412,8 +481,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
               style={{
-                backgroundColor: netCashflow >= 0 ? "rgba(142, 248, 190, 0.16)" : "rgba(239, 91, 97, 0.22)",
-                color: netCashflow >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+                backgroundColor: netCashflow >= 0 ? "var(--lk-hero-pill-bg)" : "var(--lk-expense-bg)",
+                border: "1px solid var(--lk-hero-pill-border)",
+                color: netCashflow >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)",
               }}
             >
               <TrendingUp size={11} />
@@ -432,51 +502,60 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           ) : null}
         </article>
 
-        <article className="stat-card flex flex-col justify-between">
+        <article className="stat-card min-w-0 !p-3.5 sm:!p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate" style={{ color: "var(--lk-text-faint)" }}>
               Total pemasukan
             </p>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}>
               <ArrowUpRight size={15} />
             </span>
           </div>
-          <p className="mt-2.5 text-2xl font-bold figure whitespace-nowrap" style={{ color: "var(--lk-income)" }}>
+          <p className="mt-2 text-base sm:text-xl xl:text-2xl font-bold figure whitespace-nowrap truncate" style={{ color: "var(--lk-income)" }}>
             {totalIncome > 0 ? "+" : ""}<CurrencyAmount amountIDR={totalIncome} />
           </p>
         </article>
 
-        <article className="stat-card flex flex-col justify-between">
+        <article className="stat-card min-w-0 !p-3.5 sm:!p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate" style={{ color: "var(--lk-text-faint)" }}>
               Total pengeluaran
             </p>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" }}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)" }}>
               <ArrowDownRight size={15} />
             </span>
           </div>
-          <p className="mt-2.5 text-2xl font-bold figure whitespace-nowrap" style={{ color: totalExpense > 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
+          <p className="mt-2 text-base sm:text-xl xl:text-2xl font-bold figure whitespace-nowrap truncate" style={{ color: totalExpense > 0 ? "var(--lk-expense)" : "var(--lk-text)" }}>
             {totalExpense > 0 ? "\u2212" : ""}<CurrencyAmount amountIDR={totalExpense} />
           </p>
         </article>
 
-        <article className="stat-card flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-text-faint)" }}>
-              Jumlah transaksi
-            </p>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
+        <article className="stat-card col-span-2 xl:col-span-1 !p-3.5 sm:!p-4 flex flex-row items-center justify-between gap-3 xl:flex-col xl:items-stretch">
+          <div className="flex items-center gap-2.5 min-w-0 xl:justify-between">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg xl:order-last" style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}>
               <ReceiptText size={15} />
             </span>
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate" style={{ color: "var(--lk-text-faint)" }}>
+                Jumlah transaksi
+              </p>
+              {transactionCount === 0 && totalIncome > 0 ? (
+                <p className="mt-0.5 text-[11px] truncate xl:hidden" style={{ color: "var(--lk-text-muted)" }}>
+                  Di luar saldo rollover awal bulan
+                </p>
+              ) : null}
+            </div>
           </div>
-          <p className="mt-2.5 text-2xl font-bold figure" style={{ color: "var(--lk-text)" }}>
-            {transactionCount} <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>kali</span>
-          </p>
-          {transactionCount === 0 && totalIncome > 0 ? (
-            <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
-              Di luar saldo rollover awal bulan
+          <div className="shrink-0 xl:mt-2.5">
+            <p className="text-lg sm:text-xl xl:text-2xl font-bold figure whitespace-nowrap" style={{ color: "var(--lk-text)" }}>
+              {transactionCount} <span className="text-sm font-normal" style={{ color: "var(--lk-text-muted)" }}>kali</span>
             </p>
-          ) : null}
+            {transactionCount === 0 && totalIncome > 0 ? (
+              <p className="mt-1 hidden text-xs xl:block" style={{ color: "var(--lk-text-muted)" }}>
+                Di luar saldo rollover awal bulan
+              </p>
+            ) : null}
+          </div>
         </article>
       </section>
 

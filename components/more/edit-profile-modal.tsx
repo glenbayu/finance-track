@@ -7,6 +7,7 @@ import Dialog from "@/components/ui/dialog";
 import SubmitButton from "@/components/ui/submit-button";
 import { updateProfile } from "@/app/(app)/more/actions";
 import { PROFILE_NAME_MAX_LENGTH, validateProfileName } from "@/lib/profile";
+import { formatLongDate } from "@/lib/utils/format";
 import styles from "./edit-profile-modal.module.css";
 
 type EditProfileModalProps = {
@@ -25,10 +26,7 @@ export default function EditProfileModal({ currentName, email, emailVerified, jo
   const [touched, setTouched] = useState(false);
   const submitting = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
-  const joinedDate = new Date(joinedAt);
-  const joinedLabel = Number.isNaN(joinedDate.getTime()) ? null : new Intl.DateTimeFormat("id-ID", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta",
-  }).format(joinedDate);
+  const joinedLabel = formatLongDate(joinedAt);
 
   const handleUpdate = async (formData: FormData) => {
     if (submitting.current) return;

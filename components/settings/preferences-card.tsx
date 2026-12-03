@@ -1,6 +1,6 @@
 "use client";
 
-import FormSelect from "@/components/ui/form-select";
+import { ChevronDown, Coins } from "lucide-react";
 import { SUPPORTED_CURRENCIES } from "@/lib/utils/currency";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 
@@ -19,70 +19,149 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
   } = useDisplayCurrency();
 
   const currencyLabels: Record<(typeof SUPPORTED_CURRENCIES)[number], string> = {
-    IDR: "Rupiah (IDR)",
-    USD: "US Dollar (USD)",
-    JPY: "Yen Jepang (JPY)",
-    EUR: "Euro (EUR)",
-    SGD: "Dollar Singapura (SGD)",
-    AUD: "Dollar Australia (AUD)",
-    MYR: "Ringgit Malaysia (MYR)",
+    IDR: "IDR — Rupiah",
+    USD: "USD — US Dollar",
+    JPY: "JPY — Yen Jepang",
+    EUR: "EUR — Euro",
+    SGD: "SGD — Dollar Singapura",
+    AUD: "AUD — Dollar Australia",
+    MYR: "MYR — Ringgit Malaysia",
   };
 
+  const isForeign = currency !== "IDR";
+  const showConversionStrip = isForeign || isRateLoading || isFallbackToIDR;
+
   const content = (
-    <div className={flat ? "" : "overflow-hidden rounded-lg"} style={!flat ? { backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" } : {}}>
-      <div className="p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="min-w-0">
-              <label className="text-[15px] font-medium" style={{ color: "var(--lk-text)" }}>
-                Mata uang layar
-              </label>
-              <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                Pilih mata uang untuk menampilkan nominal di seluruh aplikasi.
-              </p>
-            </div>
-            <div className="w-full sm:w-48 shrink-0">
-              <FormSelect label="Mata uang tampilan"
-                name="display_currency"
-                value={currency}
-                onValueChange={(nextValue) =>
-                  setCurrency(
-                    nextValue as (typeof SUPPORTED_CURRENCIES)[number],
-                  )
-                }
-                options={SUPPORTED_CURRENCIES.map((currencyCode) => ({
-                  value: currencyCode,
-                  label: currencyLabels[currencyCode],
-                }))}
-                required
-              />
-            </div>
+    <div
+      className={flat ? "" : "overflow-hidden rounded-2xl"}
+      style={
+        !flat
+          ? { backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }
+          : {}
+      }
+    >
+      <div style={{ padding: "0.8rem 1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
+          <div
+            style={{
+              width: "2.35rem",
+              height: "2.35rem",
+              borderRadius: "0.55rem",
+              background: isForeign ? "var(--lk-primary-dim)" : "var(--lk-surface-raised)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              border: "1px solid var(--lk-border)",
+            }}
+          >
+            <Coins
+              size={17}
+              style={{ color: isForeign ? "var(--lk-primary)" : "var(--lk-text-muted)" }}
+            />
           </div>
-          
-          <div className="mt-5 rounded-lg p-4 text-sm" style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}>
-            <h4 className="font-medium mb-2" style={{ color: "var(--lk-text)" }}>Simulasi konversi</h4>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span style={{ color: "var(--lk-text-muted)" }}>Rp 1.000.000 =</span>
-              <span className="figure text-lg" style={{ color: "var(--lk-text)" }}>
-                {isRateLoading ? "..." : formatFromIDR(1_000_000)}
-              </span>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p
+              style={{
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                color: "var(--lk-text)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Mata uang layar
+            </p>
+            <p
+              style={{
+                fontSize: "0.72rem",
+                color: "var(--lk-text-muted)",
+                marginTop: "0.05rem",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Format nominal di layar
+            </p>
+          </div>
+
+          <div className="relative inline-flex shrink-0 items-center">
+            <div
+              aria-hidden="true"
+              className="inline-flex items-center rounded-full text-xs font-semibold pointer-events-none select-none"
+              style={{
+                height: 30,
+                padding: "0 0.625rem 0 0.75rem",
+                gap: "0.25rem",
+                backgroundColor: isForeign ? "var(--lk-primary-dim)" : "var(--lk-surface-raised)",
+                border: isForeign
+                  ? "1px solid color-mix(in srgb, var(--lk-primary) 28%, var(--lk-border))"
+                  : "1px solid var(--lk-border-strong)",
+                color: isForeign ? "var(--lk-primary)" : "var(--lk-text)",
+              }}
+            >
+              <span className="figure">{currency}</span>
+              <ChevronDown size={13} style={{ opacity: 0.75 }} />
             </div>
-            
-            {/* Status Information */}
-            <div className="mt-4 pt-3 space-y-1" style={{ borderTop: "1px solid var(--lk-border)" }}>
-              {lastUpdated && (
-                <p className="text-xs" style={{ color: "var(--lk-text-muted)" }}>
-                  Kurs referensi terakhir: {lastUpdated}
-                </p>
-              )}
-              {isFallbackToIDR && (
-                <p className="text-xs font-medium" style={{ color: "var(--lk-expense)" }}>
-                  Kurs belum tersedia, kembali ke IDR.
-                </p>
-              )}
-            </div>
+
+            <select
+              name="display_currency"
+              aria-label="Mata uang tampilan"
+              value={currency}
+              onChange={(e) =>
+                setCurrency(e.target.value as (typeof SUPPORTED_CURRENCIES)[number])
+              }
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              style={{ fontSize: "16px" }}
+            >
+              {SUPPORTED_CURRENCIES.map((currencyCode) => (
+                <option key={currencyCode} value={currencyCode}>
+                  {currencyLabels[currencyCode]}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
+
+        {showConversionStrip && (
+          <div
+            className="mt-2.5 rounded-xl px-3 py-2 text-xs"
+            style={{
+              backgroundColor: "var(--lk-surface-raised)",
+              border: "1px solid var(--lk-border)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span style={{ color: "var(--lk-text-muted)" }}>Simulasi Rp 1.000.000</span>
+              <span className="figure font-semibold" style={{ color: "var(--lk-primary)" }}>
+                {isRateLoading ? "Memuat kurs..." : formatFromIDR(1_000_000)}
+              </span>
+            </div>
+
+            {(lastUpdated || isFallbackToIDR) && (
+              <div
+                className="mt-1.5 pt-1.5 space-y-0.5 border-t text-[11px]"
+                style={{ borderColor: "var(--lk-border)" }}
+              >
+                {lastUpdated && (
+                  <p style={{ color: "var(--lk-text-muted)" }}>
+                    Kurs referensi: {lastUpdated}
+                  </p>
+                )}
+                {isFallbackToIDR && (
+                  <p className="font-medium" style={{ color: "var(--lk-expense)" }}>
+                    Kurs belum tersedia, kembali ke IDR.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
+    </div>
   );
 
   if (flat) return content;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ConfirmSubmitButton from "@/components/ui/confirm-submit-button";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import QuickAddTemplateForm from "@/components/quick-add/quick-add-template-form";
 import TemplateIcon from "@/components/quick-add/template-icon";
 import CurrencyAmount from "@/components/ui/currency-amount";
@@ -19,7 +20,7 @@ import {
 } from "@/lib/transactions/quick-add";
 import { formatDate } from "@/lib/utils/format";
 import { requireUser } from "@/lib/supabase/auth";
-import { ArrowDown, ArrowUp, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 
 function formatLastUsed(value: string | null) {
   if (!value) return "Belum pernah dipakai";
@@ -88,7 +89,8 @@ export default async function SettingsTemplatesPage() {
     <AppShell
       className="journal-dashboard"
       activeNav="settings"
-      heroIcon={<Sparkles size={19} />}
+      maxWidth="6xl"
+      heroIcon={<PageHeaderIcon variant="templates" />}
       title="Template tambah cepat"
       description="Kelola shortcut transaksi yang sering kamu pakai"
     >

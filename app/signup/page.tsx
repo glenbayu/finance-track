@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { ArrowRight, AtSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { IDLE_COOKIE, createIdleCookieOptions } from "@/lib/auth/idle-session";
+import { resolveAuthErrorMessage } from "@/lib/auth/messages";
 import { validateEmail } from "@/lib/auth/email-validator";
 import SubmitButton from "@/components/ui/submit-button";
-import BrandLogo from "@/components/ui/brand-logo";
+import PasswordInput from "@/components/auth/password-input";
+import AuthShell from "@/components/auth/auth-shell";
 
 type SignupPageProps = {
   searchParams?: Promise<{
@@ -20,16 +23,19 @@ async function signup(formData: FormData) {
   const password = String(formData.get("password") || "");
 
   if (!email || !password) {
-    redirect(`/signup?error=${encodeURIComponent("Email dan password wajib diisi.")}`);
+    redirect("/signup?error=required_fields");
   }
 
   const emailCheck = await validateEmail(email);
   if (!emailCheck.isValid) {
-    redirect(`/signup?error=${encodeURIComponent(emailCheck.error || "Alamat email tidak valid.")}`);
+    const code = emailCheck.error?.includes("disposable")
+      ? "disposable_email"
+      : "invalid_email";
+    redirect(`/signup?error=${code}`);
   }
 
   if (password.length < 6) {
-    redirect(`/signup?error=${encodeURIComponent("Password minimal 6 karakter.")}`);
+    redirect("/signup?error=weak_password");
   }
 
   const supabase = await createClient();
@@ -39,7 +45,7 @@ async function signup(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/signup?error=${encodeURIComponent(error.message)}`);
+    redirect("/signup?error=signup_failed");
   }
 
   if (data.session) {
@@ -52,94 +58,105 @@ async function signup(formData: FormData) {
     redirect("/");
   }
 
-  redirect("/login?message=Akun berhasil dibuat. Silakan login.");
+  redirect("/login?message=account_created");
 }
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
+  const errorMessage = resolveAuthErrorMessage(params?.error);
 
   return (
-    <main
-      className="flex min-h-screen min-h-svh min-h-dvh items-center justify-center p-4"
-      style={{ backgroundColor: "var(--lk-bg)" }}
+    <AuthShell
+      eyebrow="Mulai sekarang"
+      title="Daftar akun baru"
+      subtitle="Buat akun untuk mulai mencatat keuangan harianmu."
     >
-      <div className="w-full max-w-[380px]">
-        {/* Logo */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex justify-center">
-            <BrandLogo size={52} />
-          </div>
-          <h1 className="text-2xl font-medium" style={{ color: "var(--lk-text)" }}>Daftar akun baru</h1>
-          <p className="mt-1 text-sm" style={{ color: "var(--lk-text-muted)" }}>
-            Buat akun untuk mencatat keuanganmu
-          </p>
-        </div>
-
+      {errorMessage && (
         <div
-          className="rounded-2xl p-6"
+          className="mb-5 rounded-xl px-4 py-3 text-sm"
           style={{
-            backgroundColor: "var(--lk-surface)",
-            border: "1px solid var(--lk-border-strong)",
+            backgroundColor: "var(--lk-expense-bg)",
+            color: "var(--lk-expense)",
+            border: "1px solid var(--lk-border)",
           }}
         >
-          {params?.error && (
-            <div
-              className="mb-5 rounded-lg px-4 py-3 text-sm"
-              style={{ backgroundColor: "var(--lk-expense-bg)", color: "var(--lk-expense)", border: "1px solid rgba(255,180,171,0.2)" }}
-            >
-              {params.error}
-            </div>
-          )}
-
-          <form action={signup} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
-                Alamat email
-              </label>
-              <input aria-label="Alamat email"
-                type="email"
-                name="email"
-                autoComplete="email"
-                id="email"
-                placeholder="nama@email.com"
-                className="input-base"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
-                Kata sandi
-              </label>
-              <input aria-label="Kata sandi"
-                type="password"
-                name="password"
-                autoComplete="new-password"
-                id="password"
-                placeholder="Minimal 6 karakter"
-                className="input-base"
-                minLength={6}
-                required
-              />
-            </div>
-
-            <SubmitButton className="btn-primary mt-2 w-full py-2.5 text-sm font-medium rounded-lg" pendingText="Membuat Akun...">
-              Buat Akun
-            </SubmitButton>
-          </form>
-
-          <p className="mt-6 text-center text-xs" style={{ color: "var(--lk-text-muted)" }}>
-            Sudah punya akun?{" "}
-            <Link
-              href="/login"
-              className="font-medium hover:underline"
-              style={{ color: "var(--lk-primary-light)" }}
-            >
-              Masuk
-            </Link>
-          </p>
+          {errorMessage}
         </div>
+      )}
+
+      <form action={signup} className="space-y-4">
+        <div>
+          <label
+            htmlFor="email"
+            className="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-wider"
+            style={{ color: "var(--lk-text-muted)" }}
+          >
+            Alamat email
+          </label>
+          <div className="relative">
+            <input
+              aria-label="Alamat email"
+              type="email"
+              name="email"
+              autoComplete="email"
+              id="email"
+              placeholder="nama@email.com"
+              className="input-base h-11 rounded-xl pr-10 text-sm placeholder:[font:inherit]"
+              required
+            />
+            <AtSign
+              size={15}
+              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--lk-text-faint)]"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="password"
+            className="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-wider"
+            style={{ color: "var(--lk-text-muted)" }}
+          >
+            Kata sandi
+          </label>
+          <PasswordInput
+            autoComplete="new-password"
+            placeholder="Minimal 6 karakter"
+            minLength={6}
+          />
+        </div>
+
+        <SubmitButton
+          className="btn-primary mt-2 h-11 w-full justify-center gap-2 rounded-xl text-sm font-semibold"
+          pendingText="Membuat akun…"
+        >
+          <span>Buat Akun</span>
+          <ArrowRight size={15} />
+        </SubmitButton>
+      </form>
+
+      <div className="my-6 flex items-center gap-3">
+        <div className="h-px flex-1" style={{ backgroundColor: "var(--lk-border)" }} />
+        <span
+          className="font-mono text-[10px] uppercase tracking-widest"
+          style={{ color: "var(--lk-text-faint)" }}
+        >
+          atau
+        </span>
+        <div className="h-px flex-1" style={{ backgroundColor: "var(--lk-border)" }} />
       </div>
-    </main>
+
+      <p className="text-center text-sm" style={{ color: "var(--lk-text-muted)" }}>
+        Sudah punya akun?{" "}
+        <Link
+          href="/login"
+          className="font-semibold hover:underline underline-offset-4"
+          style={{ color: "var(--lk-primary)" }}
+        >
+          Masuk
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

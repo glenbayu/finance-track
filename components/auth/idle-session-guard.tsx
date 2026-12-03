@@ -42,7 +42,7 @@ export default function IdleSessionGuard() {
       }
 
       const params = new URLSearchParams();
-      params.set("error", "Sesi berakhir");
+      params.set("error", "session_expired");
 
       if (window.location.pathname !== "/login" && window.location.pathname !== "/signup") {
         params.set("next", `${window.location.pathname}${window.location.search}`);
@@ -58,6 +58,10 @@ export default function IdleSessionGuard() {
       }
 
       const now = Date.now();
+      if (lastActivityRef.current > 0 && now - lastActivityRef.current >= MAX_IDLE_MS) {
+        await logoutForInactivity();
+        return;
+      }
       lastActivityRef.current = now;
 
       if (now - lastPingRef.current < ACTIVITY_PING_INTERVAL_MS) {

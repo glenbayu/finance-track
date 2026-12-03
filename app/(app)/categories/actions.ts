@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 
 type CategoryType = "income" | "expense";
+const CATEGORY_NAME_MAX_LENGTH = 60;
 
 type CategoryRow = {
   id: string;
@@ -59,6 +60,9 @@ export async function createCategory(formData: FormData) {
   if (!name || (rawType !== "income" && rawType !== "expense")) {
     throw new Error("Nama kategori dan tipe wajib diisi.");
   }
+  if (name.length > CATEGORY_NAME_MAX_LENGTH) {
+    throw new Error(`Nama kategori maksimal ${CATEGORY_NAME_MAX_LENGTH} karakter.`);
+  }
 
   const { error } = await supabase.from("categories").insert({
     user_id: user.id,
@@ -82,6 +86,9 @@ export async function editCategory(formData: FormData) {
     throw new Error("Tipe kategori tidak valid.");
   }
   if (!name) throw new Error("Nama kategori wajib diisi.");
+  if (name.length > CATEGORY_NAME_MAX_LENGTH) {
+    throw new Error(`Nama kategori maksimal ${CATEGORY_NAME_MAX_LENGTH} karakter.`);
+  }
 
   if (rawType !== category.type) {
     const [transactionUsage, budgetUsage, templateUsage] = await Promise.all([

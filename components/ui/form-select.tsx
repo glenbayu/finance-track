@@ -140,7 +140,7 @@ export default function FormSelect({
   const isChip = variant === "chip";
   const isFilterActive = isChip && currentValue !== "" && currentValue !== "all";
 
-  // ── Chip Variant: Native overlay select for 100% reliable mobile & desktop pickers ──
+  // Chip variant uses a native overlay select for reliable mobile wheel pickers.
   if (isChip) {
     return (
       <div
@@ -213,7 +213,7 @@ export default function FormSelect({
     );
   }
 
-  // ── Default Variant: Portal-rendered dropdown (never clipped by overflow-hidden cards) ──
+  // Default variant renders through a portal so cards with overflow-hidden never clip the menu.
   const dropdownPanel =
     open && menuRect && portalTarget
       ? createPortal(

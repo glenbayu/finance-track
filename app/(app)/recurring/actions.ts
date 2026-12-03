@@ -3,14 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
 import { isMissingRelationError } from "@/lib/supabase/missing-relation";
-import { computeNextDueDate, type RecurringFrequency } from "@/lib/recurring/schedule";
+import { advanceDueDatePastToday, computeNextDueDate, type RecurringFrequency } from "@/lib/recurring/schedule";
+import { syncDueAutoRecurring } from "@/lib/recurring/sync-server";
 import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
-import { getCurrentMonth, isDateValue, normalizeTransactionDate } from "@/lib/utils/date";
+import { getCurrentDate, getCurrentMonth, isDateValue, normalizeTransactionDate } from "@/lib/utils/date";
 
 export type RecurringActionResult = {
   ok: boolean;
   error?: string;
   nextDueDate?: string;
+  autoAppliedCount?: number;
 };
 
 function revalidateRecurringPaths(includeTransactions = false) {
@@ -57,6 +59,8 @@ export async function createRecurringTransaction(
   const frequency = parseRecurringFrequency(formData.get("frequency"));
   const nextDueDate = String(formData.get("next_due_date") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
+  const autoApply = String(formData.get("auto_apply") ?? "true").trim() !== "false";
+  const applyCurrentCycle = String(formData.get("apply_current_cycle") ?? "true").trim() !== "false";
 
   if (!name) return { ok: false, error: "Nama jadwal rutin wajib diisi." };
   if (name.length > 100) return { ok: false, error: "Nama jadwal maksimal 100 karakter." };
@@ -94,7 +98,12 @@ export async function createRecurringTransaction(
     validatedCategoryId = cat.id;
   }
 
+  const today = getCurrentDate();
   const dayOfMonth = frequency === "monthly" ? Number(nextDueDate.split("-")[2]) : null;
+  const effectiveNextDueDate =
+    autoApply && nextDueDate <= today && !applyCurrentCycle
+      ? advanceDueDatePastToday(nextDueDate, today, frequency, dayOfMonth)
+      : nextDueDate;
 
   const { error } = await supabase.from("recurring_transactions").insert({
     user_id: user.id,
@@ -106,11 +115,18 @@ export async function createRecurringTransaction(
     note: note || null,
     frequency,
     day_of_month: dayOfMonth,
-    next_due_date: nextDueDate,
+    next_due_date: effectiveNextDueDate,
     is_active: true,
+    auto_apply: autoApply,
   });
 
   if (error) {
+    if (error.code === "42703" || error.message?.includes("auto_apply")) {
+      return {
+        ok: false,
+        error: "Fitur catat otomatis membutuhkan migrasi SQL terbaru di Supabase terlebih dahulu.",
+      };
+    }
     if (isMissingRelationError(error)) {
       return {
         ok: false,
@@ -118,6 +134,12 @@ export async function createRecurringTransaction(
       };
     }
     return { ok: false, error: error.message || "Jadwal rutin gagal disimpan." };
+  }
+
+  if (autoApply && effectiveNextDueDate <= today && applyCurrentCycle) {
+    const appliedCount = await syncDueAutoRecurring(supabase, today);
+    revalidateRecurringPaths(true);
+    return { ok: true, autoAppliedCount: appliedCount };
   }
 
   revalidateRecurringPaths();
@@ -138,6 +160,8 @@ export async function updateRecurringTransaction(
   const frequency = parseRecurringFrequency(formData.get("frequency"));
   const nextDueDate = String(formData.get("next_due_date") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
+  const autoApply = String(formData.get("auto_apply") ?? "true").trim() !== "false";
+  const applyCurrentCycle = String(formData.get("apply_current_cycle") ?? "true").trim() !== "false";
 
   if (!id) return { ok: false, error: "ID jadwal rutin tidak valid." };
   if (!name) return { ok: false, error: "Nama jadwal rutin wajib diisi." };
@@ -176,7 +200,12 @@ export async function updateRecurringTransaction(
     validatedCategoryId = cat.id;
   }
 
+  const today = getCurrentDate();
   const dayOfMonth = frequency === "monthly" ? Number(nextDueDate.split("-")[2]) : null;
+  const effectiveNextDueDate =
+    autoApply && nextDueDate <= today && !applyCurrentCycle
+      ? advanceDueDatePastToday(nextDueDate, today, frequency, dayOfMonth)
+      : nextDueDate;
 
   const { error } = await supabase
     .from("recurring_transactions")
@@ -189,16 +218,29 @@ export async function updateRecurringTransaction(
       note: note || null,
       frequency,
       day_of_month: dayOfMonth,
-      next_due_date: nextDueDate,
+      next_due_date: effectiveNextDueDate,
+      auto_apply: autoApply,
     })
     .eq("id", id)
     .eq("user_id", user.id);
 
   if (error) {
+    if (error.code === "42703" || error.message?.includes("auto_apply")) {
+      return {
+        ok: false,
+        error: "Fitur catat otomatis membutuhkan migrasi SQL terbaru di Supabase terlebih dahulu.",
+      };
+    }
     if (isMissingRelationError(error)) {
       return { ok: false, error: "Tabel transaksi rutin belum tersedia di database." };
     }
     return { ok: false, error: error.message || "Jadwal rutin gagal diperbarui." };
+  }
+
+  if (autoApply && effectiveNextDueDate <= today && applyCurrentCycle) {
+    const appliedCount = await syncDueAutoRecurring(supabase, today);
+    revalidateRecurringPaths(true);
+    return { ok: true, autoAppliedCount: appliedCount };
   }
 
   revalidateRecurringPaths();

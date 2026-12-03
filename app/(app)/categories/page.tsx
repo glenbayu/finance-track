@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import CreateCategoryModal from "@/components/categories/create-category-modal";
 import FormSelect from "@/components/ui/form-select";
 import SubmitButton from "@/components/ui/submit-button";
@@ -14,7 +15,7 @@ import {
   mergeCategory,
   unarchiveCategory,
 } from "@/app/(app)/categories/actions";
-import { Archive, ChevronRight, FolderSearch, Tags } from "lucide-react";
+import { Archive, ChevronRight, FolderSearch } from "lucide-react";
 
 type CategoryType = "income" | "expense";
 
@@ -183,7 +184,6 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
           </div>
         </summary>
 
-        {/* Content Details */}
         <div
           className="mx-4 mb-4 mt-1 space-y-4 rounded-lg border-t px-4 pb-4 pt-3"
           style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-bg)" }}
@@ -327,9 +327,9 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
     <AppShell
       className="bg-[var(--lk-bg)]"
       activeNav="categories"
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Organisasi data"
-      heroIcon={<Tags size={19}  />}
+      heroIcon={<PageHeaderIcon variant="categories" />}
       title="Kategori transaksi"
       description="Kelola kategori pemasukan dan pengeluaran dengan rapi"
       headerActions={<CreateCategoryModal createAction={createCategory} />}
@@ -341,7 +341,6 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
       }
     >
       <section className="space-y-6">
-        {/* Top Summary Bento Row — matches Stitch Forest Ledger V2 */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <article className="lk-hero-balance flex flex-col justify-between !p-5">
             <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
@@ -391,7 +390,6 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
           </article>
         </div>
 
-        {/* Top bar: Summary + 4-tab switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-sm font-medium" style={{ color: "var(--lk-text)" }}>

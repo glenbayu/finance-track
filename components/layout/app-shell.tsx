@@ -6,6 +6,8 @@ import MobileBottomDock from "@/components/layout/mobile-bottom-dock";
 type AppShellProps = {
   title: string;
   description: string;
+  mobileEyebrow?: string;
+  mobileTitle?: string;
   activeNav: AppNavKey | null;
   month?: string;
   badge?: string;
@@ -42,6 +44,8 @@ const maxWidthClassMap: Record<NonNullable<AppShellProps["maxWidth"]>, string> =
 export default function AppShell({
   title,
   description,
+  mobileEyebrow,
+  mobileTitle,
   activeNav,
   month,
   badge = "Finance Journal",
@@ -61,7 +65,7 @@ export default function AppShell({
   children,
   layoutStyle = "default",
   backPath,
-  maxWidth = "7xl",
+  maxWidth = "6xl",
 }: AppShellProps) {
   const containerWidthClass = maxWidthClassMap[maxWidth] || "max-w-7xl mx-auto w-full";
 
@@ -106,55 +110,72 @@ export default function AppShell({
     <>
       <div className={`min-w-0 w-full ${className} ${containerClassName}`}>
         <div className={`min-w-0 ${contentClassName}`}>
-          {/* Sticky Header Bar — elevated unified frame (--lk-surface) aligned with sidebar brand row */}
-          <div
-            className="sticky top-0 z-30 border-b border-[var(--lk-border)] pt-[env(safe-area-inset-top)] backdrop-blur-md"
-            style={{ backgroundColor: "color-mix(in srgb, var(--lk-surface) 94%, transparent)" }}
-          >
-            <div className={containerWidthClass}>
-              <header
-                className={`app-hero app-hero--${headerLayout}`}
-              >
-                <div className="app-hero__main flex-1 min-w-0 w-full flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {heroIcon ? (
-                      <div className="app-hero__icon" aria-hidden="true">
-                        {heroIcon}
+          <div className="app-shell-header-wrap">
+            <div className="app-shell-header-bar">
+              <div className={containerWidthClass}>
+                <header
+                  className={`app-hero app-hero--${headerLayout}`}
+                >
+                  <div className="app-hero__main flex-1 min-w-0 w-full flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {heroIcon ? (
+                        <div className="app-hero__icon" aria-hidden="true">
+                          {heroIcon}
+                        </div>
+                      ) : null}
+                      <div className="min-w-0">
+                        <div className="app-hero__eyebrow">{eyebrow || badge}</div>
+                        {mobileEyebrow ? (
+                          <p className="truncate text-[11px] font-medium leading-[14px] text-[var(--lk-text-muted)] md:hidden">
+                            {mobileEyebrow}
+                          </p>
+                        ) : null}
+                        <h1 className={`app-hero__title ${titleClassName}`}>
+                          {mobileTitle ? (
+                            <>
+                              <span className="md:hidden">{mobileTitle}</span>
+                              <span className="hidden md:inline">{title}</span>
+                            </>
+                          ) : (
+                            title
+                          )}
+                        </h1>
+                        {description ? (
+                          <p
+                            className={`app-hero__description ${
+                              mobileTitle || mobileEyebrow ? "hidden md:block" : ""
+                            }`}
+                          >
+                            {description}
+                          </p>
+                        ) : null}
                       </div>
-                    ) : null}
-                    <div className="min-w-0">
-                      <div className="app-hero__eyebrow">{eyebrow || badge}</div>
-                      <h1 className={`app-hero__title ${titleClassName}`}>
-                        {title}
-                      </h1>
-                      {description && <p className="app-hero__description">{description}</p>}
                     </div>
+
+                    {titleActions && (
+                      <div className="hidden shrink-0 items-center gap-3 md:flex">
+                        {titleActions}
+                      </div>
+                    )}
+
+                    {mobileHeaderRight && (
+                      <div className="shrink-0 md:hidden">
+                        {mobileHeaderRight}
+                      </div>
+                    )}
                   </div>
 
-                  {titleActions && (
-                    <div className="hidden shrink-0 items-center gap-3 md:flex">
-                      {titleActions}
+                  {(heroStats || headerActions) && (
+                    <div className={`app-hero__aside ${headerActionsClassName}`}>
+                      {heroStats ? <div className="app-hero__stats">{heroStats}</div> : null}
+                      {headerActions ? <div className="app-hero__actions">{headerActions}</div> : null}
                     </div>
                   )}
-
-                  {mobileHeaderRight && (
-                    <div className="shrink-0 md:hidden">
-                      {mobileHeaderRight}
-                    </div>
-                  )}
-                </div>
-
-                {(heroStats || headerActions) && (
-                  <div className={`app-hero__aside ${headerActionsClassName}`}>
-                    {heroStats ? <div className="app-hero__stats">{heroStats}</div> : null}
-                    {headerActions ? <div className="app-hero__actions">{headerActions}</div> : null}
-                  </div>
-                )}
-              </header>
+                </header>
+              </div>
             </div>
           </div>
 
-          {/* Mobile Actions (filter row on mobile only — tablet/desktop use hero headerActions) */}
           {mobileActions && (
             <div className="px-4 pt-3 md:hidden">
               <div className={containerWidthClass}>
@@ -163,8 +184,7 @@ export default function AppShell({
             </div>
           )}
 
-          {/* Page Content */}
-          <div className="p-4 md:p-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 lg:pb-12 overflow-x-clip min-w-0 max-w-full">
+          <div className="px-4 pt-3 md:p-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 lg:pb-12 overflow-x-clip min-w-0 max-w-full">
             <div className={containerWidthClass}>
               {children}
             </div>

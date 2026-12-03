@@ -31,7 +31,9 @@ function revalidateTransactionPaths() {
   revalidatePath("/budgets");
 }
 
-function parseTransactionType(value: FormDataEntryValue | null) {
+function parseTransactionType(
+  value: FormDataEntryValue | null,
+): "income" | "expense" | "transfer" {
   if (value !== "income" && value !== "expense" && value !== "transfer") {
     throw new Error("Tipe transaksi tidak valid.");
   }
@@ -140,6 +142,48 @@ export async function createTransaction(formData: FormData) {
   await syncRolloverIfPastMonth(supabase, user.id, [fields.transactionDate]);
   revalidateTransactionPaths();
   redirect("/transactions?toast=transaction_created");
+}
+
+export async function createQuickTransaction(
+  formData: FormData,
+): Promise<
+  | { ok: true; type: "income" | "expense" | "transfer"; amount: number }
+  | { ok: false; error: string }
+> {
+  const { supabase, user } = await requireUser();
+
+  try {
+    const fields = parseTransactionFields(formData);
+    const { validCategoryId } = await validateTransactionReferences(supabase, user.id, fields);
+
+    const { data: inserted, error } = await supabase
+      .from("transactions")
+      .insert({
+        user_id: user.id,
+        type: fields.type,
+        amount: fields.amount,
+        category_id: validCategoryId,
+        wallet_id: fields.walletId,
+        destination_wallet_id: fields.type === "transfer" ? fields.destinationWalletId : null,
+        note: fields.note,
+        transaction_date: fields.transactionDate,
+      })
+      .select("id")
+      .single();
+
+    if (error || !inserted) {
+      return { ok: false, error: "Transaksi gagal tersimpan." };
+    }
+
+    await syncRolloverIfPastMonth(supabase, user.id, [fields.transactionDate]);
+    revalidateTransactionPaths();
+    return { ok: true, type: fields.type, amount: fields.amount };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Transaksi gagal tersimpan.",
+    };
+  }
 }
 
 export async function updateTransaction(formData: FormData) {
@@ -261,7 +305,7 @@ export async function deleteTransaction(formData: FormData) {
 
   if (error) {
     if (error.message.includes("System-generated")) {
-      throw new Error("Transaksi rollover/biaya admin otomatis tidak dapat dihapus secara manual.");
+      throw new Error("Transaksi rollover otomatis tidak dapat dihapus secara manual.");
     }
     throw new Error("Transaksi gagal dihapus.");
   }

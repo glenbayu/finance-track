@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import { requireUser } from "@/lib/supabase/auth";
 import { isMissingRelationError } from "@/lib/supabase/missing-relation";
 import WalletManager from "@/components/wallets/wallet-manager";
 import ReceivablesPanel, { type ReceivableItem } from "@/components/wallets/receivables-panel";
 import { forceRecalculateRollovers, isRolloverTransaction } from "@/lib/transactions/rollover";
+import { syncDueAutoRecurring } from "@/lib/recurring/sync-server";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 import {
   adjustWalletBalance,
@@ -18,8 +21,8 @@ import {
   settleReceivable,
 } from "@/app/(app)/wallets/receivable-actions";
 import MonthFilter from "@/components/ui/month-filter";
-import { getCurrentDate, getCurrentMonth, getMonthRange, getPreviousMonth, isMonthValue, pad2 } from "@/lib/utils/date";
-import { Plus, Wallet } from "lucide-react";
+import { getCurrentDate, getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
+import { Plus } from "lucide-react";
 
 export type WalletsPageProps = {
   searchParams?: Promise<{
@@ -36,24 +39,20 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   const isViewingCurrentMonth = selectedMonth === currentMonth;
   const { start, end } = getMonthRange(selectedMonth);
 
-  const prevMonth = getPreviousMonth(currentMonth);
-  const [prevYear, prevMonthNum] = prevMonth.split("-").map(Number);
-  const lastDayOfPrevMonth = `${prevYear}-${pad2(prevMonthNum)}-${pad2(
-    new Date(Date.UTC(prevYear, prevMonthNum, 0)).getUTCDate(),
-  )}`;
+  if (isViewingCurrentMonth) {
+    await syncDueAutoRecurring(supabase, today);
+  }
 
-  // Run all queries in ONE parallel batch (0 extra round-trips for receivables)
   const [
     walletsResult,
     initialBalanceMap,
     monthlyResult,
     allTimeUsageResult,
-    adminMarkerResult,
     receivablesResult,
   ] = await Promise.all([
     supabase
       .from("wallets")
-      .select("id, name, type, created_at, is_rollover_enabled, admin_fee_amount")
+      .select("id, name, type, created_at")
       .eq("user_id", user.id)
       .order("type", { ascending: true })
       .order("name", { ascending: true }),
@@ -68,15 +67,6 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
       .from("transactions")
       .select("wallet_id, destination_wallet_id")
       .eq("user_id", user.id),
-    isViewingCurrentMonth
-      ? supabase
-          .from("transactions")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("transaction_date", lastDayOfPrevMonth)
-          .eq("note", "Biaya Admin Rekening")
-          .limit(1)
-      : Promise.resolve({ data: null, error: null }),
     supabase
       .from("receivables")
       .select("id, receivable_wallet_id, counterparty_name, amount, paid_amount, status, due_date, note, settled_at, created_at")
@@ -112,12 +102,11 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
   let balanceMap = initialBalanceMap;
 
   if (isViewingCurrentMonth) {
-    const hasRolloverWallet = wallets.some((w) => w.is_rollover_enabled);
-    const hasRolloverOrAdminMarker =
-      (monthlyResult.data ?? []).some((tx) => isRolloverTransaction(tx.note)) ||
-      Boolean(adminMarkerResult.data && adminMarkerResult.data.length > 0);
+    const currentMonthStartIso = `${currentMonth}-01T00:00:00+07:00`;
+    const hasExistingWalletBeforeThisMonth = wallets.some((w) => w.created_at < currentMonthStartIso);
+    const hasRolloverMarker = (monthlyResult.data ?? []).some((tx) => isRolloverTransaction(tx.note));
 
-    if (hasRolloverWallet && !hasRolloverOrAdminMarker) {
+    if (hasExistingWalletBeforeThisMonth && !hasRolloverMarker) {
       await forceRecalculateRollovers(supabase, user.id);
       balanceMap = await getMonthlyWalletBalanceMap(supabase, user.id, start, end);
     }
@@ -171,9 +160,9 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
       className="bg-[var(--lk-bg)]"
       activeNav="wallets"
       month={selectedMonth}
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Saldo & Rekening"
-      heroIcon={<Wallet size={19}  />}
+      heroIcon={<PageHeaderIcon variant="wallets" />}
       title="Dompet dan rekening"
       description="Kelola daftar rekening, dompet fisik, dan saldo tertahan Anda"
       headerActionsClassName="md:flex-nowrap"
@@ -192,10 +181,15 @@ export default async function WalletsPage({ searchParams }: WalletsPageProps) {
           </Link>
         </>
       }
-      mobileActions={
-        <div className="flex w-full min-w-0 items-center gap-2">
-          <MonthFilter selectedMonth={selectedMonth} compact className="flex-1" />
-        </div>
+      mobileHeaderRight={
+        <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+          <MonthFilter
+            selectedMonth={selectedMonth}
+            compact
+            shortLabel
+            buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+          />
+        </Suspense>
       }
     >
       <WalletManager

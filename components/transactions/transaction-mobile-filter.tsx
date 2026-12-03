@@ -8,6 +8,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucid
 import CurrencyAmount from "@/components/ui/currency-amount";
 import Dialog from "@/components/ui/dialog";
 import { getCurrentMonth, pad2 } from "@/lib/utils/date";
+import { formatMonthLabel } from "@/lib/utils/format";
 
 type TxType = "income" | "expense" | "transfer" | "adjustment";
 type TypeFilter = "all" | TxType;
@@ -59,15 +60,6 @@ const sortOptions: { value: SortMode; label: string }[] = [
   { value: "amount_asc", label: "Terendah" },
 ];
 
-function formatMonthLabel(year: number, month: number) {
-  return new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
-}
-
-/* ── Tombol ikon kecil (panah bulan / tahun) ── */
 function IconButton({
   label,
   onClick,
@@ -104,7 +96,6 @@ function IconButton({
   );
 }
 
-/* ── Bottom sheet pilih bulan & tahun ── */
 function MonthPickerSheet({
   year,
   month,
@@ -119,7 +110,7 @@ function MonthPickerSheet({
   const [pickerYear, setPickerYear] = useState(year);
   const [entered, setEntered] = useState(false);
 
-  // Komponen ini hanya dirender setelah dibuka (client), jadi aman memanggil getCurrentMonth di sini
+  // Safe to read current month here because this sheet mounts only after client interaction.
   const [todayYear, todayMonth] = useMemo(
     () => getCurrentMonth().split("-").map((n) => parseInt(n, 10)),
     [],
@@ -178,7 +169,6 @@ function MonthPickerSheet({
           </button>
         </div>
 
-        {/* Tahun */}
         <div className="mb-3 flex items-center justify-between gap-2">
           <IconButton label="Tahun sebelumnya" onClick={() => setPickerYear((y) => y - 1)}>
             <ChevronLeft size={18} />
@@ -191,7 +181,6 @@ function MonthPickerSheet({
           </IconButton>
         </div>
 
-        {/* Grid bulan */}
         <div className="grid grid-cols-3 gap-2">
           {monthNames.map((name, idx) => {
             const isSelected = pickerYear === year && idx + 1 === month;
@@ -328,7 +317,6 @@ export default function TransactionMobileFilter({
 
   return (
     <div className={`space-y-3 md:hidden overflow-x-hidden ${className}`}>
-      {/* Row 1: search + filter + CSV */}
       <div className="flex items-center gap-2">
         {searchSlot}
         <button
@@ -351,9 +339,7 @@ export default function TransactionMobileFilter({
         {csvSlot}
       </div>
 
-      {/* Row 2 card: month navigator + summary */}
       <div className="rounded-xl border p-3 min-[400px]:p-4" style={{ borderColor: "var(--lk-border)", backgroundColor: "var(--lk-surface)" }}>
-      {/* Month navigator */}
       <div className={`flex items-center gap-2 ${isPending ? "opacity-70" : ""}`}>
         <IconButton label="Bulan sebelumnya" onClick={() => shiftMonth(-1)} disabled={isPending}>
           <ChevronLeft size={18} />
@@ -374,7 +360,7 @@ export default function TransactionMobileFilter({
             WebkitTapHighlightColor: "transparent",
           }}
         >
-          <span className="truncate">{formatMonthLabel(currentYear, currentMonth)}</span>
+          <span className="truncate">{formatMonthLabel(selectedMonth)}</span>
           <ChevronDown size={14} className="shrink-0" style={{ color: "var(--lk-text-faint)" }} />
         </button>
 
@@ -383,7 +369,6 @@ export default function TransactionMobileFilter({
         </IconButton>
       </div>
 
-      {/* Summary: dl rows, never truncates */}
       <dl className="mt-3 divide-y border-t" style={{ borderColor: "var(--lk-border)" }}>
         <div className="flex items-center justify-between gap-3 py-2">
           <dt className="text-[13px]" style={{ color: "var(--lk-text-muted)" }}>Pemasukan</dt>
@@ -502,7 +487,6 @@ export default function TransactionMobileFilter({
           </div>
         </div>
 
-        {/* Sticky footer */}
         <div
           className="sticky flex gap-3 border-t pt-4"
           style={{

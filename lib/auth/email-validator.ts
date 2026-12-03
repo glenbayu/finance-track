@@ -1,6 +1,5 @@
 import dns from "node:dns/promises";
 
-// Daftar domain disposable / temporary email populer
 const DISPOSABLE_DOMAINS = new Set([
   "10minutemail.com",
   "10minutemail.net",
@@ -48,7 +47,6 @@ const DISPOSABLE_DOMAINS = new Set([
   "tmail.ws",
 ]);
 
-// Basic RFC 5322 regex check
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
 export type EmailValidationResult = {
@@ -56,13 +54,9 @@ export type EmailValidationResult = {
   error?: string;
 };
 
-/**
- * Validasi email: format -> disposable email -> DNS MX Record
- */
 export async function validateEmail(email: string): Promise<EmailValidationResult> {
   const cleanEmail = email.trim().toLowerCase();
 
-  // 1. Validasi Format & Karakter Dasar
   if (!cleanEmail || cleanEmail.length > 254) {
     return { isValid: false, error: "Format alamat email tidak valid." };
   }
@@ -78,12 +72,10 @@ export async function validateEmail(email: string): Promise<EmailValidationResul
 
   const [, domain] = parts;
 
-  // Pastikan domain memiliki ekstensi TLD yang valid (minimal ada titik)
   if (!domain.includes(".") || domain.endsWith(".")) {
     return { isValid: false, error: "Domain email tidak valid." };
   }
 
-  // 2. Filter Disposable / Temporary Email
   if (DISPOSABLE_DOMAINS.has(domain)) {
     return {
       isValid: false,
@@ -91,7 +83,6 @@ export async function validateEmail(email: string): Promise<EmailValidationResul
     };
   }
 
-  // 3. DNS Lookup: Cek MX Record (dengan Timeout 3s)
   try {
     const mxLookup = async () => {
       const records = await dns.resolveMx(domain);
@@ -114,14 +105,13 @@ export async function validateEmail(email: string): Promise<EmailValidationResul
   } catch (err: unknown) {
     const error = err as { code?: string; message?: string };
 
-    // Jika domain tidak ditemukan di DNS (ENOTFOUND / ENODATA / NXDOMAIN / NOTFOUND)
     if (
       error.code === "ENOTFOUND" ||
       error.code === "ENODATA" ||
       error.code === "NXDOMAIN" ||
       error.code === "NOTFOUND"
     ) {
-      // Coba fallback cek A record (beberapa domain kecil menerima mail via A record)
+      // Fallback to A record: some small domains accept mail without explicit MX records.
       try {
         const aRecords = await dns.resolve4(domain);
         if (!aRecords || aRecords.length === 0) {
@@ -137,10 +127,10 @@ export async function validateEmail(email: string): Promise<EmailValidationResul
         };
       }
     } else if (error.message === "DNS_TIMEOUT") {
-      // Fail-open saat DNS timeout agar user asli tidak terhalang jika ada gangguan jaringan sementara
+      // Fail-open on DNS timeout so transient network issues do not block real users.
       console.warn(`[EmailValidator] DNS timeout untuk domain: ${domain}, membiarkan proses berlanjut.`);
     } else {
-      // Error jaringan lainnya (misal dev offline) -> fail-open
+      // Fail-open on local/offline DNS network errors.
       console.warn(`[EmailValidator] Error saat memeriksa DNS domain ${domain}:`, error);
     }
   }

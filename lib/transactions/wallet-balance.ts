@@ -26,10 +26,7 @@ export function isRolloverBalanceRow(transaction: {
   );
 }
 
-/**
- * Returns the signed balance changes a transaction applies to its wallets.
- * Adjustment amounts are already signed: a negative adjustment reduces balance.
- */
+/** Returns signed wallet balance deltas (adjustment amounts are pre-signed). */
 export function getWalletTransactionDeltas(
   transaction: WalletBalanceTransaction,
 ): WalletBalanceDelta[] {
@@ -82,10 +79,7 @@ export function calculateWalletBalance(
   );
 }
 
-/**
- * Calculates cumulative real wallet balances for all wallets from non-rollover
- * transactions so Dashboard and Wallets always agree regardless of rollover settings.
- */
+/** Calculates cumulative balances from non-rollover rows so Dashboard and Wallets always agree. */
 export function calculateCumulativeWalletBalances(
   transactions: WalletBalanceTransaction[],
   walletIds: string[],
@@ -108,11 +102,7 @@ export function calculateCumulativeWalletBalances(
   return balanceMap;
 }
 
-/**
- * Calculates month-scoped wallet balances from a month's transactions
- * (including any rollover row for that month) so Dashboard, Wallets, and
- * Adjust Balance stay 100% consistent.
- */
+/** Calculates month-scoped wallet balances (including rollovers) so Dashboard, Wallets, and Adjust Balance stay consistent. */
 export function calculateMonthlyWalletBalances(
   transactions: WalletBalanceTransaction[],
   walletIds: string[],

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Target } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import BudgetRowEditor from "@/components/budgets/budget-row-editor";
 import CopyBudgetsButton from "@/components/budgets/copy-budgets-button";
 import MonthFilter from "@/components/ui/month-filter";
@@ -374,9 +375,9 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       className="journal-dashboard"
       activeNav="budgets"
       month={selectedMonth}
-      maxWidth="7xl"
+      maxWidth="6xl"
       eyebrow="Rencana pengeluaran"
-      heroIcon={<Target size={19} />}
+      heroIcon={<PageHeaderIcon variant="budgets" />}
       title="Anggaran"
       description="Atur limit pengeluaran per kategori agar arus kas tetap sehat"
       headerActionsClassName="md:flex-nowrap"
@@ -401,25 +402,30 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
           ) : null}
         </div>
       }
+      mobileHeaderRight={
+        <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+          <MonthFilter
+            selectedMonth={selectedMonth}
+            compact
+            shortLabel
+            buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+          />
+        </Suspense>
+      }
       mobileActions={
-        <div className="flex items-center gap-2">
-          <Suspense fallback={<div className="h-10 w-full animate-pulse rounded-md bg-[var(--lk-surface-raised)]" />}>
-            <MonthFilter selectedMonth={selectedMonth} compact className="flex-1 min-w-0" />
-          </Suspense>
-          {previousBudgetsCount > 0 ? (
-            <CopyBudgetsButton
-              month={selectedMonth}
-              label={hasAnyBudget ? "Lengkapi" : "Salin"}
-              action={copyPreviousMonthBudgetsAction}
-              className="btn-secondary h-10 shrink-0 px-3 text-xs font-medium gap-1.5"
-            />
-          ) : null}
-        </div>
+        previousBudgetsCount > 0 ? (
+          <CopyBudgetsButton
+            month={selectedMonth}
+            label={hasAnyBudget ? "Lengkapi bulan lalu" : "Salin anggaran bulan lalu"}
+            action={copyPreviousMonthBudgetsAction}
+            className="btn-secondary w-full h-10 justify-center text-xs font-medium gap-1.5"
+          />
+        ) : undefined
       }
     >
       {!activeCategories.length ? (
         <section
-          className="rounded-xl border border-dashed p-6 text-center"
+          className="rounded-2xl border border-dashed p-6 text-center"
           style={{ borderColor: "var(--lk-border-strong)", backgroundColor: "var(--lk-surface)" }}
         >
           <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>
@@ -429,28 +435,20 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             Buat kategori pengeluaran dulu agar kamu bisa memasang target limit pengeluaran per kategori.
           </p>
           <div className="mt-5">
-            <Link href="/categories" className="btn-secondary inline-flex px-5 py-2.5 rounded-lg text-sm font-medium">
+            <Link href="/categories" className="btn-secondary inline-flex px-5 py-2.5 rounded-xl text-sm font-medium">
               Buka halaman kategori
             </Link>
           </div>
         </section>
       ) : (
         <div className="space-y-6">
-          {/* 2-Part Forest Ledger Hero Pacing Row — matches Stitch V2 */}
           {hasAnyBudget ? (
             <section
               className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch"
               aria-label="Ringkasan anggaran bulanan"
             >
-              {/* Left 7 cols: Deep Forest Emerald Hero Budget Pacing Card */}
               <article className="lk-hero-balance lg:col-span-7 flex flex-col justify-between">
-                <div
-                  className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full opacity-20 blur-2xl"
-                  style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
-                  aria-hidden="true"
-                />
-
-                <div className="relative z-10">
+                <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
                       Total anggaran terpakai
@@ -458,17 +456,13 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs"
                       style={{
-                        backgroundColor:
-                          pacing.paceStatus === "over"
-                            ? "rgba(239, 91, 97, 0.22)"
-                            : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
-                              ? "rgba(252, 211, 77, 0.18)"
-                              : "rgba(142, 248, 190, 0.16)",
+                        backgroundColor: "var(--lk-hero-pill-bg)",
+                        border: "1px solid var(--lk-hero-pill-border)",
                         color:
                           pacing.paceStatus === "over"
-                            ? "#fecaca"
+                            ? "var(--lk-hero-negative)"
                             : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
-                              ? "#fde68a"
+                              ? "var(--lk-hero-warn)"
                               : "var(--lk-hero-accent)",
                       }}
                     >
@@ -477,9 +471,9 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                         style={{
                           backgroundColor:
                             pacing.paceStatus === "over"
-                              ? "#f87171"
+                              ? "var(--lk-hero-negative)"
                               : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
-                                ? "#fcd34d"
+                                ? "var(--lk-hero-warn)"
                                 : "var(--lk-hero-accent)",
                         }}
                       />
@@ -503,17 +497,17 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                         width: `${globalBarClamped}%`,
                         backgroundColor:
                           pacing.paceStatus === "over"
-                            ? "#f87171"
+                            ? "var(--lk-hero-negative)"
                             : pacing.paceStatus === "warn" || pacing.paceStatus === "ahead"
-                              ? "#fcd34d"
-                              : "#6ee7b7",
+                              ? "var(--lk-hero-warn)"
+                              : "var(--lk-hero-positive)",
                       }}
                     />
                   </div>
                 </div>
 
                 <div
-                  className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3.5 py-2.5 text-xs backdrop-blur-xs"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3.5 py-2.5 text-xs backdrop-blur-xs"
                   style={{ backgroundColor: "var(--lk-hero-glass)" }}
                 >
                   <span style={{ color: "var(--lk-hero-muted)" }}>
@@ -528,14 +522,13 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                       Batas aman ~{formatRupiah(pacing.dailySafeAllowance)}/hari ({pacing.remainingDays}h)
                     </span>
                   ) : pacing.remainingBudget < 0 ? (
-                    <span className="figure font-semibold whitespace-nowrap" style={{ color: "#fecaca" }}>
+                    <span className="figure font-semibold whitespace-nowrap" style={{ color: "var(--lk-hero-negative)" }}>
                       Lewat {formatRupiah(Math.abs(pacing.remainingBudget))}
                     </span>
                   ) : null}
                 </div>
               </article>
 
-              {/* Right 5 cols: Ringkasan Alokasi Card */}
               <article className="section-card lg:col-span-5 flex flex-col justify-between gap-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold" style={{ color: "var(--lk-text)" }}>
@@ -605,7 +598,6 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
               </article>
             </section>
           ) : (
-            /* Empty Budget Banner — still shows existing month expense context + copy action */
             <section
               className="rounded-xl border p-4 sm:p-5"
               style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}
@@ -644,7 +636,6 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             </section>
           )}
 
-          {/* Section 1: Active Budgets */}
           {activeBudgetCards.length > 0 ? (
             <section aria-labelledby="active-budgets-title">
               <div className="mb-2.5 px-1 flex items-center justify-between gap-2">
@@ -668,7 +659,6 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             </section>
           ) : null}
 
-          {/* Section 2: Unbudgeted with Spending (priority visibility without red alarm) */}
           {unbudgetedWithSpendCards.length > 0 ? (
             <section aria-labelledby="unbudgeted-spent-title">
               <div className="mb-2.5 px-1 flex items-center justify-between gap-2">
@@ -695,7 +685,6 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             </section>
           ) : null}
 
-          {/* Section 3: Unbudgeted Zero-Spend Categories (collapsible if user already has budgets/spending) */}
           {unbudgetedUnusedCards.length > 0 ? (
             <section aria-labelledby="unbudgeted-empty-title">
               {hasAnyBudget || unbudgetedWithSpendCards.length > 0 ? (
@@ -747,7 +736,6 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             </section>
           ) : null}
 
-          {/* Archived Budgets */}
           {archivedBudgetCards.length ? (
             <section>
               <div className="mb-2.5 px-1">

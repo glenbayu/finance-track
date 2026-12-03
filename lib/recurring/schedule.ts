@@ -57,6 +57,25 @@ export function computeNextDueDate(
   return `${targetYear}-${pad2(targetMonthIndex + 1)}-${pad2(clampedDay)}`;
 }
 
+/**
+ * Advances a starting due date forward by its recurrence interval until it lands
+ * strictly after `today` (used when skipping an already-due initial cycle).
+ */
+export function advanceDueDatePastToday(
+  startDueDate: string,
+  today: string,
+  frequency: RecurringFrequency,
+  dayOfMonth?: number | null,
+): string {
+  let nextDate = startDueDate;
+  let guard = 0;
+  while (nextDate <= today && guard < 600) {
+    nextDate = computeNextDueDate(nextDate, frequency, dayOfMonth);
+    guard += 1;
+  }
+  return nextDate;
+}
+
 export function getDaysUntilDue(nextDueDate: string, today: string): number {
   const dueMs = parseYmdUtc(nextDueDate).getTime();
   const todayMs = parseYmdUtc(today).getTime();

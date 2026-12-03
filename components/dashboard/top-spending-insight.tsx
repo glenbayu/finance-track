@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useMaskedAmounts } from "@/components/ui/masked-amount";
 import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { formatDate as formatIndonesianDate } from "@/lib/utils/format";
 
 type TopSpendingTransaction = {
   id: string;
@@ -28,13 +29,7 @@ type TopSpendingInsightProps = {
 
 function formatDate(date: string | null) {
   if (!date) return "Tanggal tidak tersedia";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(date));
+  return formatIndonesianDate(date);
 }
 
 function formatChangeText(currentAmount: number, previousAmount: number, changePct: number | null) {

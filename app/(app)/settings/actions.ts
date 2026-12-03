@@ -9,8 +9,7 @@ export async function handleRecalculateRollovers() {
 
   try {
     await forceRecalculateRollovers(supabase, user.id);
-    
-    // Revalidate paths to update UI
+
     revalidatePath("/");
     revalidatePath("/transactions");
     revalidatePath("/reports");

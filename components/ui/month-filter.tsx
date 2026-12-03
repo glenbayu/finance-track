@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, ChevronDown, LoaderCircle } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import { formatMonthLabel } from "@/lib/utils/format";
 import { triggerRouteProgressStart } from "@/components/ui/route-progress";
 
@@ -61,7 +61,6 @@ export default function MonthFilter({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const compactInputRef = useRef<HTMLInputElement | null>(null);
   const [displayMonth, setDisplayMonth] = useState(selectedMonth);
   const [previousSelectedMonth, setPreviousSelectedMonth] = useState(selectedMonth);
   const supportsMonthInput = useSyncExternalStore(
@@ -71,6 +70,7 @@ export default function MonthFilter({
   );
   const [isCoarsePointer, setIsCoarsePointer] = useState(false);
   const [isCompactOpen, setIsCompactOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => toMonthParts(selectedMonth).year);
 
   // Reset picker state during render if navigation changes the selected month.
   if (selectedMonth !== previousSelectedMonth) {
@@ -121,9 +121,10 @@ export default function MonthFilter({
     if (nextMonth === selectedMonth) return;
     if (nextMonth && !isMonthValue(nextMonth)) return;
 
-    triggerRouteProgressStart();
+    const currentQuery = searchParams.toString();
+    const currentUrl = currentQuery ? `${pathname}?${currentQuery}` : pathname;
 
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(currentQuery);
 
     if (nextMonth) {
       params.set("month", nextMonth);
@@ -135,6 +136,10 @@ export default function MonthFilter({
 
     const query = params.toString();
     const nextUrl = query ? `${pathname}?${query}` : pathname;
+
+    if (nextUrl === currentUrl) return;
+
+    triggerRouteProgressStart();
 
     startTransition(() => {
       router.replace(nextUrl, { scroll: false });
@@ -181,72 +186,25 @@ export default function MonthFilter({
     shortLabel && shortMonthName
       ? `${shortMonthName} ${displayYear}`
       : formatMonthLabel(displayMonth);
-  const useCompactNativePicker = compact && supportsMonthInput;
   const resolvedCompactButtonClass =
     buttonClassName ||
     "btn-secondary h-9 w-full min-w-0 justify-between gap-1 rounded-lg px-3 text-xs font-medium transition-colors duration-150";
 
-  function openCompactNativePicker() {
-    const input = compactInputRef.current;
-    if (!input) return;
-
-    if (typeof input.showPicker === "function") {
-      input.showPicker();
-      return;
-    }
-
-    input.focus();
-    input.click();
-  }
-
   return (
     <div ref={rootRef} className={`relative min-w-0 ${className}`}>
-      {useCompactNativePicker ? (
-        <>
-          <button
-            type="button"
-            onClick={openCompactNativePicker}
-            disabled={isPending}
-            className={`${resolvedCompactButtonClass} ${isPending ? "opacity-75 cursor-wait" : ""}`}
-          >
-            <span className="inline-flex items-center gap-1.5 min-w-0 truncate text-left">
-              {showCalendarIcon ? <CalendarDays size={15} className="shrink-0 text-[var(--lk-primary)]" /> : null}
-              <span className="truncate">{compactLabel}</span>
-            </span>
-            {isPending ? (
-              <LoaderCircle size={14} className="shrink-0 animate-spin text-[var(--lk-primary)]" />
-            ) : (
-              <ChevronDown size={14} className="shrink-0 text-[var(--lk-text-muted)]" />
-            )}
-          </button>
-
-          <label htmlFor={`${inputId}-compact-native`} className="sr-only">
-            Pilih bulan
-          </label>
-          <input
-            ref={compactInputRef}
-            id={`${inputId}-compact-native`}
-            type="month"
-            value={displayMonth}
-            aria-busy={isPending}
-            inputMode="numeric"
-            pattern="[0-9]{4}-[0-9]{2}"
-            onChange={(event) => {
-              const nextMonth = event.currentTarget.value;
-              setDisplayMonth(nextMonth);
-              handleMonthChange(nextMonth);
-            }}
-            tabIndex={-1}
-            className="pointer-events-none absolute left-0 top-0 h-px w-px opacity-0"
-          />
-        </>
-      ) : compact ? (
+      {compact ? (
         <>
           <button
             type="button"
             aria-haspopup="dialog"
             aria-expanded={isCompactOpen}
-            onClick={() => setIsCompactOpen((current) => !current)}
+            onClick={() => {
+              const nextOpen = !isCompactOpen;
+              if (nextOpen) {
+                setPickerYear(displayYear);
+              }
+              setIsCompactOpen(nextOpen);
+            }}
             disabled={isPending}
             className={`${resolvedCompactButtonClass} ${isPending ? "opacity-75 cursor-wait" : ""}`}
           >
@@ -267,41 +225,73 @@ export default function MonthFilter({
           </button>
 
           {isCompactOpen ? (
-            <div className="absolute right-0 top-full z-[90] mt-2 min-w-[220px] rounded-xl border border-[color:var(--lk-border-strong)] bg-[color:var(--lk-surface)] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
-              <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] gap-2">
-                <label htmlFor={`${inputId}-compact-month`} className="sr-only">
-                  Pilih bulan
-                </label>
-                <select
-                  id={`${inputId}-compact-month`}
-                  value={displayMonthNum}
-                  aria-label="Pilih bulan"
-                  onChange={(event) => updateFromFallback(displayYear, Number(event.currentTarget.value))}
-                  className="input-base select-base h-10 rounded-lg py-2 text-sm"
+            <div
+              role="dialog"
+              aria-label="Pilih bulan dan tahun"
+              className="absolute right-0 top-full z-[90] mt-2 w-[236px] rounded-2xl border border-[color:var(--lk-border-strong)] bg-[color:var(--lk-surface)] p-3 shadow-[0_12px_30px_-8px_rgba(17,66,50,0.18),0_4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.6)]"
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-label="Tahun sebelumnya"
+                  onClick={() => setPickerYear((year) => year - 1)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
                 >
-                  {monthOptions.map((monthOption) => (
-                    <option key={monthOption.value} value={monthOption.value}>
-                      {monthOption.label}
-                    </option>
-                  ))}
-                </select>
+                  <ChevronLeft size={16} />
+                </button>
+                <span className="tabular-nums text-sm font-semibold text-[var(--lk-text)]">
+                  {pickerYear}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Tahun berikutnya"
+                  onClick={() => setPickerYear((year) => year + 1)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
 
-                <label htmlFor={`${inputId}-compact-year`} className="sr-only">
-                  Pilih tahun
-                </label>
-                <select
-                  id={`${inputId}-compact-year`}
-                  value={displayYear}
-                  aria-label="Pilih tahun"
-                  onChange={(event) => updateFromFallback(Number(event.currentTarget.value), displayMonthNum)}
-                  className="input-base select-base h-10 rounded-lg py-2 text-sm"
+              <div className="grid grid-cols-4 gap-1.5">
+                {monthOptions.map((monthOption) => {
+                  const isActiveMonth =
+                    pickerYear === displayYear && monthOption.value === displayMonthNum;
+                  return (
+                    <button
+                      key={monthOption.value}
+                      type="button"
+                      aria-pressed={isActiveMonth}
+                      onClick={() => updateFromFallback(pickerYear, monthOption.value)}
+                      className={`min-h-9 rounded-xl text-xs transition-colors ${
+                        isActiveMonth
+                          ? "bg-[var(--lk-primary)] font-semibold text-[var(--lk-primary-ink)] shadow-xs"
+                          : "bg-[var(--lk-bg)] font-medium text-[var(--lk-text)] hover:bg-[var(--lk-surface-hover)]"
+                      }`}
+                    >
+                      {monthOption.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between border-t border-[var(--lk-border)] pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    updateFromFallback(now.getFullYear(), now.getMonth() + 1);
+                  }}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--lk-primary)] transition-colors hover:bg-[var(--lk-surface-hover)]"
                 >
-                  {yearOptions.map((yearOption) => (
-                    <option key={yearOption} value={yearOption}>
-                      {yearOption}
-                    </option>
-                  ))}
-                </select>
+                  Bulan ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCompactOpen(false)}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+                >
+                  Tutup
+                </button>
               </div>
             </div>
           ) : null}

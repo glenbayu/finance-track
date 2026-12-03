@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   addDaysYmd,
+  advanceDueDatePastToday,
   computeNextDueDate,
   getDaysUntilDue,
   getDueStatus,
@@ -50,4 +51,13 @@ test("summarizes active monthly recurring commitments while ignoring paused item
   assert.equal(summary.monthlyIncome, 3_000_000);
   assert.equal(summary.monthlyExpense, 150_000 + Math.round((50_000 * 52) / 12));
   assert.equal(summary.monthlyNet, summary.monthlyIncome - summary.monthlyExpense);
+});
+
+test("advances initial due date past today only when current or past due", () => {
+  assert.equal(advanceDueDatePastToday("2026-12-01", "2026-12-02", "monthly", 1), "2027-01-01");
+  assert.equal(advanceDueDatePastToday("2026-12-02", "2026-12-02", "monthly", 2), "2027-01-02");
+  assert.equal(advanceDueDatePastToday("2026-09-15", "2026-12-02", "monthly", 15), "2026-12-15");
+  assert.equal(advanceDueDatePastToday("2026-12-10", "2026-12-02", "monthly", 10), "2026-12-10");
+  assert.equal(advanceDueDatePastToday("2026-11-30", "2026-12-02", "weekly"), "2026-12-07");
+  assert.equal(advanceDueDatePastToday("2026-01-31", "2026-03-01", "monthly", 31), "2026-03-31");
 });

@@ -3,13 +3,13 @@ import {
   ChevronRight,
   HandCoins,
   Landmark,
-  PlusCircle,
   ReceiptText,
   Zap,
   Wallet,
 } from "lucide-react";
 import TransactionForm from "@/components/transactions/transaction-form";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import QuickAddTemplateCard from "@/components/quick-add/quick-add-template-card";
 import type { QuickAddTemplateType } from "@/lib/transactions/quick-add";
@@ -50,7 +50,6 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
   const currentMonth = getCurrentMonth();
   const { start, end } = getMonthRange(currentMonth);
 
-  // Run all queries in parallel (eliminates 5-6 sequential round trips)
   const [
     categoriesResult,
     walletsResult,
@@ -146,17 +145,17 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
     return (
       <AppShell
         activeNav="add"
-        maxWidth="3xl"
-        heroIcon={<PlusCircle size={19}  />}
+        maxWidth="6xl"
+        heroIcon={<PageHeaderIcon variant="add" />}
         title="Tambah transaksi"
         description="Pilih jenis transaksi untuk mulai mencatat keuanganmu"
       >
-        <div className="rounded-xl border p-6 text-center" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
+        <div className="mx-auto max-w-lg rounded-2xl border p-6 text-center shadow-xs" style={{ backgroundColor: "var(--lk-surface)", borderColor: "var(--lk-border)" }}>
           <h2 className="text-base font-medium" style={{ color: "var(--lk-text)" }}>Belum ada dompet aktif</h2>
           <p className="mt-2 text-sm" style={{ color: "var(--lk-text-muted)" }}>
             Kamu perlu membuat minimal satu dompet (seperti Kas tunai atau rekening bank) sebelum mencatat transaksi.
           </p>
-          <Link href="/wallets" className="btn-primary mt-5 inline-flex">
+          <Link href="/wallets" className="btn-primary mt-5 inline-flex rounded-xl">
             Buat dompet
           </Link>
         </div>
@@ -259,7 +258,7 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
       maxWidth="6xl"
       activeNav="add"
       eyebrow="Catat transaksi"
-      heroIcon={<PlusCircle size={19}  />}
+      heroIcon={<PageHeaderIcon variant="add" />}
       title="Tambah transaksi"
       description="Catat pemasukan, pengeluaran, atau transfer antar dompet dengan cepat."
       layoutStyle="default"
@@ -272,7 +271,6 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
       }
     >
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        {/* Main form — left 7 columns on desktop */}
         <div className="lg:col-span-7 min-w-0">
           <TransactionForm
             key={`tx-form-${templateId || duplicateId || typeParam || "manual"}`}
@@ -286,9 +284,7 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
           />
         </div>
 
-        {/* Live Context Panel — right 5 columns on desktop */}
         <aside className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-4 min-w-0">
-          {/* Card 1: Live Wallet Balances */}
           <div className="section-card space-y-3">
             <div className="lk-hero-balance !p-4">
               <div className="flex items-center justify-between gap-2">
@@ -338,7 +334,6 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
             </div>
           </div>
 
-          {/* Card 2: Quick Add Templates */}
           <div className="section-card space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -381,7 +376,6 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
             )}
           </div>
 
-          {/* Card 3: Compact Tips */}
           <div className="section-card space-y-2.5">
             <h2 className="text-xs font-medium" style={{ color: "var(--lk-text-faint)" }}>
               Panduan singkat
@@ -404,7 +398,6 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
         </aside>
       </div>
 
-      {/* Mobile: quick add templates as collapsible */}
       {activeTemplates.length > 0 && (
         <details className="section-card mt-4 group lg:hidden">
           <summary className="flex cursor-pointer items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden">

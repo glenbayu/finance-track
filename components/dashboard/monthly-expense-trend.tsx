@@ -9,6 +9,7 @@ import {
   Tooltip,
 } from "recharts";
 import { convertFromIDR, formatCurrency } from "@/lib/utils/currency";
+import { formatShortMonthYear2 } from "@/lib/utils/format";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useAmountPrivacy } from "@/hooks/use-amount-privacy";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -35,18 +36,6 @@ type ExpenseTrendTooltipProps = {
   currency: ReturnType<typeof useDisplayCurrency>["effectiveCurrency"];
   isHidden?: boolean;
 };
-
-function formatMonthLabel(month: string) {
-  if (!/^\d{4}-\d{2}$/.test(month)) return month;
-  const [year, monthNum] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, monthNum - 1, 1));
-
-  return new Intl.DateTimeFormat("id-ID", {
-    month: "short",
-    year: "2-digit",
-    timeZone: "UTC",
-  }).format(date);
-}
 
 function ExpenseTrendTooltip({
   active,
@@ -87,7 +76,7 @@ export default function MonthlyExpenseTrend({
   const chartData = data.map((item) => ({
     ...item,
     expenseConverted: convertFromIDR(item.expense, effectiveCurrency, rateFromIDR),
-    label: formatMonthLabel(item.month),
+    label: formatShortMonthYear2(item.month),
   }));
 
   const lastIndex = chartData.length - 1;
@@ -165,7 +154,7 @@ export default function MonthlyExpenseTrend({
       </ChartBox>
       <details className="lk-disclosure mt-4">
         <summary className="py-2">Lihat data pengeluaran</summary>
-        <div className="overflow-x-auto"><table className="chart-data"><caption className="sr-only">Pengeluaran bulanan dalam mata uang tampilan</caption><thead><tr><th scope="col">Bulan</th><th scope="col">Pengeluaran</th></tr></thead><tbody>{data.map((item) => <tr key={item.month}><th scope="row">{formatMonthLabel(item.month)}</th><td><CurrencyAmount amountIDR={item.expense} /></td></tr>)}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="chart-data"><caption className="sr-only">Pengeluaran bulanan dalam mata uang tampilan</caption><thead><tr><th scope="col">Bulan</th><th scope="col">Pengeluaran</th></tr></thead><tbody>{data.map((item) => <tr key={item.month}><th scope="row">{formatShortMonthYear2(item.month)}</th><td><CurrencyAmount amountIDR={item.expense} /></td></tr>)}</tbody></table></div>
       </details>
     </div>
   );

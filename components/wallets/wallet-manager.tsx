@@ -16,8 +16,6 @@ type WalletRow = {
   usageCount: number;
   monthlyCount?: number;
   balance: number;
-  is_rollover_enabled: boolean;
-  admin_fee_amount: number;
 };
 
 type WalletManagerProps = {
@@ -59,13 +57,10 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWallet, setEditingWallet] = useState<WalletRow | null>(null);
   const [walletToDelete, setWalletToDelete] = useState<WalletRow | null>(null);
-  
-  // Adjust balance modal states
+
   const [isAdjustModalOpen, setIsAdjustModalOpen] = useState(false);
   const [walletToAdjust, setWalletToAdjust] = useState<WalletRow | null>(null);
   const [adjustAmountDisplay, setAdjustAmountDisplay] = useState("");
-  
-  const [isRolloverEnabled, setIsRolloverEnabled] = useState(false);
   
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -111,14 +106,12 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
 
   const openCreateModal = () => {
     setEditingWallet(null);
-    setIsRolloverEnabled(false);
     setErrorMsg("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (wallet: WalletRow) => {
     setEditingWallet(wallet);
-    setIsRolloverEnabled(wallet.is_rollover_enabled);
     setErrorMsg("");
     setIsModalOpen(true);
   };
@@ -190,22 +183,6 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-sm font-medium" style={{ color: "var(--lk-text)" }}>{wallet.name}</p>
-                      {wallet.is_rollover_enabled ? (
-                        <span
-                          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-                          style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
-                        >
-                          Rollover aktif
-                        </span>
-                      ) : null}
-                      {wallet.is_rollover_enabled && Number(wallet.admin_fee_amount) > 0 ? (
-                        <span
-                          className="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium"
-                          style={{ backgroundColor: "var(--lk-surface-raised)", color: "var(--lk-text-muted)" }}
-                        >
-                          Admin Rp {new Intl.NumberFormat("id-ID").format(Number(wallet.admin_fee_amount))}/bln
-                        </span>
-                      ) : null}
                     </div>
                     <p className="truncate text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
                       {(wallet.monthlyCount ?? 0) > 0
@@ -269,15 +246,9 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
   return (
     <>
       <div className="wallet-layout grid gap-6 lg:grid-cols-12 items-start">
-        {/* Kolom Kiri: Deep Forest Emerald Hero Saldo & Tambah Dompet */}
         <div className="min-w-0 lg:col-span-4 space-y-4">
           <div className="lk-hero-balance flex flex-col justify-between">
-            <div
-              className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-20 blur-2xl"
-              style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
-              aria-hidden="true"
-            />
-            <div className="relative z-10">
+            <div>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
                   Total saldo aktif
@@ -285,13 +256,14 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                   style={{
-                    backgroundColor: totalBalance >= 0 ? "rgba(142, 248, 190, 0.16)" : "rgba(239, 91, 97, 0.22)",
-                    color: totalBalance >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+                    backgroundColor: totalBalance >= 0 ? "var(--lk-hero-pill-bg)" : "var(--lk-expense-bg)",
+                    border: "1px solid var(--lk-hero-pill-border)",
+                    color: totalBalance >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)",
                   }}
                 >
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: totalBalance >= 0 ? "var(--lk-hero-accent)" : "#f87171" }}
+                    style={{ backgroundColor: totalBalance >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)" }}
                   />
                   {totalBalance >= 0 ? "Positif" : "Defisit"}
                 </span>
@@ -306,7 +278,6 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                 {wallets.length} dompet &amp; rekening terhubung
               </p>
 
-              {/* Asset Allocation Bar */}
               {wallets.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-white/15 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px]" style={{ color: "var(--lk-hero-muted)" }}>
@@ -319,21 +290,21 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                     {allocationSummary.cashPct > 0 && (
                       <div
                         className="h-full rounded-full transition-[width]"
-                        style={{ backgroundColor: "#6ee7b7", width: `${allocationSummary.cashPct}%` }}
+                        style={{ backgroundColor: "var(--lk-hero-positive)", width: `${allocationSummary.cashPct}%` }}
                         title={`Cash: ${Math.round(allocationSummary.cashPct)}%`}
                       />
                     )}
                     {allocationSummary.bankPct > 0 && (
                       <div
                         className="h-full rounded-full transition-[width]"
-                        style={{ backgroundColor: "#93c5fd", width: `${allocationSummary.bankPct}%` }}
+                        style={{ backgroundColor: "var(--lk-transfer)", width: `${allocationSummary.bankPct}%` }}
                         title={`Bank/E-Wallet: ${Math.round(allocationSummary.bankPct)}%`}
                       />
                     )}
                     {allocationSummary.receivablePct > 0 && (
                       <div
                         className="h-full rounded-full transition-[width]"
-                        style={{ backgroundColor: "#fcd34d", width: `${allocationSummary.receivablePct}%` }}
+                        style={{ backgroundColor: "var(--lk-hero-warn)", width: `${allocationSummary.receivablePct}%` }}
                         title={`Tertahan: ${Math.round(allocationSummary.receivablePct)}%`}
                       />
                     )}
@@ -346,7 +317,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                       <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
                         Cash
                       </span>
-                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate text-white">
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate" style={{ color: "var(--lk-hero-ink)" }}>
                         <CurrencyAmount amountIDR={allocationSummary.totals.cash} />
                       </p>
                     </div>
@@ -354,7 +325,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                       <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
                         Bank
                       </span>
-                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate text-white">
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate" style={{ color: "var(--lk-hero-ink)" }}>
                         <CurrencyAmount amountIDR={allocationSummary.totals.bank} />
                       </p>
                     </div>
@@ -362,7 +333,7 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                       <span className="block text-[10.5px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
                         Tertahan
                       </span>
-                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate" style={{ color: "rgba(255,255,255,0.85)" }}>
+                      <p className="mt-0.5 font-semibold figure whitespace-nowrap truncate" style={{ color: "var(--lk-hero-muted)" }}>
                         <CurrencyAmount amountIDR={allocationSummary.totals.receivable} />
                       </p>
                     </div>
@@ -430,7 +401,6 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
 
         </div>
 
-        {/* Kolom Kanan: Daftar Dompet Aktif */}
         <div className="min-w-0 lg:col-span-8 space-y-6">
           <div>
             {renderWalletList("Tunai", groupedWallets.cash)}
@@ -478,48 +448,9 @@ export default function WalletManager({ wallets, isCurrentMonth = true, createAc
                   options={WALLET_TYPES}
                   required
                 />
-              </div>
-
-              <div className="rounded-lg border border-[var(--lk-border)] p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <label htmlFor="is_rollover_enabled" className="text-sm font-medium cursor-pointer block" style={{ color: "var(--lk-text)" }}>
-                      Rollover otomatis &amp; Biaya admin bulanan
-                    </label>
-                    <p className="text-xs mt-0.5" style={{ color: "var(--lk-text-muted)" }}>
-                      Otomatis bawa saldo akhir bulan ke bulan berikutnya, serta opsional potong biaya admin di akhir bulan (isi 0 jika tanpa biaya admin).
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input 
-                      type="checkbox" 
-                      id="is_rollover_enabled"
-                      name="is_rollover_enabled" 
-                      className="sr-only peer" 
-                      checked={isRolloverEnabled}
-                      onChange={(e) => setIsRolloverEnabled(e.target.checked)}
-                    />
-                    <div className="w-11 h-6 bg-[var(--lk-surface-raised)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--lk-border-strong)] after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-[var(--lk-primary)]"></div>
-                  </label>
-                </div>
-                
-                {isRolloverEnabled && (
-                  <div className="mt-4 pt-4 border-t border-[var(--lk-border)]">
-                    <label className="mb-2 block text-sm font-medium">Nominal biaya admin</label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--lk-text-muted)" }}>Rp</span>
-                      <input aria-label="Biaya admin dalam Rupiah"
-                        type="number"
-                        name="admin_fee_amount"
-                        defaultValue={editingWallet ? editingWallet.admin_fee_amount : 6000}
-                        placeholder="Contoh: 6000"
-                        className="input-base pl-9"
-                        min="0"
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
+                <p className="mt-2 text-xs" style={{ color: "var(--lk-text-muted)" }}>
+                  Saldo akhir dompet otomatis berlanjut ke bulan berikutnya.
+                </p>
               </div>
 
               <div className="pt-2">

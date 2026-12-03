@@ -159,7 +159,7 @@ export default function TransactionForm({
     [wallets],
   );
 
-  // Dompet tujuan tidak boleh sama dengan dompet asal
+  // Destination wallet must differ from source wallet.
   const destinationOptions = useMemo(
     () => wallets.filter((w) => w.id !== walletId).map((w) => ({ value: w.id, label: w.name })),
     [wallets, walletId],
@@ -177,7 +177,6 @@ export default function TransactionForm({
       .slice(0, 6);
   }, [filteredCategories, recentCategories, type]);
 
-  /* ─── Validasi di sisi client ─── */
   const amountDigits = amountDisplay.replace(/\D/g, "");
   const numericAmount = Number(amountDigits) || 0;
   const hasAmount = numericAmount > 0;
@@ -236,7 +235,6 @@ export default function TransactionForm({
         </div>
       )}
 
-      {/* Hidden inputs for form submit */}
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="wallet_id" value={walletId} />
       {isTransfer && (
@@ -245,9 +243,7 @@ export default function TransactionForm({
       {needsCategory && <input type="hidden" name="category_id" value={categoryId} />}
       <input type="hidden" name="amount" value={amountDigits} />
 
-      {/* ── CARD 1: TYPE SWITCHER + STITCH FOREST EMERALD HERO AMOUNT CARD ── */}
       <div className="space-y-4">
-        {/* Segmented Type Switcher */}
         <div
           className="relative rounded-2xl p-1 border transition-colors"
           style={{
@@ -298,18 +294,11 @@ export default function TransactionForm({
           </div>
         </div>
 
-        {/* Hero Amount Box — Forest Emerald Gradient matching Stitch V2 */}
         <div
           className="lk-hero-balance cursor-text"
           onClick={() => amountInputRef.current?.focus()}
         >
-          <div
-            className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full opacity-20 blur-2xl"
-            style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10">
+          <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--lk-hero-muted)" }}>
                 Jumlah transaksi
@@ -346,7 +335,6 @@ export default function TransactionForm({
               />
             </div>
 
-            {/* Quick Amount Stepper Chips inside Dark Glass Row */}
             <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
               <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 py-0.5">
                 {QUICK_AMOUNTS.map((preset) => (
@@ -386,7 +374,6 @@ export default function TransactionForm({
         </div>
       </div>
 
-      {/* ── CARD 2: DETAIL TRANSAKSI ── */}
       <div
         className="rounded-2xl border p-4 sm:p-6 space-y-4 shadow-xs"
         style={{
@@ -398,7 +385,6 @@ export default function TransactionForm({
           Detail transaksi
         </h3>
 
-        {/* Transfer vs Non-Transfer Wallet & Date */}
         {isTransfer ? (
           <div className="space-y-4">
             <div
@@ -440,7 +426,6 @@ export default function TransactionForm({
               </div>
             </div>
 
-            {/* Tanggal untuk transfer */}
             <Field
               label="Tanggal transaksi"
               htmlFor="transfer-date"
@@ -553,7 +538,6 @@ export default function TransactionForm({
           </div>
         )}
 
-        {/* Live Projected Balance Preview */}
         {selectedWallet && typeof selectedWallet.balance === "number" && hasAmount && projectedSourceBalance !== null ? (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
@@ -590,7 +574,6 @@ export default function TransactionForm({
           </div>
         ) : null}
 
-        {/* Kategori Section (Non-Transfer) */}
         {needsCategory && (
           <div className="pt-1 space-y-2.5">
             <Field label="Kategori" htmlFor="new-category">
@@ -606,7 +589,6 @@ export default function TransactionForm({
               />
             </Field>
 
-            {/* Quick Category Chips with Icons */}
             {recentCategoryChips.length > 0 && (
               <div className="pt-1">
                 <p className="text-xs font-medium mb-1.5" style={{ color: "var(--lk-text-faint)" }}>
@@ -639,7 +621,6 @@ export default function TransactionForm({
           </div>
         )}
 
-        {/* Catatan / Keterangan */}
         <div className="pt-2 border-t border-[var(--lk-border)]">
           {showNote ? (
             <Field
@@ -692,7 +673,6 @@ export default function TransactionForm({
         </div>
       </div>
 
-      {/* ── SUBMIT ACTION BUTTON ── */}
       <div className="pt-1">
         <SubmitButton
           className="w-full rounded-lg py-3 px-4 text-sm font-medium bg-[var(--lk-primary)] text-[var(--lk-primary-ink)] transition-colors duration-150 hover:bg-[var(--lk-primary-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lk-focus)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:bg-[color:var(--lk-surface-raised)] disabled:text-[color:var(--lk-text-faint)]"

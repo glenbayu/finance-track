@@ -32,7 +32,10 @@ function buildFallbackRates() {
 async function fetchRatesFromProvider() {
   const symbols = ["IDR", "USD", "JPY", "EUR", "SGD", "AUD", "MYR"].join(",");
   const url = `${API_ENDPOINT}?base=EUR&symbols=${symbols}`;
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch rates: ${response.status}`);
@@ -55,9 +58,7 @@ async function fetchRatesFromProvider() {
     }
 
     if (currency === "EUR") {
-      // Cross-rate formula:
-      // provider gives 1 EUR = X IDR, and 1 EUR = 1 EUR.
-      // so 1 IDR in EUR = 1 / X.
+      // Provider returns rates relative to 1 EUR, so 1 IDR = 1 / idrPerEUR.
       nextRates[currency] = 1 / idrPerEUR;
       return;
     }
@@ -68,10 +69,7 @@ async function fetchRatesFromProvider() {
       return;
     }
 
-    // Cross-rate formula:
-    // provider gives 1 EUR = targetPerEUR (target currency)
-    // and 1 EUR = idrPerEUR (IDR).
-    // therefore 1 IDR = targetPerEUR / idrPerEUR target currency.
+    // Cross-rate via EUR base: 1 IDR = targetPerEUR / idrPerEUR.
     nextRates[currency] = targetPerEUR / idrPerEUR;
   });
 

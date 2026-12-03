@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,6 +17,11 @@ export const getOptionalUser = cache(async () => {
 });
 
 export async function requireUser() {
+  const requestHeaders = await headers();
+  if (requestHeaders.get("x-session-expired") === "1") {
+    redirect("/login?error=session_expired");
+  }
+
   const { supabase, user } = await getOptionalUser();
 
   if (!user) {

@@ -6,26 +6,86 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#193f2d",
-  "background_color": "#0b1e15",
+  "theme_color": "#114232",
+  "background_color": "#0b281e",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192.png?v=2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "192x192 512x512 any",
-      "type": "image/svg+xml",
+      "src": "/icon-maskable-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catat Pengeluaran",
+      "short_name": "Pengeluaran",
+      "description": "Catat pengeluaran baru dengan cepat",
+      "url": "/transactions/new?type=expense",
+      "icons": [
+        {
+          "src": "/icon-192.png?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Catat Pemasukan",
+      "short_name": "Pemasukan",
+      "description": "Catat pemasukan atau gaji baru",
+      "url": "/transactions/new?type=income",
+      "icons": [
+        {
+          "src": "/icon-192.png?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Transfer Dompet",
+      "short_name": "Transfer",
+      "description": "Pindahkan saldo antar dompet atau rekening",
+      "url": "/transactions/new?type=transfer",
+      "icons": [
+        {
+          "src": "/icon-192.png?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Laporan Bulanan",
+      "short_name": "Laporan",
+      "description": "Lihat ringkasan dan analisis arus kas",
+      "url": "/reports",
+      "icons": [
+        {
+          "src": "/icon-192.png?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

@@ -1,5 +1,3 @@
-import type { CurrencyCode } from "@/lib/utils/currency";
-
 export type QuickAddTemplateType = "income" | "expense";
 
 export function isCompatibleQuickAddCategory(
@@ -103,7 +101,7 @@ export function normalizeTemplateAmount(value: unknown) {
   return parsed > 0 ? parsed : null;
 }
 
-export function normalizeTemplateSortOrder(value: unknown) {
+function normalizeTemplateSortOrder(value: unknown) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return 0;
   return Math.max(0, Math.floor(parsed));
@@ -159,9 +157,4 @@ export function byTemplateSort(
 
 export function formatTemplateTypeLabel(type: QuickAddTemplateType) {
   return type === "income" ? "Pemasukan" : "Pengeluaran";
-}
-
-export function idrHelperText(currency: CurrencyCode) {
-  if (currency === "IDR") return "Nominal disimpan dalam Rupiah (IDR).";
-  return "Nominal tetap disimpan dalam Rupiah (IDR), tampilan bisa dikonversi.";
 }

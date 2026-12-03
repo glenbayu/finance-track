@@ -10,10 +10,23 @@ import {
 import { useMaskedAmounts } from "@/components/ui/masked-amount";
 import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { summarizeCategories } from "@/lib/ui/presentation";
 import ChartBox from "@/components/ui/chart-box";
+
+function subscribeNoop() {
+  return () => {};
+}
+
+function getIsMobileClient() {
+  if (typeof navigator === "undefined") return false;
+  return /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+function getIsMobileServer() {
+  return false;
+}
 type ExpenseChartItem = {
   name: string;
   value: number;
@@ -23,7 +36,6 @@ type ExpenseChartProps = {
   data: ExpenseChartItem[];
 };
 
-// Ledger palette — the one multi-hue moment in the app
 const SLICE_COLORS = [
   "var(--lk-chart-1)",
   "var(--lk-chart-2)",
@@ -85,12 +97,12 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
   const isHidden = masked?.isHidden ?? false;
   const { formatFromIDR } = useDisplayCurrency();
 
-  const isAndroid = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    return /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-  }, []);
+  const isAndroid = useSyncExternalStore(
+    subscribeNoop,
+    getIsMobileClient,
+    getIsMobileServer,
+  );
 
-  // Limit to max 6 categories
   const limitedData = useMemo(() => summarizeCategories(data, MAX_CATEGORIES), [data]);
   const totalExpense = useMemo(() => data.reduce((sum, item) => sum + item.value, 0), [data]);
   const breakdown = useMemo(() => limitedData.map((item, index) => ({
@@ -114,9 +126,7 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
     <InteractiveDotPanel className="section-card h-full overflow-hidden">
       <h2 className="text-base font-medium">Pengeluaran per kategori</h2>
 
-      {/* ── MOBILE layout: chart on top, total below chart, then list ── */}
       <div className="mt-4 flex flex-col sm:hidden">
-        {/* Donut chart – no centre label on mobile, label is rendered below */}
         <ChartBox
           className="relative mx-auto h-[180px] w-[180px]"
           fallback={<div className="h-[180px] w-[180px] rounded-full animate-pulse" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}
@@ -156,7 +166,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
           </ResponsiveContainer>
         </ChartBox>
 
-        {/* Total expense label – below chart on mobile */}
         <div className="mt-3 text-center">
           <p className="text-xs" style={{ color: "var(--lk-text-faint)" }}>Total pengeluaran</p>
           <p className="mt-0.5 text-base figure" style={{ color: "var(--lk-text)" }}>
@@ -164,7 +173,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
           </p>
         </div>
 
-        {/* Category breakdown list – scrollable, max 6 */}
         <div className="mt-4 max-h-[320px] space-y-2 overflow-y-auto sm:hidden scroll-optimized pr-0.5">
           {breakdown.map((item) => (
             <div key={item.name} className="soft-inset p-2.5">
@@ -201,7 +209,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
         ) : null}
       </div>
 
-      {/* ── DESKTOP layout: chart left, list right (original) ── */}
       <div className="mt-4 hidden sm:flex flex-col items-center gap-5">
         <div className="shrink-0 w-[212px]">
           <div className="relative mx-auto h-[212px] w-[212px]">
@@ -244,7 +251,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
               </ResponsiveContainer>
             </ChartBox>
 
-            {/* Centre label – generously spaced inside 62% inner ring */}
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
               <div className="text-center leading-tight px-3 max-w-[122px]">
                 <p className="text-[13px] figure truncate" style={{ color: "var(--lk-text)" }}>
@@ -258,7 +264,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
           </div>
         </div>
 
-        {/* Legend / Breakdown - fills remaining space, max 6 with scroll */}
         <div className="w-full min-w-0">
           <div className="w-full space-y-1.5 max-h-[340px] overflow-y-auto pr-0.5 scroll-optimized">
             {breakdown.map((item) => (

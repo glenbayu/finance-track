@@ -60,10 +60,10 @@ async function UserProfileSection() {
   );
 }
 
-export default function DesktopSidebar() {
+export default function DesktopSidebar({ recurringDueCount = 0 }: { recurringDueCount?: number }) {
   return (
     <aside className="hidden md:flex md:flex-col app-sidebar glass-panel">
-      {/* Brand Header Row — matches top bar height (--lk-header-h = 72px) */}
+      {/* Matches sticky top bar height (--lk-header-h = 72px). */}
       <div
         className="box-border flex h-[var(--lk-header-h)] items-center justify-center lg:justify-start px-3 lg:px-5"
         style={{ borderBottom: "1px solid var(--lk-border)" }}
@@ -91,14 +91,12 @@ export default function DesktopSidebar() {
         </Link>
       </div>
 
-      {/* Main Nav */}
       <nav aria-label="Navigasi utama" className="px-3 py-3 flex-1 overflow-y-auto">
         <Suspense fallback={<div className="h-44 animate-pulse rounded-md m-1" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
-          <DesktopSidebarLinks section="main" />
+          <DesktopSidebarLinks section="main" recurringDueCount={recurringDueCount} />
         </Suspense>
       </nav>
 
-      {/* Bottom area */}
       <div className="px-3 pb-3 pt-2 flex flex-col gap-0.5" style={{ borderTop: "1px solid var(--lk-border)" }}>
         <Suspense fallback={<div className="h-10 animate-pulse rounded-md mx-3" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
           <DesktopSidebarLinks section="bottom" />
@@ -106,7 +104,6 @@ export default function DesktopSidebar() {
         <ThemeToggleButton className="app-shell-nav-link" showLabel variant="pill" />
         <LogoutButton className="app-shell-nav-link" labelClassName="sidebar-nav-label" />
 
-        {/* User Profile */}
         <div className="mt-2 pt-2" style={{ borderTop: "1px solid var(--lk-border)" }}>
           <Suspense
             fallback={

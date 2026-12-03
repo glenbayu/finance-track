@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import PwaInstallCard from "@/components/pwa/pwa-install-card";
 import AppearanceCard from "@/components/settings/appearance-card";
 import PreferencesCard from "@/components/settings/preferences-card";
@@ -10,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Repeat,
-  Settings,
   ShieldCheck,
   Zap,
   Tags,
@@ -50,7 +50,7 @@ export default async function SettingsPage() {
     {
       href: "/wallets",
       label: "Dompet dan rekening",
-      desc: "Kelola dompet, rollover, dan biaya admin",
+      desc: "Kelola daftar rekening, dompet, dan saldo tertahan",
       icon: Wallet,
       badgeBg: "bg-[var(--lk-primary-dim)] text-[var(--lk-primary)]",
     },
@@ -67,14 +67,13 @@ export default async function SettingsPage() {
     <AppShell
       className="bg-[var(--lk-bg)]"
       activeNav="settings"
-      maxWidth="5xl"
+      maxWidth="6xl"
       eyebrow="Profil & Preferensi"
-      heroIcon={<Settings size={19}  />}
+      heroIcon={<PageHeaderIcon variant="settings" />}
       title="Profil dan pengaturan"
       description="Kelola profil akun, privasi saldo, mata uang, template cepat, dan sinkronisasi data."
     >
       <div className="space-y-5 pb-6">
-        {/* Back link on mobile only (desktop/tablet use sidebar) */}
         <div className="md:hidden">
           <Link
             href="/more"
@@ -86,7 +85,6 @@ export default async function SettingsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-          {/* Left Column: Account Profile & Quick Shortcuts */}
           <div className="space-y-5 lg:col-span-5">
             <section>
               <p
@@ -99,8 +97,11 @@ export default async function SettingsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full border border-white/25 text-lg font-bold text-white"
-                      style={{ background: "rgba(255, 255, 255, 0.16)" }}
+                      className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full border text-lg font-bold text-white"
+                      style={{
+                        backgroundColor: "var(--lk-hero-pill-bg)",
+                        borderColor: "var(--lk-hero-pill-border)",
+                      }}
                     >
                       {initial}
                     </div>
@@ -127,7 +128,11 @@ export default async function SettingsPage() {
                 >
                   <span
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{ backgroundColor: "rgba(142, 248, 190, 0.16)", color: "var(--lk-hero-accent)" }}
+                    style={{
+                      backgroundColor: "var(--lk-hero-pill-bg)",
+                      border: "1px solid var(--lk-hero-pill-border)",
+                      color: "var(--lk-hero-accent)",
+                    }}
                   >
                     <ShieldCheck size={13} />
                     {user.email_confirmed_at ? "Email terverifikasi" : "Akun aktif"}
@@ -145,7 +150,7 @@ export default async function SettingsPage() {
               </div>
             </section>
 
-            <section>
+            <section className="hidden md:block">
               <p
                 className="mb-1.5 pl-1 text-xs font-medium"
                 style={{ color: "var(--lk-text-faint)" }}
@@ -187,7 +192,6 @@ export default async function SettingsPage() {
             </section>
           </div>
 
-          {/* Right Column: Preferences & Data Sync */}
           <div className="space-y-5 lg:col-span-7">
             <section>
               <p
@@ -234,7 +238,7 @@ export default async function SettingsPage() {
               </div>
             </section>
 
-            <div className="pt-0.5">
+            <div className="hidden pt-0.5 md:block">
               <PwaInstallCard />
             </div>
           </div>

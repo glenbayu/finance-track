@@ -10,9 +10,12 @@ import DueRecurringStrip, { type DueRecurringItem } from "@/components/dashboard
 import DashboardShortcuts from "@/components/dashboard/dashboard-shortcuts";
 import { buildDashboardBudgetSummary } from "@/lib/budgets/summary";
 import { addDaysYmd } from "@/lib/recurring/schedule";
+import { syncDueAutoRecurring } from "@/lib/recurring/sync-server";
 import { applyRecurringNow, skipRecurringCycle } from "@/app/(app)/recurring/actions";
 import AppShell from "@/components/layout/app-shell";
+import CommandPaletteTrigger from "@/components/layout/command-palette-trigger";
 import BrandLogo from "@/components/ui/brand-logo";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 import ThemeToggleButton from "@/components/ui/theme-toggle-button";
 import InteractiveDotPanel from "@/components/ui/interactive-dot-panel";
 import { MaskedAmountProvider, MaskedAmountToggleButton } from "@/components/ui/masked-amount";
@@ -31,11 +34,9 @@ import {
   ArrowUpRight,
   Bell,
   ChevronRight,
-  Home as HomeIcon,
   LayoutDashboard,
   Plus,
   Repeat,
-  Search,
   Settings,
   TrendingUp,
   Wallet,
@@ -59,6 +60,8 @@ export default async function Home({ searchParams }: HomeProps) {
     : currentMonth;
   const today = getCurrentDate();
   const dueWindowEnd = addDaysYmd(today, 3);
+
+  await syncDueAutoRecurring(supabase, today);
 
   const { start, end } = getMonthRange(selectedMonth);
   const previousMonth = getPreviousMonth(selectedMonth);
@@ -147,7 +150,7 @@ export default async function Home({ searchParams }: HomeProps) {
       .lt("transaction_date", end),
     supabase
       .from("wallets")
-      .select("id, name, type, is_rollover_enabled")
+      .select("id, name, type, created_at")
       .eq("user_id", user.id)
       .order("name", { ascending: true }),
     supabase
@@ -192,6 +195,7 @@ export default async function Home({ searchParams }: HomeProps) {
         type,
         amount,
         next_due_date,
+        auto_apply,
         categories (
           name
         ),
@@ -203,7 +207,7 @@ export default async function Home({ searchParams }: HomeProps) {
       .eq("is_active", true)
       .lte("next_due_date", dueWindowEnd)
       .order("next_due_date", { ascending: true })
-      .limit(5),
+      .limit(10),
     getMonthlyWalletBalanceMap(supabase, user.id, start, end),
   ]);
 
@@ -216,22 +220,66 @@ export default async function Home({ searchParams }: HomeProps) {
   const { data: previousExpenses, error: previousError } = previousExpensesResult;
   const { data: historyTransactions, error: historyError } = historyResult;
   const { data: monthlyBudgets } = budgetsResult;
+
+  type RawDueRecurringRow = {
+    id: string;
+    name: string;
+    type: string;
+    amount: number | string;
+    next_due_date: string;
+    auto_apply?: boolean | null;
+    categories: { name: string } | { name: string }[] | null;
+    wallets: { name: string } | { name: string }[] | null;
+  };
+  let dueRecurringRows: RawDueRecurringRow[] = (dueRecurringResult.data ?? []) as unknown as RawDueRecurringRow[];
+  let dueRecurringError = dueRecurringResult.error;
+  if (
+    dueRecurringError &&
+    (dueRecurringError.code === "42703" || dueRecurringError.message.includes("auto_apply"))
+  ) {
+    const legacyDueResult = await supabase
+      .from("recurring_transactions")
+      .select(`
+        id,
+        name,
+        type,
+        amount,
+        next_due_date,
+        categories (
+          name
+        ),
+        wallets (
+          name
+        )
+      `)
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .lte("next_due_date", dueWindowEnd)
+      .order("next_due_date", { ascending: true })
+      .limit(5);
+    dueRecurringRows = (legacyDueResult.data ?? []) as unknown as RawDueRecurringRow[];
+    dueRecurringError = legacyDueResult.error;
+  }
+
   // Gracefully degrade pre-migration if recurring_transactions table doesn't exist yet
   const dueRecurringItems: DueRecurringItem[] =
-    !dueRecurringResult.error && dueRecurringResult.data
-      ? dueRecurringResult.data.map((row) => {
-          const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          const wal = Array.isArray(row.wallets) ? row.wallets[0] : row.wallets;
-          return {
-            id: row.id,
-            name: row.name,
-            type: row.type === "income" ? "income" : "expense",
-            amount: Number(row.amount),
-            categoryName: cat?.name ?? null,
-            walletName: wal?.name ?? "Dompet",
-            next_due_date: row.next_due_date,
-          };
-        })
+    !dueRecurringError
+      ? dueRecurringRows
+          .filter((row) => !row.auto_apply)
+          .slice(0, 5)
+          .map((row) => {
+            const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+            const wal = Array.isArray(row.wallets) ? row.wallets[0] : row.wallets;
+            return {
+              id: row.id,
+              name: row.name,
+              type: row.type === "income" ? "income" : "expense",
+              amount: Number(row.amount),
+              categoryName: cat?.name ?? null,
+              walletName: wal?.name ?? "Dompet",
+              next_due_date: row.next_due_date,
+            };
+          })
       : [];
   let walletBalanceMap = initialWalletBalanceMap;
 
@@ -239,18 +287,15 @@ export default async function Home({ searchParams }: HomeProps) {
     throw new Error("Ringkasan belum dapat dimuat. Coba lagi; saldo tidak ditampilkan sampai data lengkap.");
   }
 
-  // Only run rollover RPC on current month if a rollover-enabled wallet has not been synced yet
+  // Only run rollover RPC on current month if any pre-existing wallet has not been rolled over yet.
   if (selectedMonth === currentMonth) {
-    const hasRolloverWallet = (wallets ?? []).some((w) => w.is_rollover_enabled);
-    const hasRolloverOrAdminMarker =
-      (allTransactions ?? []).some((tx) => isRolloverTransaction(tx.note)) ||
-      (historyTransactions ?? []).some(
-        (tx) =>
-          tx.transaction_date?.startsWith(previousMonth) &&
-          tx.note === "Biaya Admin Rekening",
-      );
+    const currentMonthStartIso = `${currentMonth}-01T00:00:00+07:00`;
+    const hasExistingWalletBeforeThisMonth = (wallets ?? []).some(
+      (w) => w.created_at < currentMonthStartIso,
+    );
+    const hasRolloverMarker = (allTransactions ?? []).some((tx) => isRolloverTransaction(tx.note));
 
-    if (hasRolloverWallet && !hasRolloverOrAdminMarker) {
+    if (hasExistingWalletBeforeThisMonth && !hasRolloverMarker) {
       await forceRecalculateRollovers(supabase, user.id);
       const [refreshedBalanceMap, refreshedAllTx, refreshedRecentTx] = await Promise.all([
         getMonthlyWalletBalanceMap(supabase, user.id, start, end),
@@ -509,19 +554,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
   const heroBalanceCard = (
     <div className="lk-hero-balance flex h-full flex-col justify-between">
-      {/* Subtle ambient glow accents */}
-      <div
-        className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full opacity-25 blur-2xl"
-        style={{ background: "radial-gradient(circle, #6ee7b7 0%, transparent 70%)" }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full opacity-20 blur-2xl"
-        style={{ background: "radial-gradient(circle, #064e3b 0%, transparent 70%)" }}
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10">
+      <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-[13px] font-medium truncate" style={{ color: "var(--lk-hero-muted)" }}>
@@ -530,13 +563,14 @@ export default async function Home({ searchParams }: HomeProps) {
             <span
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs"
               style={{
-                backgroundColor: totalWalletBalance >= 0 ? "rgba(142, 248, 190, 0.14)" : "rgba(239, 91, 97, 0.20)",
-                color: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "#fecaca",
+                backgroundColor: totalWalletBalance >= 0 ? "var(--lk-hero-pill-bg)" : "var(--lk-expense-bg)",
+                border: "1px solid var(--lk-hero-pill-border)",
+                color: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)",
               }}
             >
               <span
                 className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "#f87171" }}
+                style={{ backgroundColor: totalWalletBalance >= 0 ? "var(--lk-hero-accent)" : "var(--lk-hero-negative)" }}
               />
               {totalWalletBalance >= 0 ? "Positif" : "Defisit"}
             </span>
@@ -559,7 +593,6 @@ export default async function Home({ searchParams }: HomeProps) {
           </div>
         </div>
 
-        {/* Tablet & Desktop inline action pills inside Hero Card */}
         <div className="mt-4 hidden md:flex flex-wrap items-center gap-2">
           <Link
             href="/transactions/new?type=transfer"
@@ -593,13 +626,13 @@ export default async function Home({ searchParams }: HomeProps) {
               aria-hidden="true"
             >
               {cashPct > 0 ? (
-                <div className="h-full rounded-full" style={{ width: `${cashPct}%`, backgroundColor: "#6ee7b7" }} />
+                <div className="h-full rounded-full" style={{ width: `${cashPct}%`, backgroundColor: "var(--lk-hero-positive)" }} />
               ) : null}
               {bankPct > 0 ? (
-                <div className="h-full rounded-full" style={{ width: `${bankPct}%`, backgroundColor: "#93c5fd" }} />
+                <div className="h-full rounded-full" style={{ width: `${bankPct}%`, backgroundColor: "var(--lk-transfer)" }} />
               ) : null}
               {receivablePct > 0 ? (
-                <div className="h-full rounded-full" style={{ width: `${receivablePct}%`, backgroundColor: "#fcd34d" }} />
+                <div className="h-full rounded-full" style={{ width: `${receivablePct}%`, backgroundColor: "var(--lk-hero-warn)" }} />
               ) : null}
             </div>
           </div>
@@ -613,7 +646,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
               Tunai
             </dt>
-            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.cash < 0 ? "#fecaca" : "#ffffff" }}>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.cash < 0 ? "var(--lk-hero-negative)" : "var(--lk-hero-ink)" }}>
               <MaskedCurrencyAmount amountIDR={walletBalances.cash} showToggle={false} />
             </dd>
           </div>
@@ -621,7 +654,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
               Bank &amp; E-Wallet
             </dt>
-            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.bank < 0 ? "#fecaca" : "#ffffff" }}>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.bank < 0 ? "var(--lk-hero-negative)" : "var(--lk-hero-ink)" }}>
               <MaskedCurrencyAmount amountIDR={walletBalances.bank} showToggle={false} />
             </dd>
           </div>
@@ -629,7 +662,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <dt className="text-[10.5px] sm:text-[11px] uppercase tracking-wider truncate" style={{ color: "var(--lk-hero-muted)" }}>
               Tertahan
             </dt>
-            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.receivable < 0 ? "#fecaca" : "rgba(255,255,255,0.86)" }}>
+            <dd className="mt-0.5 text-[11.5px] sm:text-[13px] font-semibold figure whitespace-nowrap truncate" style={{ color: walletBalances.receivable < 0 ? "var(--lk-hero-negative)" : "var(--lk-hero-muted)" }}>
               <MaskedCurrencyAmount amountIDR={walletBalances.receivable} showToggle={false} />
             </dd>
           </div>
@@ -870,29 +903,22 @@ export default async function Home({ searchParams }: HomeProps) {
       eyebrow="Ringkasan bulanan"
       heroIcon={
         <>
-          <HomeIcon size={18} className="hidden md:block" />
-          <BrandLogo size={20} withBackground={false} className="md:hidden" />
+          <span className="hidden md:inline-flex">
+            <PageHeaderIcon variant="dashboard" size={38} />
+          </span>
+          <span className="inline-flex md:hidden">
+            <BrandLogo size={36} />
+          </span>
         </>
       }
       title={`${greeting}, ${firstName}`}
+      mobileEyebrow={greeting}
+      mobileTitle={firstName}
       description={`Pantau arus kas · ${selectedMonthLabel}`}
       headerActionsClassName="md:flex-nowrap"
       headerActions={
         <>
-          <Link
-            href={`/transactions?month=${selectedMonth}`}
-            className="hidden xl:inline-flex h-9 items-center gap-2 rounded-full border border-[var(--lk-border)] bg-[var(--lk-bg)] px-3.5 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
-            title="Cari di daftar transaksi (pintasan: /)"
-          >
-            <Search size={14} />
-            <span>Cari transaksi…</span>
-            <kbd
-              className="rounded px-1.5 py-0.5 text-[10px] font-mono"
-              style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}
-            >
-              /
-            </kbd>
-          </Link>
+          <CommandPaletteTrigger />
           <Suspense fallback={<div className="h-9 w-[162px] animate-pulse rounded-xl" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
             <MonthFilter
               selectedMonth={selectedMonth}
@@ -980,12 +1006,10 @@ export default async function Home({ searchParams }: HomeProps) {
           skipAction={skipRecurringCycle}
         />
 
-        {/* Mobile & Tablet Layout (< lg) */}
         <div className="lg:hidden space-y-4">
           <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [&>*]:w-full">
             {heroBalanceCard}
 
-            {/* Mobile 4-Action Quick Strip (< md only) — directly outside hero card per Stitch V2 */}
             <div className="grid grid-cols-4 gap-2.5 md:hidden" aria-label="Pintasan aksi cepat">
               <Link
                 href="/transactions/new"
@@ -1092,9 +1116,7 @@ export default async function Home({ searchParams }: HomeProps) {
           </section>
         </div>
 
-        {/* Desktop 12-Column Bento Grid Layout (>= lg) */}
         <div className="hidden lg:flex lg:flex-col gap-5 mt-0">
-          {/* Row 1: Hero Wallet (5) + Arus Kas (4) + Tambah Cepat (3) */}
           <div className="grid grid-cols-12 gap-4 items-stretch">
             <div className="col-span-5 min-w-0">{heroBalanceCard}</div>
             <div className="col-span-4 min-w-0">{cashflowCard}</div>
@@ -1109,7 +1131,6 @@ export default async function Home({ searchParams }: HomeProps) {
             </div>
           </div>
 
-          {/* Row 2: Analytics Bento Row */}
           <div className="grid grid-cols-12 gap-4 items-stretch">
             <div className="col-span-6 xl:col-span-4 min-w-0">
               <ExpenseChart data={expenseChartData} />
@@ -1126,7 +1147,6 @@ export default async function Home({ searchParams }: HomeProps) {
             </div>
           </div>
 
-          {/* Row 3: Transaksi Terbaru + Tren (8 cols) | Riwayat Bulanan (4 cols) */}
           <div className="grid grid-cols-12 gap-4 items-start">
             <div className="col-span-8 flex flex-col gap-4 min-w-0">
               {recentTransactionsCard}

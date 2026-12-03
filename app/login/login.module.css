@@ -1,7 +1,0 @@
-/* Login form input focus — clean border highlight, no box outline. */
-.form input:focus,
-.form input:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-  border-color: var(--lk-primary);
-}

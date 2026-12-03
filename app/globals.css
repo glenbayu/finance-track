@@ -17,11 +17,7 @@ html {
   text-size-adjust: 100%;
 }
 
-/* ══════════════════════════════════════════════
-   iOS SAFARI PERFORMANCE & MOBILE OPTIMIZATIONS
-   ══════════════════════════════════════════════ */
-
-/* Prevent iOS Safari from auto-zooming on focus when font-size < 16px */
+/* Prevent iOS Safari from auto-zooming on focus when font-size < 16px. */
 @media screen and (max-width: 768px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.amount-hero-input),
   select,
@@ -40,13 +36,13 @@ html {
   }
 }
 
-/* G9: chart ticks use tabular figures */
+/* Chart ticks use tabular figures. */
 .recharts-cartesian-axis-tick text,
 .recharts-cartesian-axis-tick-value {
   font-variant-numeric: tabular-nums;
 }
 
-/* G8: quiet disclosure rows — marker hidden, muted label, rotating chevron */
+/* Quiet disclosure rows with native marker hidden and rotating chevron. */
 .lk-disclosure > summary {
   list-style: none;
   display: flex;
@@ -91,12 +87,7 @@ html {
   }
 }
 
-/* ══════════════════════════════════════════════
-   FINANCE JOURNAL — Ledger Design System
-   Warm paper, ink, ruled columns of figures.
-   ══════════════════════════════════════════════ */
 :root {
-  /* Forest Ledger canvas & elevated surfaces */
   --lk-bg:              #f6f7f4;
   --lk-sidebar:         #ffffff;
   --lk-surface:         #ffffff;
@@ -105,7 +96,6 @@ html {
   --lk-border:          rgba(17, 66, 50, 0.09);
   --lk-border-strong:   rgba(17, 66, 50, 0.16);
 
-  /* Forest Emerald primary accent */
   --lk-primary:         #145339;
   --lk-primary-hover:   #0f422d;
   --lk-primary-light:   #1d6b48;
@@ -113,31 +103,38 @@ html {
   --lk-primary-ink:     #ffffff;
   --lk-focus:           #1d6b48;
 
-  /* Hero Forest Emerald Gradient Surface (Balance Card) */
-  --lk-hero-bg:         linear-gradient(135deg, #0b2f23 0%, #114232 46%, #1d6b48 100%);
-  --lk-hero-border:     rgba(255, 255, 255, 0.12);
+  --lk-hero-bg:         linear-gradient(145deg, #154e3b 0%, #114232 48%, #082017 100%);
+  --lk-hero-border:     rgba(255, 255, 255, 0.14);
   --lk-hero-ink:        #ffffff;
-  --lk-hero-muted:      rgba(220, 245, 232, 0.82);
+  --lk-hero-muted:      rgba(220, 245, 232, 0.84);
   --lk-hero-accent:     #8ef8be;
-  --lk-hero-glass:      rgba(7, 26, 19, 0.34);
+  --lk-hero-glass:      rgba(7, 26, 19, 0.36);
+  --lk-hero-dot:        rgba(167, 243, 208, 0.16);
+  --lk-hero-pill-bg:    rgba(255, 255, 255, 0.10);
+  --lk-hero-pill-border:rgba(255, 255, 255, 0.16);
+  --lk-hero-positive:   #6ee7b7;
+  --lk-hero-negative:   #fecaca;
+  --lk-hero-warn:       #fde68a;
+  --lk-canvas-dot:      rgba(17, 66, 50, 0.11);
+  --lk-auth-showcase-bg:   linear-gradient(155deg, #eef5f1 0%, #e4efe8 100%);
+  --lk-auth-showcase-card: #ffffff;
 
-  /* Ink text */
   --lk-text:            #161b18;
   --lk-text-muted:      #4d5751;
   --lk-text-faint:      #6c7670;
 
-  /* Semantic financial colors */
   --lk-income:          #15803d;
   --lk-income-bg:       rgba(21, 128, 61, 0.10);
   --lk-expense:         #dc2626;
   --lk-expense-bg:      rgba(220, 38, 38, 0.08);
   --lk-amber:           #b45309;
   --lk-amber-bg:        rgba(217, 119, 6, 0.10);
+  --lk-transfer:        #2563eb;
+  --lk-transfer-bg:     rgba(37, 99, 235, 0.09);
   --lk-income-dim:      var(--lk-income-bg);
   --lk-expense-dim:     var(--lk-expense-bg);
   --lk-overlay:         rgba(15, 26, 21, 0.48);
 
-  /* Chart palette — balanced Forest Ledger tones */
   --lk-chart-1:         #145339;
   --lk-chart-2:         #1d6b48;
   --lk-chart-3:         #3b82a6;
@@ -145,22 +142,18 @@ html {
   --lk-chart-5:         #7a548e;
   --lk-chart-6:         #6c7a72;
 
-  /* Radius scale */
   --lk-radius-tag:      8px;
-  --lk-radius-control:  10px;
+  --lk-radius-control:  12px;
   --lk-radius-card:     16px;
   --lk-radius-panel:    20px;
 
-  /* Spacing */
   --lk-space-sm:        0.75rem;
   --lk-space-md:        1rem;
   --lk-space-lg:        1.5rem;
 
-  /* Motion */
   --lk-ease:            cubic-bezier(0.22, 1, 0.36, 1);
   --lk-header-h:        72px;
 
-  /* Legacy aliases */
   --background: var(--lk-bg);
   --foreground: var(--lk-text);
   --surface: var(--lk-surface);
@@ -198,13 +191,21 @@ html {
   --lk-primary-ink:     #091c13;
   --lk-focus:           #63d19c;
 
-  /* Hero Forest Emerald Gradient Surface (Dark Forest Ledger) */
-  --lk-hero-bg:         linear-gradient(135deg, #0b241b 0%, #103528 52%, #174b37 100%);
+  --lk-hero-bg:         linear-gradient(145deg, #0e2e22 0%, #103528 50%, #091d15 100%);
   --lk-hero-border:     rgba(95, 191, 138, 0.24);
   --lk-hero-ink:        #f2f7f4;
   --lk-hero-muted:      rgba(198, 229, 212, 0.80);
   --lk-hero-accent:     #63d19c;
   --lk-hero-glass:      rgba(6, 15, 11, 0.42);
+  --lk-hero-dot:        rgba(110, 231, 183, 0.13);
+  --lk-hero-pill-bg:    rgba(255, 255, 255, 0.10);
+  --lk-hero-pill-border:rgba(255, 255, 255, 0.16);
+  --lk-hero-positive:   #63d19c;
+  --lk-hero-negative:   #fca5a5;
+  --lk-hero-warn:       #fde68a;
+  --lk-canvas-dot:      rgba(110, 231, 183, 0.12);
+  --lk-auth-showcase-bg:   linear-gradient(155deg, #132820 0%, #0d1d17 100%);
+  --lk-auth-showcase-card: rgba(12, 27, 21, 0.88);
 
   --lk-text:            #edf0ed;
   --lk-text-muted:      #a2aba5;
@@ -218,6 +219,8 @@ html {
   --lk-expense-dim:     rgba(239, 91, 97, 0.14);
   --lk-amber:           #e5aa3e;
   --lk-amber-bg:        rgba(229, 170, 62, 0.14);
+  --lk-transfer:        #60a5fa;
+  --lk-transfer-bg:     rgba(96, 165, 250, 0.14);
   --lk-overlay:         rgba(0, 0, 0, 0.60);
 
   --lk-chart-1:         #4cc38a;
@@ -237,7 +240,6 @@ html {
   --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* ── Body — warm paper canvas ── */
 body {
   min-height: 100vh;
   min-height: 100svh;
@@ -261,7 +263,6 @@ h1, h2, h3, h4, h5, h6 {
   min-width: 0;
 }
 
-/* Amounts are set in ledger figures */
 .figure {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -269,7 +270,7 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0;
 }
 
-/* Accounting double underline — TOTAL figures only */
+/* Accounting double underline reserved for total figures only. */
 .ledger-total {
   display: inline-block;
   padding-bottom: 4px;
@@ -328,7 +329,7 @@ button, a, input, select, textarea, summary {
     appearance: none;
   }
 
-  /* Restore date picker icon on iOS — don't fully kill it */
+  /* Restore date picker icon on iOS instead of hiding native affordance. */
   input[type="date"] {
     -webkit-appearance: none;
     appearance: none;
@@ -340,19 +341,21 @@ button, a, input, select, textarea, summary {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html.theme-transition *,
-  html.theme-transition *::before,
-  html.theme-transition *::after {
-    transition-property: background-color, border-color, color;
-    transition-duration: 200ms;
-    transition-timing-function: ease;
-  }
+/* GPU-composited theme crossfade avoids per-frame DOM repaints. */
+html.theme-view-transition *,
+html.theme-view-transition *::before,
+html.theme-view-transition *::after {
+  transition: none !important;
 }
 
-/* ══════════════════════════════════════════════
-   BASE KEYFRAMES
-   ══════════════════════════════════════════════ */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-view-transition::view-transition-old(root),
+  html.theme-view-transition::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+  }
+}
 
 @keyframes fade-slide-up {
   from { opacity: 0; transform: translateY(8px); }
@@ -386,7 +389,6 @@ button, a, input, select, textarea, summary {
   animation: slide-up-drawer 320ms var(--lk-ease) both;
 }
 
-/* ── Top Route Progress Bar ── */
 @keyframes progress-bar-indeterminate {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
@@ -415,7 +417,6 @@ button, a, input, select, textarea, summary {
   animation: progress-bar-indeterminate 1.5s ease-in-out infinite;
 }
 
-/* ── Shimmer Loading Skeleton ── */
 @keyframes shimmer-slide {
   0%   { background-position: 150% 0; }
   100% { background-position: -150% 0; }
@@ -432,7 +433,6 @@ button, a, input, select, textarea, summary {
   animation: shimmer-slide 1.6s ease-in-out infinite;
 }
 
-/* ── Slide Fade In for List Items ── */
 @keyframes slide-fade-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -442,7 +442,6 @@ button, a, input, select, textarea, summary {
   animation: slide-fade-in 200ms var(--lk-ease) both;
 }
 
-/* ── Custom FormSelect dropdown panel animation ── */
 @keyframes form-select-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -459,20 +458,14 @@ button, a, input, select, textarea, summary {
   border-radius: 4px;
 }
 
-/* ── Filter Pending Overlay ── */
 .filter-pending {
   opacity: 0.55;
   pointer-events: none;
   transition: opacity 150ms ease;
 }
 
-/* ══════════════════════════════════════════════
-   COMPONENT STYLES
-   ══════════════════════════════════════════════ */
-
 @layer components {
 
-  /* ── Page Shell & Container ── */
   .page-shell {
     padding-inline: 0;
     min-height: 100vh;
@@ -484,14 +477,40 @@ button, a, input, select, textarea, summary {
     width: 100%;
   }
 
-  /* ── App Header — unified clean surface bar ── */
+  .app-shell-header-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 4px;
+    background: linear-gradient(
+      to bottom,
+      var(--lk-bg) 52%,
+      color-mix(in srgb, var(--lk-bg) 74%, transparent) 84%,
+      transparent 100%
+    );
+  }
+
+  .app-shell-header-bar {
+    border-radius: 22px;
+    border: 1px solid var(--lk-border);
+    background-color: color-mix(in srgb, var(--lk-surface) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 22px -8px rgba(17, 66, 50, 0.14), 0 2px 6px rgba(17, 66, 50, 0.05);
+  }
+
+  .dark .app-shell-header-bar {
+    border-color: var(--lk-border-strong);
+    box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.52);
+  }
+
   .app-hero {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 16px;
-    min-height: 62px;
+    padding: 9px 12px;
+    min-height: 58px;
     background-color: transparent;
     color: var(--lk-text);
   }
@@ -516,8 +535,8 @@ button, a, input, select, textarea, summary {
     height: 36px;
     flex-shrink: 0;
     border-radius: 10px;
-    background-color: var(--lk-primary-dim);
-    border: 1px solid color-mix(in srgb, var(--lk-primary) 16%, transparent);
+    background-color: transparent;
+    border: none;
     color: var(--lk-primary);
   }
 
@@ -606,9 +625,27 @@ button, a, input, select, textarea, summary {
   }
 
   @media (min-width: 768px) {
+    .app-shell-header-wrap {
+      padding: 0;
+      background: none;
+    }
+
+    .app-shell-header-bar {
+      border-radius: 0;
+      border: 0;
+      border-bottom: 1px solid var(--lk-border);
+      box-shadow: none;
+      background-color: color-mix(in srgb, var(--lk-surface) 94%, transparent);
+    }
+
+    .dark .app-shell-header-bar {
+      border-bottom-color: var(--lk-border);
+      box-shadow: none;
+    }
+
     .app-hero {
       padding: 0 24px;
-      /* -1px: the sticky wrapper draws the 1px bottom border, so header + border = --lk-header-h, aligned with the sidebar logo row */
+      /* Header height is 1px shorter so sticky bottom border totals --lk-header-h. */
       height: calc(var(--lk-header-h) - 1px);
       min-height: calc(var(--lk-header-h) - 1px);
     }
@@ -627,7 +664,6 @@ button, a, input, select, textarea, summary {
     }
   }
 
-  /* ── Forest Ledger Emerald Hero Balance Card ── */
   .lk-hero-balance {
     position: relative;
     overflow: hidden;
@@ -637,6 +673,30 @@ button, a, input, select, textarea, summary {
     color: var(--lk-hero-ink);
     box-shadow: 0 10px 28px -8px rgba(17, 66, 50, 0.28), 0 2px 6px rgba(17, 66, 50, 0.12);
     padding: 20px;
+  }
+
+  .lk-hero-balance::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(var(--lk-hero-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    z-index: 0;
+  }
+
+  .lk-hero-balance > :not(.absolute) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .lk-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lk-text-faint);
   }
 
   .dark .lk-hero-balance {
@@ -649,7 +709,6 @@ button, a, input, select, textarea, summary {
     }
   }
 
-  /* ── Ledger Panel Classes ── */
   .lk-panel {
     background-color: var(--lk-surface);
     border: 1px solid var(--lk-border);
@@ -743,7 +802,6 @@ button, a, input, select, textarea, summary {
     box-shadow: none;
   }
 
-  /* Legacy .hero-panel — slim header bar */
   .hero-panel {
     background-color: var(--lk-surface);
     border-bottom: 1px solid var(--lk-border);
@@ -751,7 +809,6 @@ button, a, input, select, textarea, summary {
     animation: fade-slide-up 320ms var(--lk-ease) both;
   }
 
-  /* Legacy .soft-inset — tonal inset group */
   .soft-inset {
     background-color: var(--lk-surface-raised);
     border: 1px solid var(--lk-border);
@@ -765,7 +822,6 @@ button, a, input, select, textarea, summary {
     }
   }
 
-  /* ── Buttons ── */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -865,7 +921,6 @@ button, a, input, select, textarea, summary {
     transform: scale(0.98);
   }
 
-  /* ── Inputs ── */
   .input-base {
     width: 100%;
     min-width: 0;
@@ -907,7 +962,6 @@ button, a, input, select, textarea, summary {
     min-height: 120px;
   }
 
-  /* ── Table ── */
   .table-shell {
     background-color: transparent;
     border: none;
@@ -924,7 +978,6 @@ button, a, input, select, textarea, summary {
     }
   }
 
-  /* Table overrides for journal pages */
   .journal-transactions .table-shell thead {
     background-color: var(--lk-surface-raised);
   }
@@ -942,7 +995,6 @@ button, a, input, select, textarea, summary {
     border-radius: var(--lk-radius-control);
   }
 
-  /* hero-panel for transaction/entry pages — slim */
   .transactions-page .hero-panel,
   .journal-entry .hero-panel,
   .journal-categories .hero-panel,
@@ -954,7 +1006,6 @@ button, a, input, select, textarea, summary {
     border-top: none;
   }
 
-  /* ── Chips ── */
   .chip-income,
   .chip-expense,
   .chip-neutral {
@@ -979,7 +1030,6 @@ button, a, input, select, textarea, summary {
     color: var(--lk-text-muted);
   }
 
-  /* ── Modal ── */
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1008,7 +1058,6 @@ button, a, input, select, textarea, summary {
     box-shadow: none;
   }
 
-  /* ── App Shell Page ── */
   .app-shell-page {
     padding-bottom: 0;
     overflow-x: clip;
@@ -1018,7 +1067,6 @@ button, a, input, select, textarea, summary {
     min-width: 0;
   }
 
-  /* ── Sidebar Nav Links (Desktop) ── */
   .app-shell-nav-link {
     display: flex;
     align-items: center;
@@ -1058,7 +1106,6 @@ button, a, input, select, textarea, summary {
     color: var(--lk-primary);
   }
 
-  /* ── Responsive Sidebar (Tablet Compact Icon Rail + Full Desktop Sidebar) ── */
   .app-sidebar {
     position: fixed;
     top: 0;
@@ -1092,7 +1139,6 @@ button, a, input, select, textarea, summary {
     }
   }
 
-  /* ── Journal page class variants ── */
   .journal-dashboard .stat-card p,
   .journal-dashboard .section-card p,
   .journal-dashboard .soft-inset p {
@@ -1104,7 +1150,6 @@ button, a, input, select, textarea, summary {
     border-width: 1px;
   }
 
-  /* ── Utility ── */
   .scroll-optimized {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
@@ -1115,12 +1160,12 @@ button, a, input, select, textarea, summary {
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-  /* ── Transaction table row hover (used in Server Component — no JS handlers) ── */
+  /* Pure CSS hover because transaction rows render in a Server Component. */
   .tx-row-hover:hover {
     background-color: var(--lk-surface-hover);
   }
 
-  /* ── Android optimization ── */
+  /* Disable backdrop blur on Android to prevent scroll jank on low-end GPUs. */
   .is-android {
     .hero-panel,
     .section-card,
@@ -1129,28 +1174,25 @@ button, a, input, select, textarea, summary {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
     }
+
+    .app-shell-header-bar {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background-color: var(--lk-surface);
+    }
   }
 
-  /* ── Table virtualization ── */
   .table-shell article.soft-inset {
     content-visibility: auto;
     contain-intrinsic-size: auto 120px;
   }
 }
 
-/* ── Smooth transitions ── */
-html,
-body,
-.section-card,
-.stat-card,
-.hero-panel,
 .input-base {
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  transition: border-color 150ms ease;
 }
 
-/* Focus ring — only show on keyboard navigation (hover: hover = non-touch devices)
-   On touch/iOS devices we suppress the aggressive box outline entirely
-   and rely on the input-base :focus border + shadow instead. */
+/* Show focus ring only on keyboard navigation; touch devices use input border highlight. */
 @media (hover: hover) {
   :is(button, a, summary, [tabindex]):focus-visible {
     outline: 3px solid var(--lk-focus) !important;
@@ -1239,7 +1281,7 @@ textarea { resize: vertical; }
 .transaction-entry :is(button, a) { min-height: 44px; }
 .transaction-entry button { white-space: nowrap; }
 .transaction-entry .category-chips button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-/* Amount hero input — never show outline box in any focus state */
+/* Amount hero input never shows an outline box in any focus state. */
 .amount-input,
 .amount-input:focus,
 .amount-input:focus-visible {
@@ -1262,7 +1304,6 @@ textarea { resize: vertical; }
   .settings-preference-row > :last-child { align-self: flex-start; }
 }
 
-/* ── More Page — iOS Settings Style ── */
 .more-menu-row:hover {
   background-color: var(--lk-surface-hover);
 }

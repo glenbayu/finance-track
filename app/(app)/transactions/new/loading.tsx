@@ -1,40 +1,28 @@
 import AppShell from "@/components/layout/app-shell";
+import PageHeaderIcon from "@/components/ui/page-header-icon";
 
 export default function Loading() {
   return (
     <AppShell
+      className="journal-entry"
       activeNav="add"
+      maxWidth="6xl"
+      eyebrow="Catat transaksi"
+      heroIcon={<PageHeaderIcon variant="add" />}
       title="Tambah transaksi"
-      description="Catat pemasukan atau pengeluaran baru"
+      description="Catat pemasukan, pengeluaran, atau transfer antar dompet dengan cepat."
     >
-      <div className="flex w-full flex-col gap-6 rounded-lg p-6 shadow-sm" style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border-strong)" }}>
-        
-        {/* Tabs Skeleton */}
-        <div className="flex w-full rounded-md p-1" style={{ backgroundColor: "var(--lk-bg)" }}>
-          <div className="h-9 w-1/3 animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-surface)" }} />
-          <div className="h-9 w-1/3 animate-pulse rounded-md bg-transparent" />
-          <div className="h-9 w-1/3 animate-pulse rounded-md bg-transparent" />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="h-12 rounded-2xl animate-shimmer" />
+          <div className="h-44 rounded-2xl animate-shimmer" />
+          <div className="h-64 rounded-2xl animate-shimmer" />
+          <div className="h-12 rounded-xl animate-shimmer" />
         </div>
-
-        {/* Input Skeletons */}
-        <div className="space-y-4 mt-2">
-          <div>
-            <div className="mb-2 h-4 w-20 animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-            <div className="h-11 w-full animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-          </div>
-          <div>
-            <div className="mb-2 h-4 w-24 animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-            <div className="h-11 w-full animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-          </div>
-          <div>
-            <div className="mb-2 h-4 w-32 animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-            <div className="h-24 w-full animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-          </div>
+        <div className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <div className="h-64 rounded-2xl animate-shimmer" />
+          <div className="h-48 rounded-2xl animate-shimmer" />
         </div>
-
-        {/* Button Skeleton */}
-        <div className="mt-4 h-12 w-full animate-pulse rounded-md" style={{ backgroundColor: "var(--lk-bg)" }} />
-        
       </div>
     </AppShell>
   );

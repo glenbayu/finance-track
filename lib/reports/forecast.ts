@@ -41,19 +41,14 @@ export function addMonths(month: string, step: number) {
   return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}`;
 }
 
-export function isCompleteMonth(month: string, referenceMonth = getCurrentMonth()) {
-  if (!isMonthValue(month)) return false;
-  return month < referenceMonth;
-}
-
-export function getForecastConfidence(monthCount: number): ForecastConfidence {
+function getForecastConfidence(monthCount: number): ForecastConfidence {
   if (monthCount < 2) return "insufficient";
   if (monthCount === 2) return "low";
   if (monthCount <= 5) return "medium-low";
   return "medium";
 }
 
-export function getCategoryForecastConfidence(activeMonthCount: number): ForecastConfidence {
+function getCategoryForecastConfidence(activeMonthCount: number): ForecastConfidence {
   if (activeMonthCount <= 1) return "low";
   if (activeMonthCount === 2) return "medium-low";
   return "medium";

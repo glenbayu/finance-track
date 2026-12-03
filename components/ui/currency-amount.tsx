@@ -1,6 +1,6 @@
 "use client";
 
-import { convertFromIDR, getCurrencySymbol } from "@/lib/utils/currency";
+import { convertFromIDR, formatCompactNumberID, getCurrencySymbol } from "@/lib/utils/currency";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 
 type CurrencyAmountProps = {
@@ -25,13 +25,7 @@ export default function CurrencyAmount({
 
   if (compact) {
     const converted = convertFromIDR(displayAmount, effectiveCurrency, rateFromIDR);
-    const compactNumber = new Intl.NumberFormat("id-ID", {
-      notation: "compact",
-      compactDisplay: "short",
-      maximumFractionDigits: 1,
-    })
-      .format(converted)
-      .replace(/\s+/g, "");
+    const compactNumber = formatCompactNumberID(converted);
     const symbol = getCurrencySymbol(effectiveCurrency);
 
     return (

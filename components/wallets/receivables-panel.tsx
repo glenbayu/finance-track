@@ -80,7 +80,6 @@ export default function ReceivablesPanel({
 }: ReceivablesPanelProps) {
   const [filterTab, setFilterTab] = useState<"open" | "settled">("open");
 
-  // Create modal state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [counterpartyName, setCounterpartyName] = useState("");
   const [amountDisplay, setAmountDisplay] = useState("");
@@ -93,7 +92,6 @@ export default function ReceivablesPanel({
   const [createError, setCreateError] = useState("");
   const [isCreating, startCreating] = useTransition();
 
-  // Settle modal state
   const [settlingItem, setSettlingItem] = useState<ReceivableItem | null>(null);
   const [destWalletId, setDestWalletId] = useState("");
   const [payAmountDisplay, setPayAmountDisplay] = useState("");
@@ -101,7 +99,6 @@ export default function ReceivablesPanel({
   const [settleError, setSettleError] = useState("");
   const [isSettling, startSettling] = useTransition();
 
-  // Delete confirmation state
   const [itemToDelete, setItemToDelete] = useState<ReceivableItem | null>(null);
   const [isDeleting, startDeleting] = useTransition();
 
@@ -289,7 +286,6 @@ export default function ReceivablesPanel({
         style={{ backgroundColor: "var(--lk-surface)", border: "1px solid var(--lk-border)" }}
         aria-labelledby="receivables-panel-title"
       >
-        {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3 min-w-0">
             <div className="min-w-0">
@@ -318,7 +314,6 @@ export default function ReceivablesPanel({
           </button>
         </div>
 
-        {/* Migration Notice */}
         {migrationRequired ? (
           <div
             className="mt-4 flex items-start gap-3 rounded-xl p-4 text-xs"
@@ -342,7 +337,6 @@ export default function ReceivablesPanel({
           </div>
         ) : (
           <>
-            {/* Summary Strip */}
             <div className="mt-4 grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--lk-border)" }}>
               <div className="py-3.5 sm:px-4 sm:first:pl-0 sm:py-0" style={{ borderColor: "var(--lk-border)" }}>
                 <span className="text-xs font-medium" style={{ color: "var(--lk-text-muted)" }}>
@@ -372,7 +366,6 @@ export default function ReceivablesPanel({
               </div>
             </div>
 
-            {/* Untracked balance gentle hint */}
             {summary.untrackedBalance > 0 && receivableWallets.length > 0 ? (
               <div
                 className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs"
@@ -399,7 +392,6 @@ export default function ReceivablesPanel({
               </div>
             ) : null}
 
-            {/* Filter Tabs */}
             <div className="mt-4 grid grid-cols-2 gap-0.5 rounded-lg p-0.5" style={{ background: "var(--lk-surface-raised)" }}>
               <button
                 type="button"
@@ -427,7 +419,6 @@ export default function ReceivablesPanel({
               </button>
             </div>
 
-            {/* List */}
             <div className="mt-3 space-y-2.5">
               {visibleItems.length === 0 ? (
                 <div
@@ -457,8 +448,7 @@ export default function ReceivablesPanel({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl p-3.5 transition-colors"
-                      style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
+                      className="rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] p-3.5 transition-colors hover:border-[var(--lk-border-strong)] hover:bg-[var(--lk-surface-raised)]/50"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0 flex-1 space-y-1">
@@ -550,11 +540,10 @@ export default function ReceivablesPanel({
                               <button
                                 type="button"
                                 onClick={() => openSettleModal(item)}
-                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90"
-                                style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
+                                className="group/pay inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--lk-primary)]/45 bg-[var(--lk-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--lk-primary)] shadow-xs transition-all duration-150 hover:border-[var(--lk-primary)] hover:bg-[var(--lk-primary)] hover:text-[var(--lk-primary-ink)] hover:shadow-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lk-focus)] focus-visible:ring-offset-1"
                               >
-                                <CheckCircle2 size={14} />
-                                Tandai Lunas
+                                <HandCoins size={14} className="shrink-0 transition-transform duration-150 group-hover/pay:-translate-y-[0.5px]" />
+                                Terima bayar
                               </button>
                             ) : null}
 
@@ -563,8 +552,7 @@ export default function ReceivablesPanel({
                               onClick={() => setItemToDelete(item)}
                               aria-label={`Hapus catatan piutang ${item.counterparty_name}`}
                               title="Hapus catatan"
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:opacity-80"
-                              style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
+                              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-surface)] text-[var(--lk-text-muted)] transition-colors hover:border-[var(--lk-expense)]/40 hover:bg-[var(--lk-expense-dim)] hover:text-[var(--lk-expense)] active:scale-[0.96]"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -580,7 +568,6 @@ export default function ReceivablesPanel({
         )}
       </section>
 
-      {/* Modal: Catat piutang Baru */}
       <Dialog
         isOpen={isCreateOpen}
         onClose={() => {
@@ -673,7 +660,6 @@ export default function ReceivablesPanel({
               </div>
             </div>
 
-            {/* Toggle transfer now */}
             <div
               className="rounded-xl p-3.5"
               style={{ backgroundColor: "var(--lk-bg)", border: "1px solid var(--lk-border)" }}
@@ -787,14 +773,13 @@ export default function ReceivablesPanel({
         )}
       </Dialog>
 
-      {/* Modal: Tandai Lunas / Cicilan */}
       <Dialog
         isOpen={Boolean(settlingItem)}
         onClose={() => {
           if (!isSettling) setSettlingItem(null);
         }}
         closeDisabled={isSettling}
-        title="Lunasi piutang"
+        title="Terima pembayaran piutang"
         description={
           settlingItem
             ? `Pengembalian dana dari ${settlingItem.counterparty_name}. Sisa piutang saat ini ${formatRupiah(settlingRemaining)}.`
@@ -850,6 +835,35 @@ export default function ReceivablesPanel({
                     required
                   />
                 </div>
+                {settlingRemaining > 0 ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: "Lunas penuh", value: settlingRemaining },
+                      ...(settlingRemaining >= 2
+                        ? [{ label: "50%", value: Math.floor(settlingRemaining / 2) }]
+                        : []),
+                      ...(settlingRemaining >= 4
+                        ? [{ label: "25%", value: Math.floor(settlingRemaining / 4) }]
+                        : []),
+                    ].map((preset) => {
+                      const isActive = parsedPayAmount === preset.value;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setPayAmountDisplay(formatRupiahDigits(String(preset.value)))}
+                          className={`min-h-[28px] cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            isActive
+                              ? "border-[var(--lk-primary)] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] font-semibold"
+                              : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text-muted)] hover:border-[var(--lk-border-strong)] hover:text-[var(--lk-text)]"
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
                   {isPartialPay
                     ? `Cicilan — sisa ${formatRupiah(settlingRemaining - parsedPayAmount)}`
@@ -898,7 +912,6 @@ export default function ReceivablesPanel({
         ) : null}
       </Dialog>
 
-      {/* Confirmation: Hapus Catatan Piutang */}
       <ConfirmationModal
         isOpen={Boolean(itemToDelete)}
         onClose={() => {

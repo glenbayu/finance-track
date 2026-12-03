@@ -76,7 +76,7 @@ export default function TopSpendingInsight({
   const isHidden = masked?.isHidden ?? false;
   const { formatFromIDR } = useDisplayCurrency();
   const panelClassName = data.length
-    ? "section-card h-full flex min-h-[30rem] flex-col md:min-h-[34rem] lg:min-h-0"
+    ? "section-card h-full flex flex-col"
     : "section-card h-full";
 
   return (
@@ -95,7 +95,7 @@ export default function TopSpendingInsight({
           Belum ada kategori pengeluaran di bulan ini
         </p>
       ) : (
-        <div className="scroll-optimized min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-18rem)]">
+        <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:max-h-[calc(100dvh-18rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {data.map((item, index) => (
             <details key={`${item.category_name}-${index}`} className="soft-inset group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 [&::-webkit-details-marker]:hidden">
@@ -165,7 +165,7 @@ export default function TopSpendingInsight({
               </div>
 
               <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--lk-border)" }}>
-                <div className="scroll-optimized min-h-0 max-h-72 space-y-2 overflow-y-auto pr-1 md:max-h-80 lg:max-h-[22rem]">
+                <div className="min-h-0 max-h-72 space-y-2 overflow-y-auto overscroll-y-auto pr-1 md:max-h-80 lg:max-h-[22rem] lg:overscroll-contain">
                   {item.transactions.map((transaction) => (
                     <div
                       key={transaction.id}

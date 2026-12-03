@@ -222,23 +222,26 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     | null;
   }>;
 
-  // Rollover (saldo bawaan, positif maupun negatif) bukan arus kas bulan ini, jadi dikeluarkan dari pemasukan dan pengeluaran.
+  // Include both surplus and deficit rollovers in cashflow totals, while keeping spending analytics pure.
   const totalIncome = currentTransactions
-    .filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
+    .filter((item) => item.type === "income")
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const totalExpense = currentTransactions
+    .filter((item) => item.type === "expense")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+  const pureExpenseTotal = currentTransactions
     .filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const netCashflow = totalIncome - totalExpense;
   const transactionCount = currentTransactions.filter((item) => !isRolloverTransaction(item.note)).length;
   const expenseTransactionCount = currentTransactions.filter((item) => item.type === "expense" && !isRolloverTransaction(item.note)).length;
-  const averageExpensePerTransaction = expenseTransactionCount > 0 ? totalExpense / expenseTransactionCount : 0;
+  const averageExpensePerTransaction = expenseTransactionCount > 0 ? pureExpenseTotal / expenseTransactionCount : 0;
 
   const previousIncome = previousTransactions
-    .filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
+    .filter((item) => item.type === "income")
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const previousExpense = previousTransactions
-    .filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
+    .filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const previousNet = previousIncome - previousExpense;
 
@@ -317,7 +320,6 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
   (trendResult.data ?? []).forEach((row) => {
     if (!row.transaction_date) return;
-    if ((row.type === "expense" || row.type === "income") && isRolloverTransaction(row.note)) return;
 
     const monthKey = row.transaction_date.slice(0, 7);
     const current = monthlyTrendMap.get(monthKey);
@@ -453,12 +455,12 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       }
       mobileHeaderRight={
         <div className="flex items-center gap-1.5">
-          <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+          <Suspense fallback={<div className="h-11 w-[88px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
             <MonthFilter
               selectedMonth={selectedMonth}
               compact
               shortLabel
-              buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+              buttonClassName="compact-header-control inline-flex h-11 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-3 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
             />
           </Suspense>
           <AiReviewTrigger
@@ -611,7 +613,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             </p>
             {biggestExpenseCategory && (
               <p className="text-xs font-medium mt-1" style={{ color: "var(--lk-text-muted)" }}>
-                Mewakili {new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format((biggestExpenseCategory.value / Math.max(totalExpense, 1)) * 100)}% dari total
+                Mewakili {new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format((biggestExpenseCategory.value / Math.max(pureExpenseTotal, 1)) * 100)}% dari total
               </p>
             )}
           </article>

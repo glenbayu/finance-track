@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { attachKeyboardSheetViewport } from "@/lib/ui/visual-viewport";
 
 export type FilterOption = { value: string; label: string };
 
@@ -13,21 +14,13 @@ type FilterSelectProps = {
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
-  /** Tampilkan kotak cari di dalam list (berguna untuk daftar kategori yang panjang) */
   searchable?: boolean;
-  /** true kalau filter sedang aktif (bukan nilai default) -> pill diberi aksen */
   active?: boolean;
-  /** Ikon kecil di kiri label (opsional) */
   icon?: ReactNode;
-  /** sm = 36px (mobile chip), md = 40px (sejajar dengan input di toolbar desktop) */
   size?: "sm" | "md";
-  /** pill = rounded-full, soft = rounded-lg */
   shape?: "pill" | "soft";
-  /** chip = pill kecil untuk filter; field = tampil seperti input form (pakai class input-base) */
   variant?: "chip" | "field";
-  /** Teks saat belum ada nilai yang cocok, mis. "Pilih kategori" */
   placeholder?: string;
-  /** id untuk trigger, supaya bisa dihubungkan dengan <label htmlFor> */
   id?: string;
   className?: string;
 };
@@ -35,7 +28,7 @@ type FilterSelectProps = {
 type Position = { top?: number; bottom?: number; left: number; minWidth: number };
 
 const DESKTOP_QUERY = "(min-width: 768px)";
-const MENU_MAX_HEIGHT = 288; // px, tinggi maksimum list di popover desktop
+const MENU_MAX_HEIGHT = 288;
 
 export default function FilterSelect({
   label,
@@ -62,9 +55,9 @@ export default function FilterSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
   const uid = useId();
 
-  // Desktop = popover, mobile = bottom sheet
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP_QUERY);
     const update = () => setIsDesktop(mq.matches);
@@ -126,16 +119,21 @@ export default function FilterSelect({
     window.addEventListener("keydown", onKey);
 
     const prevOverflow = document.body.style.overflow;
+    let detachViewport: (() => void) | null = null;
     if (isDesktop) {
       window.addEventListener("resize", measure);
       window.addEventListener("scroll", measure, true);
     } else {
       document.body.style.overflow = "hidden";
+      if (mobileSheetRef.current) {
+        detachViewport = attachKeyboardSheetViewport(mobileSheetRef.current);
+      }
     }
 
     return () => {
       cancelAnimationFrame(raf);
       setEntered(false);
+      detachViewport?.();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
@@ -143,7 +141,6 @@ export default function FilterSelect({
     };
   }, [open, isDesktop, searchable, close, measure]);
 
-  // Jaga item yang aktif tetap kelihatan saat navigasi keyboard
   useEffect(() => {
     if (!open) return;
     listRef.current
@@ -270,8 +267,12 @@ export default function FilterSelect({
         onClick={close}
       />
       <div
-        className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t"
+        ref={mobileSheetRef}
+        className="absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain rounded-t-2xl border-t"
         style={{
+          bottom: "var(--dialog-kb, 0px)",
+          maxHeight: "min(85dvh, calc(var(--dialog-vvh, 100dvh) - 0.5rem))",
+          WebkitOverflowScrolling: "touch",
           background: "var(--lk-surface)",
           borderColor: "var(--lk-border)",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",

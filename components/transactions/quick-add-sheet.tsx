@@ -31,6 +31,7 @@ import {
 import { toast } from "sonner";
 import { createQuickTransaction } from "@/app/(app)/transactions/actions";
 import { parseNaturalTransaction } from "@/lib/transactions/natural-parser";
+import { attachKeyboardSheetViewport } from "@/lib/ui/visual-viewport";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 
 export const OPEN_QUICK_ADD_EVENT = "fj:open-quick-add";
@@ -276,6 +277,7 @@ export default function QuickAddSheet() {
 
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const voiceInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const sheetPanelRef = useRef<HTMLDivElement | null>(null);
 
   const stopListening = useCallback(() => {
     if (recognitionRef.current) {
@@ -402,6 +404,10 @@ export default function QuickAddSheet() {
     };
     window.addEventListener("keydown", onKeyDown);
 
+    const detachViewport = sheetPanelRef.current
+      ? attachKeyboardSheetViewport(sheetPanelRef.current)
+      : null;
+
     const raf = requestAnimationFrame(() => {
       if (view === "form") {
         amountInputRef.current?.focus();
@@ -412,6 +418,7 @@ export default function QuickAddSheet() {
 
     return () => {
       cancelAnimationFrame(raf);
+      detachViewport?.();
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
@@ -540,8 +547,8 @@ export default function QuickAddSheet() {
       setSourceBanner({
         label:
           scanned.amount && scanned.amount > 0
-            ? "Hasil scan struk — periksa lalu simpan"
-            : "Nominal struk kurang jelas — lengkapi manual",
+            ? "Hasil scan struk: periksa lalu simpan"
+            : "Nominal struk kurang jelas, lengkapi manual",
         returnMode: "scan",
       });
       setView("form");
@@ -649,7 +656,7 @@ export default function QuickAddSheet() {
     });
 
     setSourceBanner({
-      label: "Hasil input cepat — periksa lalu simpan",
+      label: "Hasil input cepat: periksa lalu simpan",
       returnMode: "voice",
     });
     setView("form");
@@ -723,10 +730,14 @@ export default function QuickAddSheet() {
       onClick={closeSheet}
     >
       <div
-        className="w-full max-w-lg rounded-t-3xl border-t px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl max-h-[90dvh] overflow-y-auto"
+        ref={sheetPanelRef}
+        className="w-full max-w-lg rounded-t-3xl border-t px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl overflow-y-auto overscroll-contain"
         style={{
           backgroundColor: "var(--lk-surface)",
           borderColor: "var(--lk-border)",
+          marginBottom: "var(--dialog-kb, 0px)",
+          maxHeight: "min(90dvh, calc(var(--dialog-vvh, 100dvh) - 0.5rem))",
+          WebkitOverflowScrolling: "touch",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -750,7 +761,7 @@ export default function QuickAddSheet() {
             <Link
               href={`/transactions/new?type=${type}`}
               onClick={closeSheet}
-              className="inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border px-3.5 text-xs font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
               style={{ borderColor: "var(--lk-border)", color: "var(--lk-primary)" }}
             >
               <span>Form lengkap</span>
@@ -760,10 +771,10 @@ export default function QuickAddSheet() {
               type="button"
               onClick={closeSheet}
               aria-label="Tutup popup"
-              className="compact-header-control inline-flex h-8 w-8 items-center justify-center rounded-full border text-[var(--lk-text-muted)] hover:bg-[var(--lk-surface-hover)]"
+              className="compact-header-control inline-flex h-11 w-11 items-center justify-center rounded-full border text-[var(--lk-text-muted)] hover:bg-[var(--lk-surface-hover)]"
               style={{ borderColor: "var(--lk-border)" }}
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
         </div>
@@ -901,7 +912,7 @@ export default function QuickAddSheet() {
                   <button
                     type="button"
                     onClick={() => setView("form")}
-                    className="compact-header-control rounded-lg px-2.5 py-1 font-semibold"
+                    className="compact-header-control min-h-11 rounded-lg px-3.5 py-2 font-semibold"
                     style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text)" }}
                   >
                     Isi manual saja
@@ -964,7 +975,7 @@ export default function QuickAddSheet() {
 
               {!speechSupported && (
                 <p className="text-[11px]" style={{ color: "var(--lk-text-muted)" }}>
-                  Input suara tidak didukung di browser ini — ketik 1 baris di atas, hasilnya tetap otomatis terurai.
+                  Input suara tidak didukung di browser ini. Ketik 1 baris di atas, hasilnya tetap otomatis terurai.
                 </p>
               )}
 
@@ -974,15 +985,14 @@ export default function QuickAddSheet() {
                 </p>
               )}
 
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                 {VOICE_EXAMPLES.map((example) => (
                   <button
                     key={example}
                     type="button"
                     onClick={() => setVoiceText(example)}
-                    className="compact-header-control shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
+                    className="compact-header-control shrink-0 min-h-11 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
                     style={{
-                      minHeight: "28px",
                       borderColor: "var(--lk-border)",
                       backgroundColor: "var(--lk-surface-raised)",
                       color: "var(--lk-text-muted)",
@@ -1113,8 +1123,7 @@ export default function QuickAddSheet() {
                   onClick={() => {
                     setView(sourceBanner.returnMode);
                   }}
-                  className="compact-header-control shrink-0 font-semibold underline"
-                  style={{ minHeight: "24px" }}
+                  className="compact-header-control min-h-11 shrink-0 px-2 font-semibold underline"
                 >
                   Ulangi
                 </button>
@@ -1147,7 +1156,7 @@ export default function QuickAddSheet() {
                         setCategoryId("");
                       }
                     }}
-                    className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       isSelected
                         ? "bg-[var(--lk-surface)] text-[var(--lk-text)] shadow-xs"
                         : "text-[var(--lk-text-muted)]"
@@ -1178,7 +1187,7 @@ export default function QuickAddSheet() {
                     key={tpl.id}
                     type="button"
                     onClick={() => applyTemplate(tpl)}
-                    className="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
+                    className="shrink-0 min-h-11 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors hover:bg-[var(--lk-surface-hover)]"
                     style={{
                       borderColor: "var(--lk-border)",
                       backgroundColor: "var(--lk-surface-raised)",
@@ -1220,15 +1229,16 @@ export default function QuickAddSheet() {
                       setAmountDisplay("");
                       amountInputRef.current?.focus();
                     }}
+                    aria-label="Reset nominal"
                     title="Reset nominal"
-                    className="compact-header-control inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                    className="compact-header-control inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={15} />
                   </button>
                 )}
               </div>
 
-              <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-white/15">
+              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-white/15">
                 {QUICK_AMOUNTS.map((preset) => (
                   <button
                     key={preset.label}
@@ -1237,8 +1247,7 @@ export default function QuickAddSheet() {
                       e.stopPropagation();
                       handleAddAmount(preset.value);
                     }}
-                    className="compact-header-control shrink-0 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/20"
-                    style={{ minHeight: "30px" }}
+                    className="compact-header-control shrink-0 min-h-11 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20"
                   >
                     {preset.label}
                   </button>
@@ -1282,7 +1291,7 @@ export default function QuickAddSheet() {
                             key={w.id}
                             type="button"
                             onClick={() => setWalletId(w.id)}
-                            className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`shrink-0 min-h-11 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
                               isSelected
                                 ? "border-[var(--lk-border-strong)] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] font-semibold"
                                 : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text)]"
@@ -1309,7 +1318,7 @@ export default function QuickAddSheet() {
                               key={w.id}
                               type="button"
                               onClick={() => setDestinationWalletId(w.id)}
-                              className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                              className={`shrink-0 min-h-11 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
                                 isSelected
                                   ? "border-[var(--lk-border-strong)] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] font-semibold"
                                   : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text)]"
@@ -1366,7 +1375,7 @@ export default function QuickAddSheet() {
                         key={c.id}
                         type="button"
                         onClick={() => setCategoryId(c.id)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex shrink-0 min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
                           isSelected
                             ? "border-[var(--lk-border-strong)] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] font-semibold"
                             : "border-[var(--lk-border)] bg-[var(--lk-surface-raised)] text-[var(--lk-text)]"

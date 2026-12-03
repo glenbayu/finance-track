@@ -866,7 +866,7 @@ export default function ReceivablesPanel({
                 ) : null}
                 <p className="mt-1 text-xs" style={{ color: "var(--lk-text-muted)" }}>
                   {isPartialPay
-                    ? `Cicilan — sisa ${formatRupiah(settlingRemaining - parsedPayAmount)}`
+                    ? `Cicilan (sisa ${formatRupiah(settlingRemaining - parsedPayAmount)})`
                     : "Bisa diubah jika dibayar sebagian (cicil)."}
                 </p>
               </div>

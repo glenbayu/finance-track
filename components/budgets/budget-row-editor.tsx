@@ -113,7 +113,7 @@ export default function BudgetRowEditor({
               Anggaran
             </p>
             <p className="truncate text-xs sm:text-sm figure" style={{ color: hasBudget ? "var(--lk-text)" : "var(--lk-text-faint)" }}>
-              {hasBudget ? <CurrencyAmount amountIDR={budgetAmount} /> : "—"}
+              {hasBudget ? <CurrencyAmount amountIDR={budgetAmount} /> : "-"}
             </p>
           </div>
 
@@ -148,7 +148,7 @@ export default function BudgetRowEditor({
                     : "var(--lk-expense)",
               }}
             >
-              {hasBudget ? <CurrencyAmount amountIDR={remaining} /> : "—"}
+              {hasBudget ? <CurrencyAmount amountIDR={remaining} /> : "-"}
             </p>
           </div>
         </div>

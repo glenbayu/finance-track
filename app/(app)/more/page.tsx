@@ -113,7 +113,7 @@ export default async function MorePage() {
               email={user.email || ""}
               emailVerified={Boolean(user.email_confirmed_at)}
               joinedAt={user.created_at}
-              className="compact-header-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 bg-white/12 text-xs font-medium text-white hover:bg-white/20 transition-colors shrink-0"
+              className="compact-header-control inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/20 bg-white/12 text-xs font-medium text-white hover:bg-white/20 transition-colors shrink-0"
             />
           </div>
 

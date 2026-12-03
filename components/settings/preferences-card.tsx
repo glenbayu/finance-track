@@ -19,13 +19,13 @@ export default function PreferencesCard({ flat = false }: PreferencesCardProps) 
   } = useDisplayCurrency();
 
   const currencyLabels: Record<(typeof SUPPORTED_CURRENCIES)[number], string> = {
-    IDR: "IDR — Rupiah",
-    USD: "USD — US Dollar",
-    JPY: "JPY — Yen Jepang",
-    EUR: "EUR — Euro",
-    SGD: "SGD — Dollar Singapura",
-    AUD: "AUD — Dollar Australia",
-    MYR: "MYR — Ringgit Malaysia",
+    IDR: "IDR (Rupiah)",
+    USD: "USD (US Dollar)",
+    JPY: "JPY (Yen Jepang)",
+    EUR: "EUR (Euro)",
+    SGD: "SGD (Dollar Singapura)",
+    AUD: "AUD (Dollar Australia)",
+    MYR: "MYR (Ringgit Malaysia)",
   };
 
   const isForeign = currency !== "IDR";

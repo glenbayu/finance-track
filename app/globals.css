@@ -302,7 +302,7 @@ button, a, input, select, textarea, summary {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Fix Recharts outline on mobile */
+/* Suppress mobile focus and tap outline on Recharts SVG elements. */
 .recharts-wrapper,
 .recharts-surface,
 .recharts-sector,
@@ -324,18 +324,15 @@ button, a, input, select, textarea, summary {
   textarea,
   select {
     font-size: 16px;
-    /* Remove iOS Safari native input/select inner shadow & appearance */
     -webkit-appearance: none;
     appearance: none;
   }
 
-  /* Restore date picker icon on iOS instead of hiding native affordance. */
   input[type="date"] {
     -webkit-appearance: none;
     appearance: none;
   }
 
-  /* Suppress tap highlight ring on inputs */
   input, select, textarea {
     -webkit-tap-highlight-color: transparent;
   }
@@ -508,8 +505,8 @@ html.theme-view-transition *::after {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 9px 12px;
+    gap: 10px;
+    padding: 7px 12px;
     min-height: 58px;
     background-color: transparent;
     color: var(--lk-text);

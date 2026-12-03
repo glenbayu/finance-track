@@ -228,14 +228,14 @@ export default function MonthFilter({
             <div
               role="dialog"
               aria-label="Pilih bulan dan tahun"
-              className="absolute right-0 top-full z-[90] mt-2 w-[236px] rounded-2xl border border-[color:var(--lk-border-strong)] bg-[color:var(--lk-surface)] p-3 shadow-[0_12px_30px_-8px_rgba(17,66,50,0.18),0_4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.6)]"
+              className="absolute right-0 top-full z-[90] mt-2 w-[min(264px,calc(100vw-2rem))] rounded-2xl border border-[color:var(--lk-border-strong)] bg-[color:var(--lk-surface)] p-3 shadow-[0_12px_30px_-8px_rgba(17,66,50,0.18),0_4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.6)]"
             >
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   aria-label="Tahun sebelumnya"
                   onClick={() => setPickerYear((year) => year - 1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+                  className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -246,7 +246,7 @@ export default function MonthFilter({
                   type="button"
                   aria-label="Tahun berikutnya"
                   onClick={() => setPickerYear((year) => year + 1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+                  className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-xl border border-[var(--lk-border)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -262,7 +262,7 @@ export default function MonthFilter({
                       type="button"
                       aria-pressed={isActiveMonth}
                       onClick={() => updateFromFallback(pickerYear, monthOption.value)}
-                      className={`min-h-9 rounded-xl text-xs transition-colors ${
+                      className={`min-h-11 md:min-h-9 rounded-xl text-xs transition-colors ${
                         isActiveMonth
                           ? "bg-[var(--lk-primary)] font-semibold text-[var(--lk-primary-ink)] shadow-xs"
                           : "bg-[var(--lk-bg)] font-medium text-[var(--lk-text)] hover:bg-[var(--lk-surface-hover)]"
@@ -274,21 +274,21 @@ export default function MonthFilter({
                 })}
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-[var(--lk-border)] pt-2">
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--lk-border)] pt-2">
                 <button
                   type="button"
                   onClick={() => {
                     const now = new Date();
                     updateFromFallback(now.getFullYear(), now.getMonth() + 1);
                   }}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--lk-primary)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+                  className="min-h-11 md:min-h-8 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--lk-primary)] transition-colors hover:bg-[var(--lk-surface-hover)]"
                 >
                   Bulan ini
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsCompactOpen(false)}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+                  className="min-h-11 md:min-h-8 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
                 >
                   Tutup
                 </button>

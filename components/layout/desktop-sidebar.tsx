@@ -41,7 +41,7 @@ async function UserProfileSection() {
   return (
     <Link
       href="/settings"
-      title={`${displayName} — Profil & pengaturan`}
+      title={`${displayName} - Profil & pengaturan`}
       aria-label={`Profil ${displayName}, buka pengaturan`}
       className="flex items-center justify-center lg:justify-start rounded-xl lg:border lg:border-[var(--lk-border)] lg:bg-[var(--lk-surface-raised)] p-1.5 lg:px-3 lg:py-2.5 transition-colors hover:bg-[var(--lk-surface-hover)]"
     >

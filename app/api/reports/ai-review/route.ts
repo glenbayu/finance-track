@@ -139,7 +139,10 @@ export async function POST(request: Request) {
   const currentExpenses = currentTransactions.filter(
     (item) => item.type === "expense" && !isRolloverTransaction(item.note),
   );
-  const totalExpense = currentExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const pureExpenseTotal = currentExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const totalExpense = currentTransactions
+    .filter((item) => item.type === "expense")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
   const netCashflow = totalIncome - totalExpense;
   const transactionCount = currentTransactions.filter(
     (item) => !isRolloverTransaction(item.note),
@@ -151,7 +154,9 @@ export async function POST(request: Request) {
   const previousExpenses = previousTransactions.filter(
     (item) => item.type === "expense" && !isRolloverTransaction(item.note),
   );
-  const previousExpense = previousExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const previousExpense = previousTransactions
+    .filter((item) => item.type === "expense")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
 
   const spentByCategoryId = new Map<string, number>();
   const currentExpenseByCategory = new Map<string, number>();
@@ -212,7 +217,7 @@ export async function POST(request: Request) {
       return {
         name,
         amount: Math.round(amount),
-        sharePct: totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0,
+        sharePct: pureExpenseTotal > 0 ? Math.round((amount / pureExpenseTotal) * 100) : 0,
         previousAmount: Math.round(prevAmount),
         changePct,
       };

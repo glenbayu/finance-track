@@ -210,14 +210,14 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
               {archived ? (
                 <form action={unarchiveCategory} className="flex-1">
                   <input type="hidden" name="id" value={category.id} />
-                  <SubmitButton className="btn-secondary h-9 w-full text-xs" pendingText="Proses...">
+                  <SubmitButton className="btn-secondary min-h-11 md:min-h-9 h-auto w-full text-xs" pendingText="Proses...">
                     Batal arsip
                   </SubmitButton>
                 </form>
               ) : (
                 <form action={archiveCategory} className="flex-1">
                   <input type="hidden" name="id" value={category.id} />
-                  <SubmitButton className="btn-secondary h-9 w-full text-xs" pendingText="Proses...">
+                  <SubmitButton className="btn-secondary min-h-11 md:min-h-9 h-auto w-full text-xs" pendingText="Proses...">
                     Arsipkan
                   </SubmitButton>
                 </form>
@@ -228,7 +228,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                 <ConfirmSubmitButton
                   title="Hapus kategori?"
                   description={`Kategori ${category.name} akan dihapus permanen. Arsipkan jika hanya ingin menyembunyikannya.`}
-                  className="btn-secondary h-9 w-full text-xs" style={{ color: "var(--lk-expense)" }}
+                  className="btn-secondary min-h-11 md:min-h-9 h-auto w-full text-xs" style={{ color: "var(--lk-expense)" }}
                 >
                   Hapus
                 </ConfirmSubmitButton>
@@ -273,7 +273,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                       required
                     />
                   </div>
-                  <SubmitButton className="btn-primary h-8 px-3 text-xs" pendingText="Menyimpan...">
+                  <SubmitButton className="btn-primary min-h-11 md:min-h-8 h-auto px-3 text-xs" pendingText="Menyimpan...">
                     Simpan perubahan
                   </SubmitButton>
                 </form>
@@ -308,7 +308,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
                     Data yang memakai kategori ini akan dipindahkan ke kategori tujuan di atas.
                   </p>
                   <SubmitButton
-                    className="btn-primary h-8 px-3 text-xs"
+                    className="btn-primary min-h-11 md:min-h-8 h-auto px-3 text-xs"
                     pendingText="Merge..."
                     disabled={mergeTargets.length === 0}
                   >

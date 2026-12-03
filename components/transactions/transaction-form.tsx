@@ -159,7 +159,6 @@ export default function TransactionForm({
     [wallets],
   );
 
-  // Destination wallet must differ from source wallet.
   const destinationOptions = useMemo(
     () => wallets.filter((w) => w.id !== walletId).map((w) => ({ value: w.id, label: w.name })),
     [wallets, walletId],

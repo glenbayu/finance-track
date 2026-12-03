@@ -607,7 +607,7 @@ export default function RecurringManager({
                           />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           {item.is_active ? (
                             <>
                               {!item.auto_apply ? (
@@ -615,7 +615,7 @@ export default function RecurringManager({
                                   type="button"
                                   disabled={isRowBusy}
                                   onClick={() => handleApplyNow(item)}
-                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
+                                  className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
                                   style={{ backgroundColor: "var(--lk-income-bg)", color: "var(--lk-income)" }}
                                 >
                                   {isApplying ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
@@ -627,7 +627,7 @@ export default function RecurringManager({
                                 disabled={isRowBusy}
                                 onClick={() => handleSkipCycle(item)}
                                 title="Lewati periode ini tanpa mencatat transaksi"
-                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:opacity-80 disabled:opacity-50"
+                                className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:opacity-80 disabled:opacity-50"
                                 style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                               >
                                 {isSkipping ? <Loader2 size={13} className="animate-spin" /> : <SkipForward size={13} />}
@@ -642,15 +642,15 @@ export default function RecurringManager({
                             onClick={() => handleToggleActive(item)}
                             aria-label={item.is_active ? `Jeda ${item.name}` : `Aktifkan ${item.name}`}
                             title={item.is_active ? "Jeda sementara" : "Aktifkan kembali"}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                           >
                             {isToggling ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2 size={15} className="animate-spin" />
                             ) : item.is_active ? (
-                              <Pause size={14} />
+                              <Pause size={15} />
                             ) : (
-                              <Play size={14} />
+                              <Play size={15} />
                             )}
                           </button>
 
@@ -660,10 +660,10 @@ export default function RecurringManager({
                             onClick={() => openEditModal(item)}
                             aria-label={`Edit ${item.name}`}
                             title="Edit jadwal"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-surface)", color: "var(--lk-text-muted)", border: "1px solid var(--lk-border)" }}
                           >
-                            <Edit2 size={14} />
+                            <Edit2 size={15} />
                           </button>
 
                           <button
@@ -672,10 +672,10 @@ export default function RecurringManager({
                             onClick={() => setItemToDelete(item)}
                             aria-label={`Hapus ${item.name}`}
                             title="Hapus jadwal"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
+                            className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg transition-colors hover:opacity-80 disabled:opacity-50"
                             style={{ backgroundColor: "var(--lk-expense-dim)", color: "var(--lk-expense)" }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
@@ -695,7 +695,7 @@ export default function RecurringManager({
         }}
         closeDisabled={isSaving}
         title={editingItem ? "Edit jadwal rutin" : "Tambah jadwal rutin"}
-        description="Atur pengeluaran atau pemasukan berulang — otomatis tercatat saat jatuh tempo atau sebagai pengingat 1-klik."
+        description="Atur pengeluaran atau pemasukan berulang: otomatis tercatat saat jatuh tempo atau sebagai pengingat 1-klik."
       >
         {wallets.length === 0 ? (
           <div className="space-y-4">

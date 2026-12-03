@@ -208,7 +208,7 @@ export default function AiReviewTrigger({
           onClick={handleOpen}
           aria-label="Review Keuangan AI"
           title="Review Keuangan AI"
-          className="compact-header-control inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[color:color-mix(in_srgb,var(--lk-primary)_28%,var(--lk-border-strong))] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+          className="compact-header-control inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[color:color-mix(in_srgb,var(--lk-primary)_28%,var(--lk-border-strong))] bg-[var(--lk-primary-dim)] text-[var(--lk-primary)] transition-colors hover:bg-[var(--lk-surface-hover)]"
         >
           <Sparkles size={15} />
         </button>

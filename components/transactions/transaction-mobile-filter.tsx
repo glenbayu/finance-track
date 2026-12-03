@@ -79,10 +79,10 @@ function IconButton({
       disabled={disabled}
       className="grid shrink-0 place-items-center rounded-xl border disabled:opacity-50"
       style={{
-        width: "2.5rem",
-        height: "2.5rem",
-        minWidth: "2.5rem",
-        minHeight: "2.5rem",
+        width: "2.75rem",
+        height: "2.75rem",
+        minWidth: "2.75rem",
+        minHeight: "2.75rem",
         padding: 0,
         lineHeight: 0,
         borderColor: "var(--lk-border)",
@@ -157,10 +157,8 @@ function MonthPickerSheet({
           <button
             type="button"
             onClick={() => onSelect(todayYear, todayMonth)}
-            className="rounded-md px-3 text-xs font-medium"
+            className="min-h-11 md:min-h-8 rounded-md px-3.5 text-xs font-medium"
             style={{
-              height: "2rem",
-              minHeight: "2rem",
               color: "var(--lk-primary)",
               background: "var(--lk-primary-dim)",
             }}
@@ -323,7 +321,7 @@ export default function TransactionMobileFilter({
           type="button"
           onClick={openSheet}
           aria-label="Filter transaksi"
-          className="btn-secondary relative h-10 shrink-0 items-center justify-center gap-2 px-3 text-sm font-medium inline-flex max-[359px]:w-10 max-[359px]:px-0"
+          className="btn-secondary relative h-11 shrink-0 items-center justify-center gap-2 px-3 text-sm font-medium inline-flex max-[359px]:w-11 max-[359px]:px-0"
         >
           <SlidersHorizontal size={16} aria-hidden="true" />
           <span className="max-[359px]:hidden">Filter</span>
@@ -352,8 +350,8 @@ export default function TransactionMobileFilter({
           onClick={() => setPickerOpen(true)}
           className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium"
           style={{
-            height: "2.5rem",
-            minHeight: "2.5rem",
+            height: "2.75rem",
+            minHeight: "2.75rem",
             borderColor: "var(--lk-border)",
             background: "var(--lk-surface-raised)",
             color: "var(--lk-text)",
@@ -421,7 +419,7 @@ export default function TransactionMobileFilter({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setStagedType(chip.value)}
-                    className="flex h-10 items-center justify-center rounded-lg border text-sm"
+                    className="flex min-h-11 items-center justify-center rounded-lg border text-sm"
                     style={{
                       borderColor: isSelected
                         ? "color-mix(in srgb, var(--lk-primary) 40%, transparent)"
@@ -502,14 +500,14 @@ export default function TransactionMobileFilter({
           <button
             type="button"
             onClick={resetStaged}
-            className="btn-secondary h-10 shrink-0 px-4 text-sm font-medium"
+            className="btn-secondary min-h-11 shrink-0 px-4 text-sm font-medium"
           >
             Reset
           </button>
           <button
             type="button"
             onClick={applyFilters}
-            className="btn-primary h-10 flex-1 text-sm font-medium"
+            className="btn-primary min-h-11 flex-1 text-sm font-medium"
           >
             Terapkan
           </button>

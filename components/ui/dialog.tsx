@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { attachKeyboardSheetViewport } from "@/lib/ui/visual-viewport";
 
 type DialogProps = {
   isOpen: boolean;
@@ -28,26 +29,9 @@ export default function Dialog({ isOpen, onClose, title, description, children, 
     document.body.style.overflow = "hidden";
     const initial = dialog.querySelector<HTMLElement>("[data-dialog-initial], input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)");
     (initial ?? dialog.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
-    const viewport = window.visualViewport;
-    const syncViewport = () => {
-      if (!viewport) return;
-      const keyboard = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      dialog.style.setProperty("--dialog-kb", `${keyboard}px`);
-      dialog.style.setProperty("--dialog-vvh", `${viewport.height}px`);
-    };
-    const revealField = (event: FocusEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || !target.matches("input, select, textarea")) return;
-      window.setTimeout(() => target.scrollIntoView({ block: "center", behavior: "smooth" }), 280);
-    };
-    syncViewport();
-    viewport?.addEventListener("resize", syncViewport);
-    viewport?.addEventListener("scroll", syncViewport);
-    dialog.addEventListener("focusin", revealField);
+    const detachViewport = attachKeyboardSheetViewport(dialog);
     return () => {
-      viewport?.removeEventListener("resize", syncViewport);
-      viewport?.removeEventListener("scroll", syncViewport);
-      dialog.removeEventListener("focusin", revealField);
+      detachViewport();
       dialog.close();
       document.body.style.overflow = overflow;
       if (invoker?.isConnected) invoker.focus({ preventScroll: true });

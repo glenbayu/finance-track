@@ -52,10 +52,13 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Refresh auth token
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"] = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    user = null;
+  }
 
   const pathname = request.nextUrl.pathname;
   const isServerAction =
@@ -67,7 +70,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/session") ||
     pathname === "/offline";
 
-  // Redirect unauthenticated users from protected routes to login (let Server Actions handle redirect cleanly)
+  // Keep Server Actions passing through so auth redirects are handled cleanly.
   if (!user && !isPublicRoute) {
     if (isServerAction) {
       supabaseResponse.cookies.delete(IDLE_COOKIE);
@@ -91,8 +94,7 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
-  // Redirect authenticated users from login/signup to dashboard
-  if (user && isAuthRoute) {
+  if (user && isAuthRoute && !isServerAction) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     const redirectResponse = NextResponse.redirect(url);
@@ -146,7 +148,6 @@ export async function proxy(request: NextRequest) {
       return redirectResponse;
     }
 
-    // Pastikan cookie aktivitas selalu aktif dan ter-refresh
     supabaseResponse.cookies.set(
       IDLE_COOKIE,
       String(now),

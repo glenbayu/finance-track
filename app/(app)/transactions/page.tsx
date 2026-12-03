@@ -431,10 +431,10 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   const highlightQuery = searchQuery;
 
   const monthlyIncome = filteredByWallet
-    .filter((t) => t.type === "income" && !isRolloverTransaction(t.note))
+    .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + Number(t.amount), 0);
   const monthlyExpense = filteredByWallet
-    .filter((t) => t.type === "expense" && !isRolloverTransaction(t.note))
+    .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
   const csvRows: CsvTransactionRow[] = sortedTransactions.map((tx) => {
@@ -630,7 +630,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
                 rows={csvRows}
                 filename={`finance-journal-${selectedMonth}.csv`}
                 iconOnly
-                className="btn-secondary h-10 w-10 shrink-0 items-center justify-center px-0"
+                className="btn-secondary h-11 w-11 shrink-0 items-center justify-center px-0"
               />
             }
           />

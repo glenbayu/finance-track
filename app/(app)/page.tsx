@@ -422,10 +422,10 @@ export default async function Home({ searchParams }: HomeProps) {
     .sort((a, b) => b.value - a.value);
 
   const totalIncome = allTransactions
-    ?.filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
+    ?.filter((item) => item.type === "income")
     .reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
   const totalExpense = allTransactions
-    ?.filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
+    ?.filter((item) => item.type === "expense")
     .reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
   const balance = totalIncome - totalExpense;
 
@@ -456,14 +456,11 @@ export default async function Home({ searchParams }: HomeProps) {
 
   const monthlyMap = new Map<
     string,
-    { month: string; income: number; expense: number; balance: number }
+    { month: string; income: number; expense: number; pureExpense: number; balance: number }
   >();
 
   historyTransactions?.forEach((item) => {
     if (!item.transaction_date) return;
-
-    // Rollover (saldo bawaan, positif maupun negatif) bukan arus kas bulan ini.
-    if ((item.type === "expense" || item.type === "income") && isRolloverTransaction(item.note)) return;
 
     const monthKey = item.transaction_date.slice(0, 7);
 
@@ -471,13 +468,18 @@ export default async function Home({ searchParams }: HomeProps) {
       month: monthKey,
       income: 0,
       expense: 0,
+      pureExpense: 0,
       balance: 0,
     };
 
     if (item.type === "income") {
       current.income += Number(item.amount);
     } else if (item.type === "expense") {
-      current.expense += Number(item.amount);
+      const amt = Number(item.amount);
+      current.expense += amt;
+      if (!isRolloverTransaction(item.note)) {
+        current.pureExpense += amt;
+      }
     }
 
     current.balance = current.income - current.expense;
@@ -492,7 +494,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const monthlyExpenseTrendData = Array.from(monthlyMap.values())
     .map((item) => ({
       month: item.month,
-      expense: item.expense,
+      expense: item.pureExpense,
     }))
     .sort((a, b) => a.month.localeCompare(b.month))
     .slice(-8);
@@ -954,28 +956,28 @@ export default async function Home({ searchParams }: HomeProps) {
       }
       mobileHeaderRight={
         <div className="flex items-center gap-1.5">
-          <Suspense fallback={<div className="h-8 w-[84px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
+          <Suspense fallback={<div className="h-11 w-[88px] animate-pulse rounded-full" style={{ backgroundColor: "var(--lk-surface-raised)" }} />}>
             <MonthFilter
               selectedMonth={selectedMonth}
               compact
               shortLabel
-              buttonClassName="compact-header-control inline-flex h-8 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-2.5 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
+              buttonClassName="compact-header-control inline-flex h-11 items-center gap-1 rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] px-3 text-xs font-medium text-[var(--lk-text)] transition-colors hover:bg-[var(--lk-surface-hover)]"
             />
           </Suspense>
           <ThemeToggleButton
             showLabel={false}
             variant="pill"
-            className="compact-header-control inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+            className="compact-header-control inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
           />
           {dueRecurringItems.length > 0 ? (
             <Link
               href="/recurring"
-              className="compact-header-control relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
+              className="compact-header-control relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--lk-border-strong)] bg-[var(--lk-bg)] text-[var(--lk-text-muted)] transition-colors hover:bg-[var(--lk-surface-hover)] hover:text-[var(--lk-text)]"
               aria-label={`${dueRecurringItems.length} tagihan rutin jatuh tempo`}
             >
-              <Bell size={15} />
+              <Bell size={16} />
               <span
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full"
+                className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full"
                 style={{ backgroundColor: "var(--lk-amber)" }}
               />
             </Link>

@@ -222,9 +222,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     | null;
   }>;
 
-  // totalIncome and previousIncome include rollover balance as incoming funds; expense excludes rollover for accurate spending insight.
+  // Rollover (saldo bawaan, positif maupun negatif) bukan arus kas bulan ini, jadi dikeluarkan dari pemasukan dan pengeluaran.
   const totalIncome = currentTransactions
-    .filter((item) => item.type === "income")
+    .filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const totalExpense = currentTransactions
     .filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
@@ -235,7 +235,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const averageExpensePerTransaction = expenseTransactionCount > 0 ? totalExpense / expenseTransactionCount : 0;
 
   const previousIncome = previousTransactions
-    .filter((item) => item.type === "income")
+    .filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
     .reduce((sum, item) => sum + Number(item.amount), 0);
   const previousExpense = previousTransactions
     .filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
@@ -317,7 +317,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
   (trendResult.data ?? []).forEach((row) => {
     if (!row.transaction_date) return;
-    if (row.type === "expense" && isRolloverTransaction(row.note)) return;
+    if ((row.type === "expense" || row.type === "income") && isRolloverTransaction(row.note)) return;
 
     const monthKey = row.transaction_date.slice(0, 7);
     const current = monthlyTrendMap.get(monthKey);

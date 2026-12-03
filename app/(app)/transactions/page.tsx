@@ -431,7 +431,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
   const highlightQuery = searchQuery;
 
   const monthlyIncome = filteredByWallet
-    .filter((t) => t.type === "income")
+    .filter((t) => t.type === "income" && !isRolloverTransaction(t.note))
     .reduce((sum, t) => sum + Number(t.amount), 0);
   const monthlyExpense = filteredByWallet
     .filter((t) => t.type === "expense" && !isRolloverTransaction(t.note))

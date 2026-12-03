@@ -422,7 +422,7 @@ export default async function Home({ searchParams }: HomeProps) {
     .sort((a, b) => b.value - a.value);
 
   const totalIncome = allTransactions
-    ?.filter((item) => item.type === "income")
+    ?.filter((item) => item.type === "income" && !isRolloverTransaction(item.note))
     .reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
   const totalExpense = allTransactions
     ?.filter((item) => item.type === "expense" && !isRolloverTransaction(item.note))
@@ -462,8 +462,8 @@ export default async function Home({ searchParams }: HomeProps) {
   historyTransactions?.forEach((item) => {
     if (!item.transaction_date) return;
 
-    // Rollover expense tidak dihitung di history (agar insight pengeluaran murni)
-    if (item.type === "expense" && isRolloverTransaction(item.note)) return;
+    // Rollover (saldo bawaan, positif maupun negatif) bukan arus kas bulan ini.
+    if ((item.type === "expense" || item.type === "income") && isRolloverTransaction(item.note)) return;
 
     const monthKey = item.transaction_date.slice(0, 7);
 

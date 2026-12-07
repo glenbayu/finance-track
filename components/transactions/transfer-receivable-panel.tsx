@@ -137,7 +137,7 @@ export default function TransferReceivablePanel({
                 maxLength={100}
                 value={counterpartyName}
                 onChange={(e) => onCounterpartyNameChange(e.target.value)}
-                placeholder="Contoh: Adri"
+                placeholder="Contoh: Budi"
                 className="input-base w-full h-10 text-sm"
                 required={recordAsReceivable}
               />

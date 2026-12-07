@@ -13,7 +13,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [walletsRes, categoriesRes, recentTxRes, templatesRes] = await Promise.all([
+  const [walletsRes, categoriesRes, recentTxRes, templatesRes, receivablesRes] = await Promise.all([
     supabase
       .from("wallets")
       .select("id, name, type")
@@ -42,6 +42,12 @@ export async function GET() {
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true })
       .limit(4),
+    supabase
+      .from("receivables")
+      .select("id, receivable_wallet_id, counterparty_name, amount, paid_amount, status")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
   if (walletsRes.error || categoriesRes.error) {
@@ -65,11 +71,39 @@ export async function GET() {
       ? []
       : (templatesRes.data ?? []);
 
+  const receivableRows =
+    receivablesRes.error && isMissingRelationError(receivablesRes.error)
+      ? []
+      : (receivablesRes.data ?? []);
+
+  const openReceivables = receivableRows
+    .filter((r) => r.status === "open")
+    .map((r) => ({
+      id: r.id,
+      receivable_wallet_id: r.receivable_wallet_id,
+      counterparty_name: r.counterparty_name,
+      amount: Number(r.amount),
+      paid_amount: Number(r.paid_amount),
+    }));
+
+  const counterpartySuggestions: string[] = [];
+  const seenCounterparties = new Set<string>();
+  for (const row of receivableRows) {
+    const clean = String(row.counterparty_name ?? "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seenCounterparties.has(key)) {
+      seenCounterparties.add(key);
+      counterpartySuggestions.push(clean);
+    }
+  }
+
   return NextResponse.json({
     wallets: walletsRes.data ?? [],
     categories: categoriesRes.data ?? [],
     recentCategoryIds,
     templates,
+    openReceivables,
+    counterpartySuggestions,
     defaultDate: getCurrentDate(),
   });
 }

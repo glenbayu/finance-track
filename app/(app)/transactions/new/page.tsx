@@ -16,6 +16,7 @@ import type { QuickAddTemplateType } from "@/lib/transactions/quick-add";
 import { byTemplateSort, mapQuickAddTemplateRow } from "@/lib/transactions/quick-add";
 import { getCurrentDate, getCurrentMonth, getMonthRange } from "@/lib/utils/date";
 import { requireUser } from "@/lib/supabase/auth";
+import { isMissingRelationError } from "@/lib/supabase/missing-relation";
 import { createTransaction } from "@/app/(app)/transactions/actions";
 import { getMonthlyWalletBalanceMap } from "@/lib/transactions/wallet-balance-server";
 
@@ -58,6 +59,7 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
     walletBalanceMap,
     duplicateSourceResult,
     selectedTemplateResult,
+    receivablesResult,
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -126,6 +128,12 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
           .eq("user_id", user.id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("receivables")
+      .select("id, receivable_wallet_id, counterparty_name, amount, paid_amount, status")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
   const { data: categories, error } = categoriesResult;
@@ -252,6 +260,32 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
     .map(mapQuickAddTemplateRow)
     .sort(byTemplateSort);
 
+  const receivableRows =
+    receivablesResult.error && isMissingRelationError(receivablesResult.error)
+      ? []
+      : (receivablesResult.data ?? []);
+
+  const openReceivables = receivableRows
+    .filter((r) => r.status === "open")
+    .map((r) => ({
+      id: r.id,
+      receivable_wallet_id: r.receivable_wallet_id,
+      counterparty_name: r.counterparty_name,
+      amount: Number(r.amount),
+      paid_amount: Number(r.paid_amount),
+    }));
+
+  const counterpartySuggestions: string[] = [];
+  const seenCounterparties = new Set<string>();
+  for (const row of receivableRows) {
+    const clean = String(row.counterparty_name ?? "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seenCounterparties.has(key)) {
+      seenCounterparties.add(key);
+      counterpartySuggestions.push(clean);
+    }
+  }
+
   return (
     <AppShell
       className="journal-entry"
@@ -281,6 +315,8 @@ export default async function NewTransactionPage({ searchParams }: NewTransactio
             action={createTransaction}
             initialValues={initialValues}
             infoMessage={infoMessage}
+            openReceivables={openReceivables}
+            counterpartySuggestions={counterpartySuggestions}
           />
         </div>
 

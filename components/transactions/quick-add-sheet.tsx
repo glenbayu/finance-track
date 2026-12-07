@@ -30,6 +30,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { createQuickTransaction } from "@/app/(app)/transactions/actions";
+import TransferReceivablePanel, {
+  type OpenReceivableOption,
+} from "@/components/transactions/transfer-receivable-panel";
 import { parseNaturalTransaction } from "@/lib/transactions/natural-parser";
 import { attachKeyboardSheetViewport } from "@/lib/ui/visual-viewport";
 import { getCategoryVisuals } from "@/lib/utils/icons";
@@ -84,6 +87,8 @@ type QuickAddContextData = {
   categories: QuickCategory[];
   recentCategoryIds: string[];
   templates: QuickTemplate[];
+  openReceivables?: OpenReceivableOption[];
+  counterpartySuggestions?: string[];
   defaultDate: string;
 };
 
@@ -258,6 +263,11 @@ export default function QuickAddSheet() {
   const [categoryId, setCategoryId] = useState("");
   const [transactionDate, setTransactionDate] = useState("");
   const [note, setNote] = useState("");
+  const [recordAsReceivable, setRecordAsReceivable] = useState(true);
+  const [counterpartyName, setCounterpartyName] = useState("");
+  const [receivableDueDate, setReceivableDueDate] = useState("");
+  const [settleReceivable, setSettleReceivable] = useState(true);
+  const [settleReceivableId, setSettleReceivableId] = useState("");
   const [sourceBanner, setSourceBanner] = useState<{
     label: string;
     returnMode: "scan" | "voice";
@@ -469,12 +479,55 @@ export default function QuickAddSheet() {
   const amountValue = Number(amountDigits);
   const hasAmount = Number.isFinite(amountValue) && amountValue > 0;
 
+  const selectedQuickWallet = useMemo(
+    () => context?.wallets.find((w) => w.id === walletId) ?? null,
+    [context, walletId],
+  );
+  const destinationQuickWallet = useMemo(
+    () => context?.wallets.find((w) => w.id === effectiveDestinationWalletId) ?? null,
+    [context, effectiveDestinationWalletId],
+  );
+  const quickOpenReceivables = context?.openReceivables ?? [];
+  const matchingQuickOpenReceivables = useMemo(
+    () =>
+      type === "transfer" &&
+      selectedQuickWallet?.type === "receivable" &&
+      destinationQuickWallet?.type !== "receivable"
+        ? quickOpenReceivables.filter((r) => r.receivable_wallet_id === selectedQuickWallet.id)
+        : [],
+    [type, selectedQuickWallet, destinationQuickWallet, quickOpenReceivables],
+  );
+  const effectiveQuickSettleRec = useMemo(() => {
+    if (matchingQuickOpenReceivables.length === 0) return null;
+    return (
+      matchingQuickOpenReceivables.find((r) => r.id === settleReceivableId) ??
+      matchingQuickOpenReceivables[0]
+    );
+  }, [matchingQuickOpenReceivables, settleReceivableId]);
+
+  const isReceivableCreateInvalid =
+    type === "transfer" &&
+    destinationQuickWallet?.type === "receivable" &&
+    recordAsReceivable &&
+    !counterpartyName.trim();
+
+  const isReceivableSettleInvalid =
+    type === "transfer" &&
+    matchingQuickOpenReceivables.length > 0 &&
+    settleReceivable &&
+    (!effectiveQuickSettleRec ||
+      amountValue >
+        Number(effectiveQuickSettleRec.amount) - Number(effectiveQuickSettleRec.paid_amount));
+
   const canSubmit = Boolean(
     hasAmount &&
       walletId &&
       effectiveDate &&
       (type === "transfer"
-        ? effectiveDestinationWalletId && effectiveDestinationWalletId !== walletId
+        ? effectiveDestinationWalletId &&
+          effectiveDestinationWalletId !== walletId &&
+          !isReceivableCreateInvalid &&
+          !isReceivableSettleInvalid
         : effectiveCategoryId),
   );
 
@@ -672,6 +725,20 @@ export default function QuickAddSheet() {
     formData.set("wallet_id", walletId);
     if (type === "transfer") {
       formData.set("destination_wallet_id", effectiveDestinationWalletId);
+      if (destinationQuickWallet?.type === "receivable") {
+        formData.set("record_as_receivable", recordAsReceivable ? "1" : "0");
+        if (recordAsReceivable) {
+          formData.set("counterparty_name", counterpartyName.trim());
+          if (receivableDueDate) {
+            formData.set("receivable_due_date", receivableDueDate);
+          }
+        }
+      } else if (matchingQuickOpenReceivables.length > 0) {
+        formData.set("settle_receivable", settleReceivable ? "1" : "0");
+        if (settleReceivable && effectiveQuickSettleRec) {
+          formData.set("settle_receivable_id", effectiveQuickSettleRec.id);
+        }
+      }
     } else {
       formData.set("category_id", effectiveCategoryId);
     }
@@ -695,6 +762,8 @@ export default function QuickAddSheet() {
       toast.success(`${label} Rp ${formatted} tersimpan`);
       setAmountDisplay("");
       setNote("");
+      setCounterpartyName("");
+      setReceivableDueDate("");
       setTransactionDate("");
       setSourceBanner(null);
       closeSheet();
@@ -1330,6 +1399,26 @@ export default function QuickAddSheet() {
                         })}
                     </div>
                   </div>
+
+                  <TransferReceivablePanel
+                    compact
+                    sourceWalletId={walletId}
+                    sourceWalletType={selectedQuickWallet?.type}
+                    destinationWalletType={destinationQuickWallet?.type}
+                    numericAmount={hasAmount ? amountValue : 0}
+                    openReceivables={quickOpenReceivables}
+                    counterpartySuggestions={context.counterpartySuggestions ?? []}
+                    recordAsReceivable={recordAsReceivable}
+                    onRecordAsReceivableChange={setRecordAsReceivable}
+                    counterpartyName={counterpartyName}
+                    onCounterpartyNameChange={setCounterpartyName}
+                    receivableDueDate={receivableDueDate}
+                    onReceivableDueDateChange={setReceivableDueDate}
+                    settleReceivable={settleReceivable}
+                    onSettleReceivableChange={setSettleReceivable}
+                    settleReceivableId={settleReceivableId}
+                    onSettleReceivableIdChange={setSettleReceivableId}
+                  />
                 </div>
               )
             ) : (

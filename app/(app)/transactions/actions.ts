@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
+import { isMissingRelationError } from "@/lib/supabase/missing-relation";
 import { getCurrentMonth, isDateValue } from "@/lib/utils/date";
 import { forceRecalculateRollovers } from "@/lib/transactions/rollover";
 
@@ -73,17 +74,47 @@ function parseTransactionFields(formData: FormData) {
   return { type, amount, categoryId, walletId, destinationWalletId, note, transactionDate };
 }
 
+function parseBooleanField(value: FormDataEntryValue | null): boolean {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized === "on" || normalized === "true" || normalized === "1";
+}
+
+function parseReceivableFields(formData: FormData) {
+  const recordAsReceivable = parseBooleanField(formData.get("record_as_receivable"));
+  const counterpartyName = String(formData.get("counterparty_name") ?? "").trim().slice(0, 100);
+  const receivableDueDate = String(formData.get("receivable_due_date") ?? "").trim();
+  const settleReceivableCheck = parseBooleanField(formData.get("settle_receivable"));
+  const settleReceivableId = String(formData.get("settle_receivable_id") ?? "").trim();
+
+  if (receivableDueDate && !isDateValue(receivableDueDate)) {
+    throw new Error("Format tanggal jatuh tempo piutang tidak valid.");
+  }
+
+  return {
+    recordAsReceivable,
+    counterpartyName,
+    receivableDueDate,
+    settleReceivableCheck,
+    settleReceivableId,
+  };
+}
+
 async function validateTransactionReferences(
   supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
   userId: string,
-  fields: ReturnType<typeof parseTransactionFields>,
+  fields: {
+    type: "income" | "expense" | "transfer" | "adjustment";
+    categoryId: string;
+    walletId: string;
+    destinationWalletId: string;
+  },
 ) {
   const walletIds = fields.type === "transfer"
     ? [fields.walletId, fields.destinationWalletId]
     : [fields.walletId];
 
   const [categoryResult, walletResult] = await Promise.all([
-    fields.type !== "transfer"
+    fields.type !== "transfer" && fields.type !== "adjustment"
       ? supabase
           .from("categories")
           .select("id, type")
@@ -95,13 +126,13 @@ async function validateTransactionReferences(
       : Promise.resolve({ data: null, error: null }),
     supabase
       .from("wallets")
-      .select("id")
+      .select("id, type")
       .eq("user_id", userId)
       .in("id", walletIds),
   ]);
 
   let validCategoryId: string | null = null;
-  if (fields.type !== "transfer") {
+  if (fields.type !== "transfer" && fields.type !== "adjustment") {
     if (categoryResult.error || !categoryResult.data) {
       throw new Error("Kategori tidak valid.");
     }
@@ -112,54 +143,77 @@ async function validateTransactionReferences(
     throw new Error("Dompet tidak valid atau bukan milik user ini.");
   }
 
-  return { validCategoryId };
+  const walletTypeMap = new Map((walletResult.data ?? []).map((w) => [w.id, w.type]));
+
+  return {
+    validCategoryId,
+    sourceWalletType: walletTypeMap.get(fields.walletId) ?? null,
+    destinationWalletType: fields.type === "transfer" ? (walletTypeMap.get(fields.destinationWalletId) ?? null) : null,
+  };
 }
 
-export async function createTransaction(formData: FormData) {
-  const { supabase, user } = await requireUser();
-  const fields = parseTransactionFields(formData);
-  const { validCategoryId } = await validateTransactionReferences(supabase, user.id, fields);
-
-  const { data: inserted, error } = await supabase
-    .from("transactions")
-    .insert({
-      user_id: user.id,
-      type: fields.type,
-      amount: fields.amount,
-      category_id: validCategoryId,
-      wallet_id: fields.walletId,
-      destination_wallet_id: fields.type === "transfer" ? fields.destinationWalletId : null,
-      note: fields.note,
-      transaction_date: fields.transactionDate,
-    })
-    .select("id")
-    .single();
-
-  if (error || !inserted) {
-    throw new Error("Transaksi gagal tersimpan.");
-  }
-
-  await syncRolloverIfPastMonth(supabase, user.id, [fields.transactionDate]);
-  revalidateTransactionPaths();
-  redirect("/transactions?toast=transaction_created");
-}
-
-export async function createQuickTransaction(
+async function executeCreateTransaction(
+  supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
+  userId: string,
   formData: FormData,
-): Promise<
-  | { ok: true; type: "income" | "expense" | "transfer"; amount: number }
-  | { ok: false; error: string }
-> {
-  const { supabase, user } = await requireUser();
+) {
+  const fields = parseTransactionFields(formData);
+  const receivableFields = parseReceivableFields(formData);
+  const { validCategoryId, sourceWalletType, destinationWalletType } =
+    await validateTransactionReferences(supabase, userId, fields);
 
-  try {
-    const fields = parseTransactionFields(formData);
-    const { validCategoryId } = await validateTransactionReferences(supabase, user.id, fields);
+  if (
+    fields.type === "transfer" &&
+    receivableFields.recordAsReceivable &&
+    destinationWalletType === "receivable"
+  ) {
+    if (!receivableFields.counterpartyName) {
+      throw new Error("Nama peminjam atau pihak wajib diisi untuk mencatat piutang.");
+    }
 
+    const { error } = await supabase.rpc("create_receivable_with_transfer", {
+      p_receivable_wallet_id: fields.destinationWalletId,
+      p_counterparty_name: receivableFields.counterpartyName,
+      p_amount: fields.amount,
+      p_due_date: receivableFields.receivableDueDate || null,
+      p_note: fields.note,
+      p_source_wallet_id: fields.walletId,
+      p_transaction_date: fields.transactionDate,
+    });
+
+    if (error) {
+      if (isMissingRelationError(error)) {
+        throw new Error("Tabel/RPC piutang belum tersedia di database.");
+      }
+      throw new Error(error.message || "Transaksi & piutang gagal dicatat.");
+    }
+  } else if (
+    fields.type === "transfer" &&
+    receivableFields.settleReceivableCheck &&
+    sourceWalletType === "receivable"
+  ) {
+    if (!receivableFields.settleReceivableId) {
+      throw new Error("Pilih piutang yang ingin dilunasi.");
+    }
+
+    const { error } = await supabase.rpc("settle_receivable", {
+      p_receivable_id: receivableFields.settleReceivableId,
+      p_destination_wallet_id: fields.destinationWalletId,
+      p_pay_amount: fields.amount,
+      p_transaction_date: fields.transactionDate,
+    });
+
+    if (error) {
+      if (isMissingRelationError(error)) {
+        throw new Error("Tabel/RPC piutang belum tersedia di database.");
+      }
+      throw new Error(error.message || "Pelunasan piutang gagal diproses.");
+    }
+  } else {
     const { data: inserted, error } = await supabase
       .from("transactions")
       .insert({
-        user_id: user.id,
+        user_id: userId,
         type: fields.type,
         amount: fields.amount,
         category_id: validCategoryId,
@@ -172,12 +226,32 @@ export async function createQuickTransaction(
       .single();
 
     if (error || !inserted) {
-      return { ok: false, error: "Transaksi gagal tersimpan." };
+      throw new Error("Transaksi gagal tersimpan.");
     }
+  }
 
-    await syncRolloverIfPastMonth(supabase, user.id, [fields.transactionDate]);
-    revalidateTransactionPaths();
-    return { ok: true, type: fields.type, amount: fields.amount };
+  await syncRolloverIfPastMonth(supabase, userId, [fields.transactionDate]);
+  revalidateTransactionPaths();
+  return { type: fields.type, amount: fields.amount };
+}
+
+export async function createTransaction(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  await executeCreateTransaction(supabase, user.id, formData);
+  redirect("/transactions?toast=transaction_created");
+}
+
+export async function createQuickTransaction(
+  formData: FormData,
+): Promise<
+  | { ok: true; type: "income" | "expense" | "transfer"; amount: number }
+  | { ok: false; error: string }
+> {
+  const { supabase, user } = await requireUser();
+
+  try {
+    const result = await executeCreateTransaction(supabase, user.id, formData);
+    return { ok: true, type: result.type, amount: result.amount };
   } catch (err) {
     return {
       ok: false,
@@ -229,41 +303,55 @@ export async function updateTransaction(formData: FormData) {
     throw new Error("Tanggal transaksi tidak valid.");
   }
 
-  const walletIds = type === "transfer" ? [walletId, destinationWalletId] : [walletId];
-  const [categoryResult, walletResult, existingTxResult] = await Promise.all([
-    type !== "transfer" && type !== "adjustment"
-      ? supabase
-          .from("categories")
-          .select("id, type")
-          .eq("id", categoryId)
-          .eq("type", type)
-          .or(`user_id.eq.${user.id},user_id.is.null`)
-          .is("archived_at", null)
-          .single()
-      : Promise.resolve({ data: null, error: null }),
-    supabase
-      .from("wallets")
-      .select("id")
-      .eq("user_id", user.id)
-      .in("id", walletIds),
-    supabase
-      .from("transactions")
-      .select("transaction_date")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-  ]);
+  const receivableFields = parseReceivableFields(formData);
+  const [{ validCategoryId, destinationWalletType }, existingTxResult, linkedReceivableResult] =
+    await Promise.all([
+      validateTransactionReferences(supabase, user.id, {
+        type,
+        categoryId,
+        walletId,
+        destinationWalletId,
+      }),
+      supabase
+        .from("transactions")
+        .select("transaction_date")
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("receivables")
+        .select("id, paid_amount, settled_at, counterparty_name")
+        .eq("created_transaction_id", id)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
 
-  let validCategoryId: string | null = null;
-  if (type !== "transfer" && type !== "adjustment") {
-    if (categoryResult.error || !categoryResult.data) {
-      throw new Error("Kategori tidak valid.");
+  const linkedReceivable = linkedReceivableResult.error ? null : linkedReceivableResult.data;
+  const shouldKeepAsReceivable =
+    type === "transfer" &&
+    destinationWalletType === "receivable" &&
+    receivableFields.recordAsReceivable;
+
+  if (linkedReceivable) {
+    const paidAmount = Number(linkedReceivable.paid_amount ?? 0);
+    if (!shouldKeepAsReceivable) {
+      if (paidAmount > 0) {
+        throw new Error(
+          "Transaksi ini terhubung ke piutang yang sudah memiliki pembayaran. Kelola piutang di menu Dompet terlebih dahulu.",
+        );
+      }
+    } else {
+      if (!receivableFields.counterpartyName) {
+        throw new Error("Nama peminjam atau pihak wajib diisi untuk mencatat piutang.");
+      }
+      if (amount < paidAmount) {
+        throw new Error(
+          `Nominal transaksi tidak boleh lebih kecil dari jumlah yang sudah dilunasi (Rp ${new Intl.NumberFormat("id-ID").format(paidAmount)}).`,
+        );
+      }
     }
-    validCategoryId = categoryResult.data.id;
-  }
-
-  if (walletResult.error || (walletResult.data?.length ?? 0) !== walletIds.length) {
-    throw new Error("Dompet tidak valid atau bukan milik user ini.");
+  } else if (shouldKeepAsReceivable && !receivableFields.counterpartyName) {
+    throw new Error("Nama peminjam atau pihak wajib diisi untuk mencatat piutang.");
   }
 
   const { error } = await supabase
@@ -282,6 +370,51 @@ export async function updateTransaction(formData: FormData) {
 
   if (error) throw new Error("Transaksi gagal diperbarui.");
 
+  if (linkedReceivable) {
+    if (!shouldKeepAsReceivable) {
+      const { error: deleteRecErr } = await supabase
+        .from("receivables")
+        .delete()
+        .eq("id", linkedReceivable.id)
+        .eq("user_id", user.id);
+      if (deleteRecErr) throw new Error("Piutang terhubung gagal dihapus.");
+    } else {
+      const paidAmount = Number(linkedReceivable.paid_amount ?? 0);
+      const isSettled = paidAmount >= amount;
+      const { error: updateRecErr } = await supabase
+        .from("receivables")
+        .update({
+          receivable_wallet_id: destinationWalletId,
+          counterparty_name: receivableFields.counterpartyName,
+          amount,
+          due_date: receivableFields.receivableDueDate || null,
+          note,
+          status: isSettled ? "settled" : "open",
+          settled_at: isSettled ? (linkedReceivable.settled_at ?? new Date().toISOString()) : null,
+        })
+        .eq("id", linkedReceivable.id)
+        .eq("user_id", user.id);
+      if (updateRecErr) throw new Error("Piutang terhubung gagal diperbarui.");
+    }
+  } else if (shouldKeepAsReceivable) {
+    const { error: insertRecErr } = await supabase
+      .from("receivables")
+      .insert({
+        user_id: user.id,
+        receivable_wallet_id: destinationWalletId,
+        counterparty_name: receivableFields.counterpartyName,
+        amount,
+        paid_amount: 0,
+        status: "open",
+        due_date: receivableFields.receivableDueDate || null,
+        note,
+        created_transaction_id: id,
+      });
+    if (insertRecErr && !isMissingRelationError(insertRecErr)) {
+      throw new Error("Transaksi tersimpan, tetapi piutang gagal dicatat.");
+    }
+  }
+
   await syncRolloverIfPastMonth(supabase, user.id, [
     existingTxResult.data?.transaction_date,
     transactionDate,
@@ -294,6 +427,13 @@ export async function deleteTransaction(formData: FormData) {
   const { supabase, user } = await requireUser();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) throw new Error("ID transaksi tidak valid.");
+
+  const { data: linkedReceivable, error: linkedErr } = await supabase
+    .from("receivables")
+    .select("id")
+    .eq("created_transaction_id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   const { data: deleted, error } = await supabase
     .from("transactions")
@@ -309,6 +449,15 @@ export async function deleteTransaction(formData: FormData) {
     }
     throw new Error("Transaksi gagal dihapus.");
   }
+
+  if (!linkedErr && linkedReceivable) {
+    await supabase
+      .from("receivables")
+      .delete()
+      .eq("id", linkedReceivable.id)
+      .eq("user_id", user.id);
+  }
+
   await syncRolloverIfPastMonth(supabase, user.id, [deleted?.transaction_date]);
   revalidateTransactionPaths();
 }

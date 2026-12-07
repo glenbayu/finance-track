@@ -6,6 +6,7 @@ import AppShell from "@/components/layout/app-shell";
 import PageHeaderIcon from "@/components/ui/page-header-icon";
 import CurrencyAmount from "@/components/ui/currency-amount";
 import { requireUser } from "@/lib/supabase/auth";
+import { isMissingRelationError } from "@/lib/supabase/missing-relation";
 import { TransactionReturnLink } from "@/components/transactions/transaction-list-context";
 import { getCurrentMonth, getMonthRange, isMonthValue } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
@@ -53,6 +54,8 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
     { data: transaction, error: transactionError },
     { data: categories, error: categoriesError },
     { data: wallets, error: walletsError },
+    linkedReceivableResult,
+    receivableNamesResult,
   ] = await Promise.all([
     supabase
       .from("transactions")
@@ -71,6 +74,18 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
       .select("id, name, type")
       .eq("user_id", user.id)
       .order("name", { ascending: true }),
+    supabase
+      .from("receivables")
+      .select("id, counterparty_name, due_date, paid_amount")
+      .eq("user_id", user.id)
+      .eq("created_transaction_id", id)
+      .maybeSingle(),
+    supabase
+      .from("receivables")
+      .select("counterparty_name")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   if (transactionError || !transaction) {
@@ -124,6 +139,33 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
   const typeMeta = getTypeSummaryMeta(transaction.type);
   const isRollover = isRolloverTransaction(transaction.note);
 
+  const linkedReceivable =
+    linkedReceivableResult.error && isMissingRelationError(linkedReceivableResult.error)
+      ? null
+      : linkedReceivableResult.data
+        ? {
+            id: linkedReceivableResult.data.id,
+            counterparty_name: linkedReceivableResult.data.counterparty_name,
+            due_date: linkedReceivableResult.data.due_date,
+            paid_amount: Number(linkedReceivableResult.data.paid_amount ?? 0),
+          }
+        : null;
+
+  const counterpartySuggestions: string[] = [];
+  const seenCounterparties = new Set<string>();
+  const nameRows =
+    receivableNamesResult.error && isMissingRelationError(receivableNamesResult.error)
+      ? []
+      : (receivableNamesResult.data ?? []);
+  for (const row of nameRows) {
+    const clean = String(row.counterparty_name ?? "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seenCounterparties.has(key)) {
+      seenCounterparties.add(key);
+      counterpartySuggestions.push(clean);
+    }
+  }
+
   return (
     <AppShell
       className="journal-entry"
@@ -149,6 +191,8 @@ export default async function EditTransactionPage({ params }: EditPageProps) {
             wallets={wallets ?? []}
             action={updateTransaction}
             deleteAction={deleteTransactionAndRedirect}
+            linkedReceivable={linkedReceivable}
+            counterpartySuggestions={counterpartySuggestions}
           />
         </div>
 

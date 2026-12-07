@@ -6,6 +6,9 @@ import { ArrowLeftRight, Info, Plus, RotateCcw } from "lucide-react";
 import FilterSelect from "@/components/transactions/filter-select";
 import DateInput from "@/components/ui/date-input";
 import SubmitButton from "@/components/ui/submit-button";
+import TransferReceivablePanel, {
+  type OpenReceivableOption,
+} from "@/components/transactions/transfer-receivable-panel";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 import { getDateDaysAgo } from "@/lib/utils/date";
 
@@ -43,6 +46,8 @@ type TransactionFormProps = {
   };
   infoMessage?: string | null;
   recentCategories?: RecentCategory[];
+  openReceivables?: OpenReceivableOption[];
+  counterpartySuggestions?: string[];
 };
 
 const NOTE_MAX_LENGTH = 140;
@@ -117,6 +122,8 @@ export default function TransactionForm({
   initialValues,
   infoMessage,
   recentCategories = [],
+  openReceivables = [],
+  counterpartySuggestions = [],
 }: TransactionFormProps) {
   const defaultType =
     initialValues?.type === "income" ||
@@ -137,6 +144,11 @@ export default function TransactionForm({
   const [transactionDate, setTransactionDate] = useState(defaultDate);
   const [noteText, setNoteText] = useState(initialValues?.note ?? "");
   const [showNote, setShowNote] = useState(!!initialValues?.note);
+  const [recordAsReceivable, setRecordAsReceivable] = useState(true);
+  const [counterpartyName, setCounterpartyName] = useState("");
+  const [receivableDueDate, setReceivableDueDate] = useState("");
+  const [settleReceivable, setSettleReceivable] = useState(true);
+  const [settleReceivableId, setSettleReceivableId] = useState("");
   const noteRef = useRef<HTMLTextAreaElement | null>(null);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -198,11 +210,42 @@ export default function TransactionForm({
   const formatIdr = (val: number) =>
     `${val < 0 ? "-" : ""}Rp ${new Intl.NumberFormat("id-ID").format(Math.abs(val))}`;
 
+  const matchingOpenReceivables = useMemo(
+    () =>
+      isTransfer && selectedWallet?.type === "receivable" && destinationWallet?.type !== "receivable"
+        ? openReceivables.filter((r) => r.receivable_wallet_id === selectedWallet.id)
+        : [],
+    [isTransfer, selectedWallet, destinationWallet, openReceivables],
+  );
+  const effectiveSettleRec = useMemo(() => {
+    if (matchingOpenReceivables.length === 0) return null;
+    return (
+      matchingOpenReceivables.find((r) => r.id === settleReceivableId) ??
+      matchingOpenReceivables[0]
+    );
+  }, [matchingOpenReceivables, settleReceivableId]);
+
   let missingHint: string | null = null;
   if (!hasAmount) missingHint = "Isi nominal dulu";
   else if (!walletId) missingHint = "Pilih dompet dulu";
   else if (needsCategory && !categoryId) missingHint = "Pilih kategori dulu";
   else if (isTransfer && !effectiveDestination) missingHint = "Pilih dompet tujuan dulu";
+  else if (
+    isTransfer &&
+    destinationWallet?.type === "receivable" &&
+    recordAsReceivable &&
+    !counterpartyName.trim()
+  ) {
+    missingHint = "Isi nama peminjam dulu";
+  } else if (
+    isTransfer &&
+    matchingOpenReceivables.length > 0 &&
+    settleReceivable &&
+    effectiveSettleRec &&
+    numericAmount > Number(effectiveSettleRec.amount) - Number(effectiveSettleRec.paid_amount)
+  ) {
+    missingHint = "Nominal melebihi sisa piutang";
+  }
 
   const canSubmit = !missingHint;
   const submitLabel = missingHint ?? "Simpan transaksi";
@@ -424,6 +467,25 @@ export default function TransactionForm({
                 </Field>
               </div>
             </div>
+
+            <TransferReceivablePanel
+              sourceWalletId={walletId}
+              sourceWalletType={selectedWallet?.type}
+              destinationWalletType={destinationWallet?.type}
+              numericAmount={numericAmount}
+              openReceivables={openReceivables}
+              counterpartySuggestions={counterpartySuggestions}
+              recordAsReceivable={recordAsReceivable}
+              onRecordAsReceivableChange={setRecordAsReceivable}
+              counterpartyName={counterpartyName}
+              onCounterpartyNameChange={setCounterpartyName}
+              receivableDueDate={receivableDueDate}
+              onReceivableDueDateChange={setReceivableDueDate}
+              settleReceivable={settleReceivable}
+              onSettleReceivableChange={setSettleReceivable}
+              settleReceivableId={settleReceivableId}
+              onSettleReceivableIdChange={setSettleReceivableId}
+            />
 
             <Field
               label="Tanggal transaksi"

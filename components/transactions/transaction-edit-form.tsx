@@ -14,6 +14,7 @@ import FilterSelect from "@/components/transactions/filter-select";
 import DateInput from "@/components/ui/date-input";
 import SubmitButton from "@/components/ui/submit-button";
 import DeleteTransactionButton from "@/components/transactions/delete-transaction-button";
+import TransferReceivablePanel from "@/components/transactions/transfer-receivable-panel";
 import { getCategoryVisuals } from "@/lib/utils/icons";
 import { getDateDaysAgo } from "@/lib/utils/date";
 
@@ -40,12 +41,21 @@ type Transaction = {
   transaction_date: string;
 };
 
+type LinkedReceivable = {
+  id: string;
+  counterparty_name: string;
+  due_date: string | null;
+  paid_amount: number;
+};
+
 type TransactionEditFormProps = {
   transaction: Transaction;
   categories: Category[];
   wallets: Wallet[];
   action: (formData: FormData) => void;
   deleteAction: (formData: FormData) => void;
+  linkedReceivable?: LinkedReceivable | null;
+  counterpartySuggestions?: string[];
 };
 
 const NOTE_MAX_LENGTH = 140;
@@ -121,6 +131,8 @@ export default function TransactionEditForm({
   wallets,
   action,
   deleteAction,
+  linkedReceivable = null,
+  counterpartySuggestions = [],
 }: TransactionEditFormProps) {
   const [type, setType] = useState<"income" | "expense" | "transfer" | "adjustment">(
     transaction.type,
@@ -140,6 +152,11 @@ export default function TransactionEditForm({
   const [isNegativeAdjustment, setIsNegativeAdjustment] = useState(
     transaction.type === "adjustment" && transaction.amount < 0,
   );
+  const [recordAsReceivable, setRecordAsReceivable] = useState(Boolean(linkedReceivable));
+  const [counterpartyName, setCounterpartyName] = useState(
+    linkedReceivable?.counterparty_name ?? "",
+  );
+  const [receivableDueDate, setReceivableDueDate] = useState(linkedReceivable?.due_date ?? "");
   const amountInputRef = useRef<HTMLInputElement | null>(null);
 
   const isTransfer = type === "transfer";
@@ -173,6 +190,15 @@ export default function TransactionEditForm({
       ? destinationWalletId
       : (destinationOptions[0]?.value ?? "");
 
+  const sourceWallet = useMemo(
+    () => wallets.find((w) => w.id === walletId) ?? null,
+    [wallets, walletId],
+  );
+  const destinationWallet = useMemo(
+    () => wallets.find((w) => w.id === effectiveDestination) ?? null,
+    [wallets, effectiveDestination],
+  );
+
   const amountDigits = amountDisplay.replace(isAdjustment ? /[^\d-]/g : /\D/g, "");
   const amountValue = Number(amountDigits);
   const hasAmount = Number.isFinite(amountValue) && amountValue > 0;
@@ -182,6 +208,14 @@ export default function TransactionEditForm({
   else if (!walletId) missingHint = "Pilih dompet dulu";
   else if (needsCategory && !categoryId) missingHint = "Pilih kategori dulu";
   else if (isTransfer && !effectiveDestination) missingHint = "Pilih dompet tujuan dulu";
+  else if (
+    isTransfer &&
+    destinationWallet?.type === "receivable" &&
+    recordAsReceivable &&
+    !counterpartyName.trim()
+  ) {
+    missingHint = "Isi nama peminjam dulu";
+  }
   const canSubmit = !missingHint;
   const submitLabel = missingHint ?? "Simpan perubahan";
 
@@ -430,6 +464,27 @@ export default function TransactionEditForm({
                   </Field>
                 </div>
               </div>
+
+              <TransferReceivablePanel
+                sourceWalletId={walletId}
+                sourceWalletType={sourceWallet?.type}
+                destinationWalletType={destinationWallet?.type}
+                numericAmount={amountValue}
+                openReceivables={[]}
+                counterpartySuggestions={counterpartySuggestions}
+                recordAsReceivable={recordAsReceivable}
+                onRecordAsReceivableChange={setRecordAsReceivable}
+                counterpartyName={counterpartyName}
+                onCounterpartyNameChange={setCounterpartyName}
+                receivableDueDate={receivableDueDate}
+                onReceivableDueDateChange={setReceivableDueDate}
+                settleReceivable={false}
+                onSettleReceivableChange={() => {}}
+                settleReceivableId=""
+                onSettleReceivableIdChange={() => {}}
+                isLinkedEdit={Boolean(linkedReceivable)}
+                paidAmountOnLinked={linkedReceivable?.paid_amount ?? 0}
+              />
 
               <Field
                 label="Tanggal transaksi"

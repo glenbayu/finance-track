@@ -64,7 +64,8 @@ export async function proxy(request: NextRequest) {
   const isServerAction =
     request.method === "POST" && request.headers.has("next-action");
   const isApiRoute = pathname.startsWith("/api/");
-  const isAuthRoute = pathname === "/login" || pathname === "/signup";
+  const isAuthRoute =
+    pathname === "/login" || pathname === "/signup" || pathname === "/demo";
   const isPublicRoute =
     isAuthRoute ||
     pathname.startsWith("/api/session") ||

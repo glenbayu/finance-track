@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoUserEmail } from "@/lib/auth/demo";
 import { callGeminiJson } from "@/lib/ai/gemini";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getCurrentDate, isDateValue } from "@/lib/utils/date";
@@ -70,6 +71,13 @@ export async function POST(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: "Sesi berakhir. Silakan masuk kembali." }, { status: 401 });
+  }
+
+  if (isDemoUserEmail(user.email)) {
+    return NextResponse.json(
+      { error: "Fitur scan struk AI dinonaktifkan pada Mode Demo." },
+      { status: 403 },
+    );
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();

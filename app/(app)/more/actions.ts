@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { isDemoUserEmail } from "@/lib/auth/demo";
 import { validateProfileName, type ProfileUpdateResult } from "@/lib/profile";
 
 export async function updateProfile(formData: FormData): Promise<ProfileUpdateResult> {
@@ -14,6 +15,10 @@ export async function updateProfile(formData: FormData): Promise<ProfileUpdateRe
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return { ok: false, error: "Sesi akun berakhir. Silakan masuk kembali sebelum menyimpan profil." };
+  }
+
+  if (isDemoUserEmail(user.email)) {
+    return { ok: false, error: "Pengubahan nama profil dinonaktifkan pada Mode Demo." };
   }
 
   // Only the authenticated user's display name is writable in this basic form.

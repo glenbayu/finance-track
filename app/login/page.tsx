@@ -8,6 +8,8 @@ import { resolveAuthErrorMessage, resolveAuthInfoMessage } from "@/lib/auth/mess
 import SubmitButton from "@/components/ui/submit-button";
 import PasswordInput from "@/components/auth/password-input";
 import AuthShell from "@/components/auth/auth-shell";
+import DemoEntryButton from "@/components/auth/demo-entry-card";
+import { isDemoModeEnabled } from "@/lib/auth/demo";
 
 type LoginPageProps = {
   searchParams?: Promise<{
@@ -60,6 +62,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const nextPath = sanitizeNext(params?.next);
   const infoMessage = resolveAuthInfoMessage(params?.message);
   const errorMessage = resolveAuthErrorMessage(params?.error);
+  const demoEnabled = isDemoModeEnabled();
 
   return (
     <AuthShell
@@ -153,6 +156,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </span>
         <div className="h-px flex-1" style={{ backgroundColor: "var(--lk-border)" }} />
       </div>
+
+      {demoEnabled && (
+        <div className="mb-5">
+          <DemoEntryButton label="Coba Mode Demo (Tanpa Daftar)" variant="secondary" />
+        </div>
+      )}
 
       <p className="text-center text-sm" style={{ color: "var(--lk-text-muted)" }}>
         Belum punya akun?{" "}
